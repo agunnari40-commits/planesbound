@@ -49,6 +49,7 @@
     wrongBearing:
       "That mark does not hold the lamp. The Lighthouse is the last true bearing.",
     readOn: "Read on to the lighthouse.",
+    keepBearing: "Keep this bearing",
     unknown: "That gesture does not belong to this wafer.",
     webgl: "This browser cannot draw the stack. The guild board still keeps your place.",
     layerTab: "Layer",
@@ -439,6 +440,15 @@
     return finish(progress, waferId, { page: value });
   }
 
+  function narrativeKeepReady(progress) {
+    var narrative = waferById("narrative");
+    var lighthouseAt = 0;
+    for (var i = 0; i < narrative.beats.length; i += 1) {
+      if (narrative.beats[i].id === "lighthouse") lighthouseAt = i;
+    }
+    return progress.beat >= lighthouseAt && openIndex(progress) === indexOf("narrative");
+  }
+
   function readAction(progress, waferId, value) {
     if (waferId !== "narrative") return refuse(progress, UI.unknown);
     var gated = gate(progress, waferId);
@@ -616,6 +626,7 @@
     serialize: serialize,
     setBeat: setBeat,
     openIndex: openIndex,
+    narrativeKeepReady: narrativeKeepReady,
     applyAction: applyAction,
     collectCopy: collectCopy,
     auditCopy: auditCopy,

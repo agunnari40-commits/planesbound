@@ -122,8 +122,10 @@ describe("adventurers guild", () => {
       value: "lighthouse",
     });
     assert.equal(early.completed, false);
+    assert.equal(Model.narrativeKeepReady(progress), false);
 
     progress = Model.setBeat(progress, 2);
+    assert.equal(Model.narrativeKeepReady(progress), true);
     const read = Model.applyAction(progress, {
       type: "read",
       wafer: "narrative",

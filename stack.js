@@ -198,6 +198,11 @@ function renderNarrative(wafer) {
   const body = beat.paragraphs.map((text) => "<p>" + esc(text) + "</p>").join("");
   const atStart = progress.beat <= 0;
   const atEnd = progress.beat >= wafer.beats.length - 1;
+  const keep = Model.narrativeKeepReady(progress)
+    ? '<button type="button" class="choice" data-action="read" data-wafer="narrative" data-value="lighthouse">' +
+      esc(UI.keepBearing) +
+      "</button>"
+    : "";
   return (
     "<h3>" +
     esc(beat.title) +
@@ -217,7 +222,9 @@ function renderNarrative(wafer) {
     (atEnd ? " disabled" : "") +
     ">" +
     esc(UI.next) +
-    "</button></div>"
+    "</button>" +
+    keep +
+    "</div>"
   );
 }
 
@@ -252,6 +259,7 @@ function renderPanel() {
     "</h2><p class=\"epithet\">" +
     esc(wafer.epithet) +
     "</p>" +
+    (statusMessage ? '<p class="status">' + esc(statusMessage) + "</p>" : "") +
     paragraphsHtml(wafer.paragraphs) +
     note +
     extra(wafer);
@@ -357,12 +365,6 @@ function act(action) {
 function setBeatIndex(index) {
   progress = Model.setBeat(progress, index);
   persist();
-  const narrative = Model.waferById("narrative");
-  const onLighthouse = narrative.beats[progress.beat].id === "lighthouse";
-  if (onLighthouse && actionOpen("narrative")) {
-    act({ type: "read", wafer: "narrative", value: "lighthouse" });
-    return;
-  }
   renderUi();
 }
 
