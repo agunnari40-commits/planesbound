@@ -3,6 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    (function () {
+      try {
+        if (new URLSearchParams(window.location.search).get("view") === "stack") {
+          window.location.replace("stack.html");
+        }
+      } catch (err) {
+        /* keep the atlas if the query cannot be read */
+      }
+    })();
+  </script>
   <title>PLANESBOUND · Inner Planes Campaign Map</title>
   <script type="importmap">
   {
@@ -1172,6 +1183,7 @@
         <button type="button" class="game-play-cta" id="openPlay" aria-haspopup="dialog" aria-controls="gameLayer">Play · Cross the Astral Sea</button>
         <a class="back" href="players.html" style="margin-top:0;">Player gazetteer →</a>
         <a class="back" href="https://planesbound.grok.me/" style="margin-top:0;">← Outer Lighthouse / Outer map</a>
+        <a class="back" href="stack.html" style="margin-top:0;">Wafer stack</a>
         <button type="button" class="toolbar-btn" id="openCompanion" aria-haspopup="dialog" aria-controls="companionDialog">Companion handout</button>
       </p>
     </header>
