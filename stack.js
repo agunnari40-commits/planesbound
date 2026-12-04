@@ -13,6 +13,9 @@ const LIP_W = 0.035 * DISC;
 const FACE_TOP = BODY_T / 2;
 const RELIEF = BODY_T * 0.25;
 const TONGUE_R = DISC_R - LIP_W - 0.28;
+const TONGUE_DROP = 0.042 * DISC;
+const TONGUE_REACH = BODY_T / 2 + TONGUE_DROP;
+const GROOVE_FLOOR = FACE_TOP - 0.055;
 const CLOSED_PITCH = LIP_H + 0.025 * DISC;
 
 const dom = {
@@ -448,7 +451,7 @@ function discProfile(kind) {
   points.push(new THREE.Vector2(innerLip + LIP_W * 0.62, 0));
   points.push(new THREE.Vector2(innerLip + LIP_W * 0.28, -LIP_H * 0.28));
   points.push(new THREE.Vector2(innerLip, bot));
-  const drop = 0.042 * DISC;
+  const drop = TONGUE_DROP;
   points.push(new THREE.Vector2(TONGUE_R + 0.16, bot));
   points.push(new THREE.Vector2(TONGUE_R + 0.09, bot - drop * 0.55));
   points.push(new THREE.Vector2(TONGUE_R, bot - drop));
@@ -614,12 +617,12 @@ function buildWafer(index, brass) {
   const keyGeo = new THREE.SphereGeometry(0.075, 24, 16);
   const socketGeo = new THREE.TorusGeometry(0.085, 0.016, 10, 28);
   const socketShift = index === 0 ? Math.PI / 4 : ((index - 1) % 2 === 0 ? 0 : Math.PI / 4) - (index % 2 === 0 ? 0 : Math.PI / 4);
-  const tongueY = -BODY_T / 2 - 0.042 * DISC * 0.72;
+  const tongueY = -BODY_T / 2 - TONGUE_DROP * 0.72;
   for (let key = 0; key < 4; key += 1) {
     const angle = (key / 4) * Math.PI * 2;
     const lug = new THREE.Mesh(keyGeo, ice);
     lug.scale.set(1.5, 0.5, 0.95);
-    lug.position.set(Math.cos(angle) * (DISC_R - LIP_W * 0.85), tongueY, Math.sin(angle) * (DISC_R - LIP_W * 0.85));
+    lug.position.set(Math.cos(angle) * TONGUE_R, tongueY, Math.sin(angle) * TONGUE_R);
     lug.rotation.y = -angle;
     group.add(lug);
     const socket = new THREE.Mesh(socketGeo, ice);
@@ -658,10 +661,20 @@ function layout() {
   renderer.setSize(width, height, false);
 }
 
+function pitchFor(separation) {
+  return CLOSED_PITCH + separation * 0.58;
+}
+
 function baseY(index, separation) {
-  const pitch = CLOSED_PITCH + separation * 0.58;
   const mid = (WAFERS.length - 1) / 2;
-  return (mid - index) * pitch;
+  return (mid - index) * pitchFor(separation);
+}
+
+function selectionLift(index, separation) {
+  if (state.selected !== index) return 0;
+  if (index === 0) return 0.1;
+  const seated = TONGUE_REACH + GROOVE_FLOOR + 0.012;
+  return Math.max(0, Math.min(0.1, pitchFor(separation) - seated));
 }
 
 function initThree() {
@@ -814,7 +827,7 @@ function frame(time) {
   stackInverse.copy(stackGroup.matrixWorld).invert();
   towardCamera.set(camera.position.x, 0, camera.position.z).normalize().transformDirection(stackInverse);
   pivots.forEach((pivot, index) => {
-    const liftTarget = state.selected === index ? 0.1 : 0;
+    const liftTarget = selectionLift(index, displayed.separation);
     const pushTarget = state.selected === index ? 0.06 : 0;
     displayed.lift[index] += (liftTarget - displayed.lift[index]) * ease;
     displayed.push[index] += (pushTarget - displayed.push[index]) * ease;
