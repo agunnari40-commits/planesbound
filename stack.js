@@ -5,7 +5,15 @@ const UI = Model.UI;
 const WAFERS = Model.WAFERS;
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const VIOLET_ACCENT = 0x3c3158;
+const DISC = 3.6;
+const DISC_R = DISC / 2;
+const BODY_T = 0.04 * DISC;
+const LIP_H = 0.05 * DISC;
+const LIP_W = 0.035 * DISC;
+const FACE_TOP = BODY_T / 2;
+const RELIEF = BODY_T * 0.25;
+const TONGUE_R = DISC_R - LIP_W - 0.28;
+const CLOSED_PITCH = LIP_H + 0.025 * DISC;
 
 const dom = {
   canvas: document.getElementById("stackCanvas"),
@@ -409,46 +417,101 @@ function showFallback() {
   renderUi();
 }
 
-function createDiscGeometry() {
-  const shape = new THREE.Shape();
-  shape.absarc(0, 0, 1.9, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(0, 0, 0.46, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.28,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.04,
-    bevelSegments: 3,
-    curveSegments: 64,
-  });
-  geometry.rotateX(-Math.PI / 2);
-  geometry.translate(0, -0.18, 0);
-  geometry.computeVertexNormals();
-  return geometry;
+function grooveDip(radius) {
+  const delta = Math.abs(radius - TONGUE_R);
+  if (delta > 0.16) return 0;
+  const along = 1 - delta / 0.16;
+  return 0.055 * along * along;
 }
 
-function numberMaterial(order) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#0D1014";
-  context.beginPath();
-  context.arc(64, 64, 56, 0, Math.PI * 2);
-  context.fill();
-  context.lineWidth = 8;
-  context.strokeStyle = "#B58A45";
-  context.stroke();
-  context.fillStyle = "#D9D0BE";
-  context.font = "600 64px Georgia, serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(String(order), 64, 70);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.72, metalness: 0 });
+function faceHeight(kind, radius) {
+  let y = FACE_TOP - grooveDip(radius);
+  if (kind === "gazetteer" && radius > 0.32 && radius < TONGUE_R - 0.18) {
+    y -= RELIEF * (0.45 + 0.55 * Math.sin(radius * 14));
+  }
+  if (kind === "core" && radius < 0.36) {
+    y += RELIEF * Math.cos((radius / 0.36) * Math.PI * 0.5);
+  }
+  return y;
+}
+
+function discProfile(kind) {
+  const points = [];
+  const innerLip = DISC_R - LIP_W;
+  const steps = 32;
+  for (let i = 0; i <= steps; i += 1) {
+    const radius = (innerLip * i) / steps;
+    points.push(new THREE.Vector2(Math.max(radius, 0.001), faceHeight(kind, radius)));
+  }
+  const bot = -BODY_T / 2;
+  points.push(new THREE.Vector2(innerLip + LIP_W * 0.28, LIP_H * 0.28));
+  points.push(new THREE.Vector2(innerLip + LIP_W * 0.62, 0));
+  points.push(new THREE.Vector2(innerLip + LIP_W * 0.28, -LIP_H * 0.28));
+  points.push(new THREE.Vector2(innerLip, bot));
+  const drop = 0.042 * DISC;
+  points.push(new THREE.Vector2(TONGUE_R + 0.16, bot));
+  points.push(new THREE.Vector2(TONGUE_R + 0.09, bot - drop * 0.55));
+  points.push(new THREE.Vector2(TONGUE_R, bot - drop));
+  points.push(new THREE.Vector2(TONGUE_R - 0.09, bot - drop * 0.55));
+  points.push(new THREE.Vector2(TONGUE_R - 0.16, bot));
+  points.push(new THREE.Vector2(0.001, bot));
+  return points;
+}
+
+function makeIceMaterial() {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xc5e4f4,
+    roughness: 0.2,
+    metalness: 0,
+    ior: 1.31,
+    transmission: 0.88,
+    thickness: 0.08,
+    attenuationColor: new THREE.Color(0xa5cde3),
+    attenuationDistance: 1.8,
+    transparent: true,
+    opacity: 1,
+    side: THREE.DoubleSide,
+  });
+}
+
+function makeBrassMaterial() {
+  return new THREE.MeshStandardMaterial({
+    color: 0xb58a45,
+    roughness: 0.4,
+    metalness: 1,
+    emissive: 0x000000,
+    emissiveIntensity: 0,
+  });
+}
+
+class SpiralArc extends THREE.Curve {
+  constructor(turns, phase) {
+    super();
+    this.turns = turns;
+    this.phase = phase;
+  }
+
+  getPoint(t, target = new THREE.Vector3()) {
+    const angle = this.phase + t * this.turns * Math.PI * 2;
+    const radius = 0.2 + t * 1.05;
+    return target.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+  }
+}
+
+class TrailCurl extends THREE.Curve {
+  getPoint(t, target = new THREE.Vector3()) {
+    const angle = 0.4 + t * Math.PI * 1.05;
+    const radius = 0.28 + t * 0.55;
+    return target.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius * 0.72);
+  }
+}
+
+class StoryPath extends THREE.Curve {
+  getPoint(t, target = new THREE.Vector3()) {
+    const angle = -0.5 + t * 1.7;
+    const radius = 0.28 + t * 0.95;
+    return target.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+  }
 }
 
 function addPick(mesh, waferId, action, value) {
@@ -458,141 +521,116 @@ function addPick(mesh, waferId, action, value) {
   pickables.push(mesh);
 }
 
-function buildDiorama(wafer, group) {
+function addFaceRelief(wafer, group, ice) {
+  const y = FACE_TOP + 0.004;
   if (wafer.id === "white") {
-    const quartz = new THREE.MeshStandardMaterial({ color: 0xf5f7f6, roughness: 0.95, metalness: 0 });
-    const room = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.46, 0.78), quartz);
-    room.position.y = 0.48;
-    addPick(room, wafer.id, "arrive");
-    group.add(room);
-    const door = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.3, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x14263b, roughness: 0.9, metalness: 0 })
+    const quartz = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.74, 0.74, 0.016, 80),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf5f7f6,
+        roughness: 0.42,
+        metalness: 0,
+        ior: 1.31,
+        transmission: 0.04,
+        thickness: 0.02,
+      })
     );
-    door.position.set(0, 0.4, 0.38);
-    addPick(door, wafer.id, "arrive");
-    group.add(door);
+    quartz.position.y = y;
+    group.add(quartz);
   }
   if (wafer.id === "wisp") {
-    wafer.forms.forEach((form, index) => {
-      const mote = new THREE.Mesh(
-        new THREE.ConeGeometry(0.09, 0.32, 8),
-        new THREE.MeshStandardMaterial({ color: 0xe7872b, roughness: 0.78, metalness: 0 })
-      );
-      mote.position.set((index - 1) * 0.48, 0.42, 0.15);
-      addPick(mote, wafer.id, "shape", form.id);
-      group.add(mote);
-    });
+    const drop = new THREE.Shape();
+    drop.moveTo(0, 0.34);
+    drop.quadraticCurveTo(0.18, 0.08, 0, -0.2);
+    drop.quadraticCurveTo(-0.18, 0.08, 0, 0.34);
+    const tear = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(drop, {
+        depth: RELIEF,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.008,
+        bevelSegments: 2,
+        curveSegments: 16,
+      }),
+      ice
+    );
+    tear.rotation.x = -Math.PI / 2;
+    tear.position.y = y;
+    group.add(tear);
+    const curl = new THREE.Mesh(new THREE.TubeGeometry(new TrailCurl(), 48, 0.02, 8, false), ice);
+    curl.position.y = y;
+    group.add(curl);
   }
   if (wafer.id === "codex") {
-    const pageMat = new THREE.MeshStandardMaterial({
-      color: 0xd6eaf4,
-      roughness: 0.86,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.62,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    wafer.pages.forEach((page, index) => {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.58), pageMat);
-      mesh.position.set((index - 1) * 0.5, 0.58, 0.05);
-      mesh.rotation.x = -0.55;
-      mesh.rotation.y = (index - 1) * 0.28;
-      addPick(mesh, wafer.id, "page", page.id);
-      group.add(mesh);
+    [0.55, 0.72, 0.48].forEach((turns, index) => {
+      const arc = new THREE.Mesh(
+        new THREE.TubeGeometry(new SpiralArc(turns, index * 2.1), 56, 0.018, 8, false),
+        ice
+      );
+      arc.position.y = y;
+      group.add(arc);
     });
   }
   if (wafer.id === "narrative") {
-    const bone = new THREE.MeshStandardMaterial({ color: 0xd9d0be, roughness: 0.84, metalness: 0 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0xb58a45, roughness: 0.62, metalness: 0.08 });
-    const tower = new THREE.Group();
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.62, 8), bone);
-    shaft.position.y = 0.52;
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 8), brass);
-    lamp.position.y = 0.88;
-    tower.add(shaft, lamp);
-    addPick(shaft, wafer.id);
-    addPick(lamp, wafer.id);
-    group.add(tower);
-  }
-  if (wafer.id === "core") {
-    const bone = new THREE.MeshStandardMaterial({ color: 0xd9d0be, roughness: 0.88, metalness: 0 });
-    wafer.truths.forEach((truth, index) => {
-      const chip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.2), bone);
-      chip.position.set((index - 1) * 0.42, 0.28, 0.15);
-      addPick(chip, wafer.id, "truth", truth.id);
-      group.add(chip);
-    });
+    const path = new StoryPath();
+    const groove = new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.02, 8, false), ice);
+    groove.position.y = y;
+    group.add(groove);
+    const end = path.getPoint(1);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.04, 0.09, 20), ice);
+    lamp.position.set(end.x, y + 0.04, end.z);
+    group.add(lamp);
   }
 }
 
-function buildWafer(index, gearGeometry, keyGeometry) {
+function buildWafer(index, brass) {
   const wafer = WAFERS[index];
   const pivot = new THREE.Group();
   const group = new THREE.Group();
-  group.rotation.y = index % 2 === 0 ? 0 : Math.PI / 12;
-  const glass = new THREE.MeshStandardMaterial({
-    color: wafer.glass,
-    roughness: 0.72,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const rimMat = new THREE.MeshStandardMaterial({
-    color: 0xb58a45,
-    roughness: 0.64,
-    metalness: 0.06,
-  });
-  const body = new THREE.Mesh(gearGeometry, glass);
+  group.rotation.y = index % 2 === 0 ? 0 : Math.PI / 4;
+  const ice = makeIceMaterial();
+  const body = new THREE.Mesh(new THREE.LatheGeometry(discProfile(wafer.id), 80), ice);
   addPick(body, wafer.id);
   group.add(body);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.055, 10, 48), rimMat);
-  rim.rotation.x = Math.PI / 2;
-  addPick(rim, wafer.id);
-  group.add(rim);
-  for (let key = 0; key < 12; key += 1) {
-    const angle = (key / 12) * Math.PI * 2;
-    const up = key % 2 === 0;
-    const accent = wafer.id === "core" && key === 11;
-    const material = accent
-      ? new THREE.MeshStandardMaterial({ color: VIOLET_ACCENT, roughness: 0.86, metalness: 0 })
-      : glass;
-    const tooth = new THREE.Mesh(keyGeometry, material);
-    tooth.position.set(Math.cos(angle) * 1.9, up ? 0.2 : -0.2, Math.sin(angle) * 1.9);
-    tooth.rotation.y = -angle;
-    addPick(tooth, wafer.id);
-    group.add(tooth);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(DISC_R - LIP_W / 2, LIP_W / 2, 20, 96), brass);
+  lip.rotation.x = Math.PI / 2;
+  lip.scale.z = LIP_H / LIP_W;
+  addPick(lip, wafer.id);
+  group.add(lip);
+  const frost = new THREE.Mesh(
+    new THREE.TorusGeometry(DISC_R - LIP_W - 0.015, 0.018, 12, 80),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x5a8fb5,
+      roughness: 0.28,
+      metalness: 0,
+      ior: 1.31,
+      transmission: 0.7,
+      thickness: 0.06,
+      transparent: true,
+    })
+  );
+  frost.rotation.x = Math.PI / 2;
+  group.add(frost);
+  const keyGeo = new THREE.SphereGeometry(0.075, 24, 16);
+  const socketGeo = new THREE.TorusGeometry(0.085, 0.016, 10, 28);
+  const socketShift = index === 0 ? Math.PI / 4 : ((index - 1) % 2 === 0 ? 0 : Math.PI / 4) - (index % 2 === 0 ? 0 : Math.PI / 4);
+  const tongueY = -BODY_T / 2 - 0.042 * DISC * 0.72;
+  for (let key = 0; key < 4; key += 1) {
+    const angle = (key / 4) * Math.PI * 2;
+    const lug = new THREE.Mesh(keyGeo, ice);
+    lug.scale.set(1.5, 0.5, 0.95);
+    lug.position.set(Math.cos(angle) * (DISC_R - LIP_W * 0.85), tongueY, Math.sin(angle) * (DISC_R - LIP_W * 0.85));
+    lug.rotation.y = -angle;
+    group.add(lug);
+    const socket = new THREE.Mesh(socketGeo, ice);
+    const socketAngle = angle + socketShift;
+    socket.position.set(Math.cos(socketAngle) * TONGUE_R, FACE_TOP - 0.04, Math.sin(socketAngle) * TONGUE_R);
+    socket.rotation.x = Math.PI / 2;
+    group.add(socket);
   }
-  const plate = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), numberMaterial(wafer.order));
-  plate.rotation.x = -Math.PI / 2;
-  plate.position.set(-1.55, 0.2, 0);
-  group.add(plate);
-  if (wafer.id === "gazetteer") {
-    const lampMat = new THREE.MeshStandardMaterial({ color: 0xb58a45, roughness: 0.6, metalness: 0.05 });
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.28, 8), lampMat);
-    lamp.position.set(1.55, 0.36, 0.2);
-    addPick(lamp, wafer.id, "bearing", "lighthouse");
-    group.add(lamp);
-    const loader = new THREE.TextureLoader();
-    loader.load("art/maps/campaign-map.jpeg", (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const face = new THREE.Mesh(
-        new THREE.CircleGeometry(1.58, 48),
-        new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.55, depthWrite: false })
-      );
-      face.rotation.x = -Math.PI / 2;
-      face.position.y = 0.2;
-      addPick(face, wafer.id);
-      group.add(face);
-    });
-  }
-  buildDiorama(wafer, group);
+  addFaceRelief(wafer, group, ice);
   pivot.add(group);
-  pivot.userData.glass = glass;
+  pivot.userData.glass = ice;
   stackGroup.add(pivot);
   pivots.push(pivot);
 }
@@ -603,23 +641,27 @@ function layout() {
   const height = window.innerHeight;
   const narrow = width < 800;
   camera.aspect = width / Math.max(height, 1);
-  camera.fov = 34;
-  if (narrow) {
-    camera.position.set(4.1, 2.2, 18.4);
-    camera.lookAt(0.1, -2.05, 0);
-  } else {
-    camera.position.set(1.15, 4.25, 12.5);
-    camera.lookAt(1.45, 0.05, 0);
-  }
+  const elev = 22 * (Math.PI / 180);
+  const dist = narrow ? 15.2 : 11.4;
+  const az = narrow ? 0.82 : 0.7;
+  const lookX = narrow ? 0 : 0.9;
+  const lookY = narrow ? -1.25 : 0.02;
+  camera.fov = narrow ? 32 : 30;
+  camera.position.set(
+    lookX + Math.sin(az) * dist * Math.cos(elev),
+    lookY + dist * Math.sin(elev),
+    Math.cos(az) * dist * Math.cos(elev)
+  );
+  camera.lookAt(lookX, lookY, 0);
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height, false);
 }
 
 function baseY(index, separation) {
-  const spacing = 0.34 + separation * 0.92;
+  const pitch = CLOSED_PITCH + separation * 0.58;
   const mid = (WAFERS.length - 1) / 2;
-  return (mid - index) * spacing;
+  return (mid - index) * pitch;
 }
 
 function initThree() {
@@ -631,24 +673,44 @@ function initThree() {
   if (!renderer.getContext()) return false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.45;
   renderer.setClearColor(0x0d1014, 1);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1014);
-  scene.fog = new THREE.Fog(0x0d1014, 16, 32);
-  camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
-  scene.add(new THREE.HemisphereLight(0x5a8fb5, 0x0d1014, 0.72));
-  lantern = new THREE.PointLight(0xf6b84a, 8, 18, 2);
+  camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+  const keyLight = new THREE.DirectionalLight(0xd6eaf4, 1.8);
+  keyLight.position.set(-7, 9, 5);
+  scene.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0x5a8fb5, 0.55);
+  fillLight.position.set(6, 2.5, -5);
+  scene.add(fillLight);
+  lantern = new THREE.PointLight(0xf6b84a, 2.2, 14, 2);
   const flame = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 18, 14),
+    new THREE.SphereGeometry(0.12, 24, 16),
     new THREE.MeshStandardMaterial({
       color: 0xf6b84a,
       emissive: 0xf6b84a,
-      emissiveIntensity: 0.85,
-      roughness: 0.45,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
     })
   );
-  lantern.add(flame);
+  const trail = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xe7872b, roughness: 0.4, metalness: 0 })
+  );
+  trail.scale.set(0.65, 0.65, 1.9);
+  trail.position.z = -0.14;
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 20, 14),
+    new THREE.MeshBasicMaterial({
+      color: 0xf6b84a,
+      transparent: true,
+      opacity: 0.2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  lantern.add(flame, trail, halo);
   scene.add(lantern);
   const positions = new Float32Array(90 * 3);
   for (let i = 0; i < 90; i += 1) {
@@ -668,9 +730,8 @@ function initThree() {
   scene.add(starPoints);
   stackGroup = new THREE.Group();
   scene.add(stackGroup);
-  const gearGeometry = createDiscGeometry();
-  const keyGeometry = new THREE.BoxGeometry(0.26, 0.38, 0.36);
-  WAFERS.forEach((_, index) => buildWafer(index, gearGeometry, keyGeometry));
+  const brass = makeBrassMaterial();
+  WAFERS.forEach((_, index) => buildWafer(index, brass));
   layout();
   bindStage();
   return true;
@@ -753,19 +814,18 @@ function frame(time) {
   stackInverse.copy(stackGroup.matrixWorld).invert();
   towardCamera.set(camera.position.x, 0, camera.position.z).normalize().transformDirection(stackInverse);
   pivots.forEach((pivot, index) => {
-    const liftTarget = state.selected === index ? 0.16 : 0;
-    const pushTarget = state.selected === index ? 0.2 : 0;
+    const liftTarget = state.selected === index ? 0.1 : 0;
+    const pushTarget = state.selected === index ? 0.06 : 0;
     displayed.lift[index] += (liftTarget - displayed.lift[index]) * ease;
     displayed.push[index] += (pushTarget - displayed.push[index]) * ease;
     pivot.position.y = baseY(index, displayed.separation) + displayed.lift[index];
     pivot.position.x = towardCamera.x * displayed.push[index];
     pivot.position.z = towardCamera.z * displayed.push[index];
-    pivot.userData.glass.opacity = state.selected === index ? 0.55 : 0.32;
   });
   if (pivots[state.selected]) {
     pivots[state.selected].getWorldPosition(lanternTarget);
-    lanternTarget.x += 1.25;
-    lanternTarget.y += 0.55 + (reduced ? 0 : Math.sin(time * 0.002) * 0.07);
+    lanternTarget.x -= 2.15;
+    lanternTarget.y += 0.35 + (reduced ? 0 : Math.sin(time * 0.002) * 0.07);
     lantern.position.lerp(lanternTarget, ease);
   }
   if (starPoints && !reduced) starPoints.rotation.y = time * 0.00003;
