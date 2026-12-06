@@ -187,10 +187,10 @@ h1 {
   position: fixed;
   left: 0.85rem;
   bottom: 1rem;
-  max-width: 280px;
+  max-width: 320px;
   display: flex;
   gap: 0.55rem;
-  align-items: flex-start;
+  align-items: center;
   padding: 0.65rem 0.75rem;
   border-radius: 0.9rem;
   background: color-mix(in srgb, var(--black) 82%, transparent);
@@ -204,14 +204,38 @@ h1 {
   font-weight: 600;
 }
 
-.blits-lamp {
-  width: 0.7rem;
-  height: 0.7rem;
-  margin-top: 0.3rem;
-  border-radius: 999px;
+.blits-wisp {
   flex: 0 0 auto;
-  background: radial-gradient(circle at 35% 35%, var(--white), var(--gold) 45%, var(--ember, #e7872b));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 80%, transparent);
+  width: 64px;
+  height: 64px;
+  margin: -0.35rem -0.1rem -0.35rem -0.35rem;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--gold) 55%, transparent));
+  animation: blits-breathe 7s ease-in-out infinite;
+}
+
+@keyframes blits-breathe {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.92; }
+  50% { transform: translateY(-3px) scale(1.04); opacity: 1; }
+}
+
+.blits-date {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-family: Cinzel, serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--brass) 60%, transparent);
+}
+
+.blits-date:hover,
+.blits-date:focus-visible {
+  color: var(--white);
+  outline: none;
+  border-bottom-color: var(--gold);
 }
 
 .sheet {
@@ -343,6 +367,8 @@ h1 {
     padding: 0.4rem 0.6rem;
   }
   .blits p { font-size: 0.86rem; }
+  .blits-wisp { width: 44px; height: 44px; }
+  .blits-date { margin-top: 0.2rem; font-size: 0.68rem; }
   .sheet {
     top: auto;
     left: 0;
@@ -359,5 +385,5 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blits-lamp { box-shadow: none; }
+  .blits-wisp { animation: none; }
 }

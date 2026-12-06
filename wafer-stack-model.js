@@ -33,6 +33,7 @@
     guildIntro:
       "Six quests, one on each wafer, opened from the top downward. Finish the open quest & the next wafer peels into reach. Your progress stays in this browser.",
     blitsName: "Blits",
+    blitsReckoning: "By my reckoning",
     atlasCta: "Open the atlas",
     atlasNote: "The atlas stays the default.",
     beyondHeading: "BEYOND",

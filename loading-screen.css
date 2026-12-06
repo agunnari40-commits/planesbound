@@ -60,6 +60,18 @@
   color: #9ec4e8;
   opacity: 0.92;
 }
+.pb-loading-date {
+  margin: 0.55rem 0 0;
+  font-family: Cinzel, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(0.95rem, 2vw, 1.35rem);
+  letter-spacing: 0.1em;
+  color: #e8c878;
+  text-shadow: 0 0 16px color-mix(in oklab, #c5a059 55%, transparent);
+}
+.pb-loading-date:empty {
+  display: none;
+}
 .pb-loading-status {
   margin: 0;
   font-family: Cinzel, "Times New Roman", serif;
