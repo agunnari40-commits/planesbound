@@ -31,6 +31,7 @@ const dom = {
   legend: document.getElementById("legend"),
   blitsName: document.getElementById("blitsName"),
   blitsLine: document.getElementById("blitsLine"),
+  blitsDate: document.getElementById("blitsDate"),
   sheet: document.getElementById("sheet"),
   tabLayer: document.getElementById("tabLayer"),
   tabGuild: document.getElementById("tabGuild"),
@@ -112,6 +113,10 @@ function paintChrome() {
   dom.tabLayer.textContent = UI.layerTab;
   dom.tabGuild.textContent = UI.guildTab;
   dom.blitsName.textContent = UI.blitsName;
+  const Cal = globalThis.PlanesboundBlitzCalendar;
+  if (Cal && dom.blitsDate) {
+    dom.blitsDate.textContent = `${UI.blitsReckoning}: ${Cal.formatGameDate(Cal.toGameDate(new Date()))}`;
+  }
   dom.chaosSlot.innerHTML = Model.chaosStarSvg();
   dom.peel.value = String(Math.round(state.separation * 100));
   buildCssStack();
