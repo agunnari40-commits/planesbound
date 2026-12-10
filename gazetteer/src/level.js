@@ -1,0 +1,514 @@
+/** Isle of Vellum: terrain, places, and scatter. No rendering — the scene and the tests share this. */
+
+import { CHART_RADIUS, PLAYER_RADIUS } from './combat.js';
+
+export const WATER_Y = -0.48;
+export const MIN_WALK_Y = 0.22;
+export const MAX_STEP = 0.85;
+export const PLAY_RADIUS = 74;
+
+export const HUB = { x: 0, z: 14 };
+export const SPAWN = { x: 0, z: 11.5 };
+export const FIRE = { x: 2.5, z: 14.8 };
+export const ARCH = { x: 0, z: 30 };
+export const POOL = { x: 30.5, z: -11.5, radius: 6.3 };
+export const TOWER = { x: 5, z: -54 };
+export const ORCHARD = { x: -44, z: -4 };
+
+export const PLINTHS = {
+  orchard: {
+    id: 'orchard',
+    name: 'The Glass Orchard',
+    epithet: 'Where the rain learned to keep its shape.',
+    x: ORCHARD.x,
+    z: ORCHARD.z,
+    tint: 0x9fd8e6,
+  },
+  bell: {
+    id: 'bell',
+    name: 'The Drowned Bell',
+    epithet: 'It still names a tide that no longer comes.',
+    x: 21.5,
+    z: -3.5,
+    tint: 0xe0944a,
+  },
+  spire: {
+    id: 'spire',
+    name: 'The Meridian Spire',
+    epithet: 'A needle left in the hem of the sky.',
+    x: 5,
+    z: -43.5,
+    tint: 0xf4efe4,
+  },
+};
+
+export const PLACES = [PLINTHS.orchard, PLINTHS.bell, PLINTHS.spire];
+
+export const PATHS = [
+  { id: 'orchard', a: HUB, b: PLINTHS.orchard, tint: 0x9fd8e6 },
+  { id: 'bell', a: HUB, b: PLINTHS.bell, tint: 0xe0944a },
+  { id: 'spire', a: HUB, b: PLINTHS.spire, tint: 0xf4efe4 },
+  { id: 'arch', a: HUB, b: ARCH, tint: 0xcbb892 },
+];
+
+export const SITES = [
+  {
+    id: 'cairn',
+    name: 'The Ink Cairn',
+    epithet: 'A fire for the names you have not written.',
+    x: FIRE.x,
+    z: 15.4,
+    radius: 8,
+  },
+  {
+    id: 'salt-stair',
+    name: 'The Salt Stair',
+    epithet: 'Unfinished marks point the western route.',
+    x: -20,
+    z: 8,
+    radius: 6.2,
+  },
+  {
+    id: 'whisper',
+    name: 'Whisper Shelf',
+    epithet: 'The stone answers in a lower voice.',
+    x: 13,
+    z: 9,
+    radius: 5.6,
+  },
+  {
+    id: 'meridian-stair',
+    name: 'The Meridian Stair',
+    epithet: 'The climb is the first line of the entry.',
+    x: 3.2,
+    z: -16,
+    radius: 6.4,
+  },
+  {
+    id: 'orchard',
+    name: PLINTHS.orchard.name,
+    epithet: PLINTHS.orchard.epithet,
+    x: PLINTHS.orchard.x,
+    z: PLINTHS.orchard.z,
+    radius: 11,
+    chart: true,
+  },
+  {
+    id: 'bell',
+    name: PLINTHS.bell.name,
+    epithet: PLINTHS.bell.epithet,
+    x: 26,
+    z: -8,
+    radius: 11,
+    chart: true,
+  },
+  {
+    id: 'spire',
+    name: PLINTHS.spire.name,
+    epithet: PLINTHS.spire.epithet,
+    x: 5,
+    z: -49,
+    radius: 12,
+    chart: true,
+  },
+  {
+    id: 'arch',
+    name: 'The Departure Arch',
+    epithet: 'Shut, until the ledger is honest.',
+    openEpithet: 'The way is written. Step through.',
+    x: ARCH.x,
+    z: ARCH.z,
+    radius: 5.4,
+  },
+];
+
+export const COPY = {
+  title: 'Gazetteer',
+  subtitle: 'The Isle of Vellum',
+  kicker: 'A lost page',
+  letter:
+    'The office is dissolved. The boat did not wait. What remains of the coast is this shard, and three places no ledger has ever held. Chart them. The arch keeps the way home only for a finished page.',
+  objective: 'Chart the forgotten places',
+  objectiveDone: 'Step through the Departure Arch',
+  objectiveDoneDetail: 'The page is finished. The way home is open.',
+  endingTitle: 'The page is written',
+  endingBody:
+    'Salt dries on the ink. The Isle of Vellum is no longer a blank — not in your ledger, and so not entirely in the world.',
+  downed:
+    'The brine takes the line you were drawing. Finished entries stay in the ledger. You wake at the Ink Cairn.',
+  archShut: 'The arch is shut. The ledger is unfinished.',
+  archOpen: 'Step through.',
+  chartHold: 'Hold to chart',
+  charted: 'Already in the ledger.',
+  sting: 'Stung',
+  scald: 'Scalded',
+  wispHint: 'Brine wisps keep unnamed ground. Strike with the staff before they finish their lunge.',
+  ventHint: 'Salt vents breathe on a count. Step off the glow when it brightens.',
+  healLabel: 'The cairn steadies you',
+};
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+export function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function hash2(ix, iz) {
+  let n = Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise(x, z) {
+  const x0 = Math.floor(x);
+  const z0 = Math.floor(z);
+  const fx = smoothstep(0, 1, x - x0);
+  const fz = smoothstep(0, 1, z - z0);
+  const v00 = hash2(x0, z0);
+  const v10 = hash2(x0 + 1, z0);
+  const v01 = hash2(x0, z0 + 1);
+  const v11 = hash2(x0 + 1, z0 + 1);
+  return lerp(lerp(v00, v10, fx), lerp(v01, v11, fx), fz);
+}
+
+function fbm(x, z) {
+  let sum = 0;
+  let amp = 1;
+  let freq = 1;
+  let norm = 0;
+  for (let i = 0; i < 4; i += 1) {
+    sum += valueNoise(x * freq, z * freq) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.07;
+  }
+  return sum / norm;
+}
+
+export function distToSegment(px, pz, ax, az, bx, bz) {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const apx = px - ax;
+  const apz = pz - az;
+  const ab2 = abx * abx + abz * abz;
+  let t = ab2 > 0 ? (apx * abx + apz * abz) / ab2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const dx = ax + abx * t - px;
+  const dz = az + abz * t - pz;
+  return { d: Math.hypot(dx, dz), t, x: ax + abx * t, z: az + abz * t };
+}
+
+export function pointOnPath(a, b, t) {
+  return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t) };
+}
+
+export function sideOfPath(a, b, t, side) {
+  const p = pointOnPath(a, b, t);
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const rx = -dz / len;
+  const rz = dx / len;
+  return { x: p.x + rx * side, z: p.z + rz * side };
+}
+
+function blendDisc(h, x, z, cx, cz, radius, target) {
+  const d = Math.hypot(x - cx, z - cz);
+  if (d >= radius) return h;
+  const k = 1 - smoothstep(radius * 0.42, radius, d);
+  return lerp(h, target, k * 0.97);
+}
+
+function blendCorridor(h, x, z, a, b, width, targetAt) {
+  const hit = distToSegment(x, z, a.x, a.z, b.x, b.z);
+  if (hit.d >= width) return h;
+  const k = 1 - smoothstep(width * 0.78, width, hit.d);
+  return lerp(h, targetAt(hit.t), k * 0.97);
+}
+
+function spireTarget(t) {
+  return lerp(1.22, 2.65, smoothstep(0, 1, t));
+}
+
+export function field(x, z) {
+  return fbm(x * 0.08 + 4, z * 0.08 - 3);
+}
+
+export function heightAt(x, z) {
+  let h = (fbm(x * 0.032, z * 0.032) - 0.5) * 3.4;
+  h += (fbm(x * 0.085 + 18, z * 0.085 - 6) - 0.5) * 1.05;
+
+  const edge = Math.hypot(x * 0.94, z * 0.9);
+  const shore = smoothstep(64, 92, edge);
+  h = lerp(h, -3.4, shore);
+
+  h = blendDisc(h, x, z, 0, 15.2, 10, 1.22);
+  h = blendDisc(h, x, z, ARCH.x, ARCH.z, 7.2, 1.18);
+  h = blendDisc(h, x, z, PLINTHS.orchard.x, PLINTHS.orchard.z, 8.5, 1.55);
+  h = blendDisc(h, x, z, PLINTHS.bell.x, PLINTHS.bell.z, 6.5, 1.12);
+  h = blendDisc(h, x, z, PLINTHS.spire.x, PLINTHS.spire.z, 6.8, 2.65);
+
+  h = blendCorridor(h, x, z, HUB, PLINTHS.orchard, 13, (t) => lerp(1.22, 1.55, t));
+  h = blendCorridor(h, x, z, HUB, PLINTHS.bell, 13, (t) => lerp(1.22, 1.12, t));
+  h = blendCorridor(h, x, z, HUB, PLINTHS.spire, 13.5, spireTarget);
+  h = blendCorridor(h, x, z, HUB, ARCH, 10, () => 1.2);
+
+  const bd = Math.hypot(x - POOL.x, z - POOL.z);
+  if (bd < POOL.radius + 2.2) {
+    const k = 1 - smoothstep(POOL.radius - 1.4, POOL.radius + 1.6, bd);
+    h = lerp(h, -1.42, k);
+  }
+
+  const td = Math.hypot(x - TOWER.x, z - TOWER.z);
+  if (td < 8) {
+    const k = 1 - smoothstep(2, 8, td);
+    h += k * 3.1;
+  }
+
+  return h;
+}
+
+export function pathDistance(x, z) {
+  let best = Infinity;
+  for (const path of PATHS) {
+    best = Math.min(best, distToSegment(x, z, path.a.x, path.a.z, path.b.x, path.b.z).d);
+  }
+  return best;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function farFromImportant(x, z, gap) {
+  const pins = [SPAWN, FIRE, ARCH, HUB, ...PLACES, TOWER, POOL];
+  for (const pin of pins) {
+    if (Math.hypot(x - pin.x, z - pin.z) < gap) return false;
+  }
+  return true;
+}
+
+function scatter(seed) {
+  const rng = mulberry32(seed);
+  const rocks = [];
+  const snags = [];
+  const grasses = [];
+  const shards = [];
+  let guard = 0;
+  while (rocks.length < 42 && guard < 5000) {
+    guard += 1;
+    const x = (rng() * 2 - 1) * 58;
+    const z = (rng() * 2 - 1) * 60;
+    const s = 0.45 + rng() * 1.25;
+    if (pathDistance(x, z) < 3.3 + s) continue;
+    if (!farFromImportant(x, z, 5.2)) continue;
+    const y = heightAt(x, z);
+    if (y < 0.45 || y > 4.2) continue;
+    rocks.push({
+      x,
+      z,
+      y,
+      s,
+      rot: rng() * Math.PI * 2,
+      tilt: rng() * 0.4,
+      variant: Math.floor(rng() * 3),
+      r: s * 0.72,
+    });
+  }
+  guard = 0;
+  while (snags.length < 8 && guard < 2000) {
+    guard += 1;
+    const x = (rng() * 2 - 1) * 52;
+    const z = (rng() * 2 - 1) * 54;
+    if (pathDistance(x, z) < 4.2) continue;
+    if (!farFromImportant(x, z, 7)) continue;
+    const y = heightAt(x, z);
+    if (y < 0.5) continue;
+    snags.push({ x, z, y, rot: rng() * 6, h: 2.2 + rng() * 2.4, r: 0.28 });
+  }
+  for (let i = 0; i < 460; i += 1) {
+    const x = (rng() * 2 - 1) * 60;
+    const z = (rng() * 2 - 1) * 62;
+    const y = heightAt(x, z);
+    if (y < 0.35 || y > 3.4) continue;
+    if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.radius + 1) continue;
+    grasses.push({
+      x,
+      z,
+      y,
+      rot: rng() * Math.PI,
+      h: 0.35 + rng() * 0.55,
+      w: 0.08 + rng() * 0.08,
+      shade: rng(),
+    });
+  }
+  for (let i = 0; i < 26; i += 1) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 3.4 + rng() * 6.5;
+    const x = ORCHARD.x + Math.cos(ang) * rad;
+    const z = ORCHARD.z + Math.sin(ang) * rad;
+    if (Math.hypot(x - PLINTHS.orchard.x, z - PLINTHS.orchard.z) < 2.3) continue;
+    shards.push({
+      x,
+      z,
+      y: heightAt(x, z),
+      s: 0.25 + rng() * 0.7,
+      rot: rng() * 6,
+    });
+  }
+  return { rocks, snags, grasses, shards };
+}
+
+export const PROPS = scatter(11);
+
+export function waymarks() {
+  const marks = [];
+  for (const path of PATHS) {
+    if (path.id === 'arch') continue;
+    for (const t of [0.12, 0.4, 0.68]) {
+      const p = sideOfPath(path.a, path.b, t, 2.15);
+      const y = heightAt(p.x, p.z);
+      if (y < MIN_WALK_Y) continue;
+      marks.push({ ...p, y, tint: path.tint, id: path.id });
+    }
+  }
+  return marks;
+}
+
+export const WAYMARKS = waymarks();
+
+const orchardPath = PATHS[0];
+const bellPath = PATHS[1];
+const spirePath = PATHS[2];
+
+export const VENTS = [
+  { id: 'orchard-side', ...sideOfPath(orchardPath.a, orchardPath.b, 0.46, 4.7), offset: 0.4, gate: false },
+  { id: 'bell-side', ...sideOfPath(bellPath.a, bellPath.b, 0.7, -4.8), offset: 1.8, gate: false },
+  { id: 'stair-gate', ...pointOnPath(spirePath.a, spirePath.b, 0.5), offset: 0.9, gate: true },
+  { id: 'stair-side', ...sideOfPath(spirePath.a, spirePath.b, 0.74, 4.9), offset: 2.6, gate: false },
+];
+
+export const WISPS = [
+  { id: 'orchard', x: -38.2, z: 0.8, offset: 0.2 },
+  { id: 'bell', x: 15.6, z: 1.6, offset: 1.1 },
+  { id: 'salt', x: -23.5, z: 6.4, offset: 0.6 },
+  { id: 'stair', x: 7.4, z: -21.2, offset: 1.7 },
+  { id: 'spire', x: 9.2, z: -36.5, offset: 2.3 },
+];
+
+export function staticColliders() {
+  return [
+    { x: PLINTHS.orchard.x, z: PLINTHS.orchard.z, r: 0.7 },
+    { x: PLINTHS.bell.x, z: PLINTHS.bell.z, r: 0.7 },
+    { x: PLINTHS.spire.x, z: PLINTHS.spire.z, r: 0.7 },
+    { x: ARCH.x - 2.2, z: ARCH.z, r: 0.75 },
+    { x: ARCH.x + 2.2, z: ARCH.z, r: 0.75 },
+    { x: TOWER.x, z: TOWER.z, r: 1.2 },
+  ];
+}
+
+export function colliders() {
+  return [
+    ...staticColliders(),
+    ...PROPS.rocks.map((rock) => ({ x: rock.x, z: rock.z, r: rock.r })),
+    ...PROPS.snags.map((snag) => ({ x: snag.x, z: snag.z, r: snag.r })),
+  ];
+}
+
+const COLLIDERS = colliders();
+
+export function movementAllowed(nx, nz, fromX, fromZ, extra = COLLIDERS) {
+  if (Math.hypot(nx, nz) > PLAY_RADIUS) return false;
+  const nextH = heightAt(nx, nz);
+  if (nextH < MIN_WALK_Y) return false;
+  if (nextH - heightAt(fromX, fromZ) > MAX_STEP) return false;
+  for (const block of extra) {
+    const reach = block.r + PLAYER_RADIUS;
+    const dx = nx - block.x;
+    const dz = nz - block.z;
+    if (dx * dx + dz * dz < reach * reach) return false;
+  }
+  return true;
+}
+
+export function nearestPlinth(x, z) {
+  let best = null;
+  let bestD = Infinity;
+  for (const place of PLACES) {
+    const d = Math.hypot(x - place.x, z - place.z);
+    if (d < bestD) {
+      best = place;
+      bestD = d;
+    }
+  }
+  return { place: best, distance: bestD };
+}
+
+export function siteAt(x, z) {
+  let best = null;
+  for (const site of SITES) {
+    const d = Math.hypot(x - site.x, z - site.z);
+    if (d > site.radius) continue;
+    if (!best || site.radius < best.radius) best = site;
+  }
+  return best;
+}
+
+export function inChartRange(x, z, place) {
+  return Math.hypot(x - place.x, z - place.z) <= CHART_RADIUS;
+}
+
+export function inArch(x, z) {
+  return Math.abs(x - ARCH.x) < 1.15 && Math.abs(z - ARCH.z) < 1.35;
+}
+
+export function nearFire(x, z) {
+  return Math.hypot(x - FIRE.x, z - FIRE.z) < 7.2;
+}
+
+export function samplePath(a, b, step = 0.5) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const len = Math.hypot(dx, dz);
+  const points = [];
+  const count = Math.max(1, Math.ceil(len / step));
+  for (let i = 0; i <= count; i += 1) {
+    const t = i / count;
+    points.push({ x: a.x + dx * t, z: a.z + dz * t, t });
+  }
+  return points;
+}
+
+export const PALETTE = {
+  fog: 0xc9a898,
+  zenith: 0x141c2e,
+  midSky: 0x3a3d52,
+  horizon: 0xc9a898,
+  below: 0x8d6a58,
+  sun: 0xffe2c2,
+  ink: 0x241c16,
+  bone: 0xe6dcc8,
+  sand: 0xcbb892,
+  sage: 0x8d9478,
+  shale: 0x66707a,
+  wet: 0x7d6a58,
+  deep: 0x3c4a52,
+  rust: 0x8a4e38,
+  glass: 0xc5e0e6,
+  cloak: 0x243044,
+  lining: 0x8c3d32,
+  wood: 0x6b4a32,
+  skin: 0xc49a78,
+  brine: 0xc8f2df,
+  vent: 0xe07a3d,
+};
