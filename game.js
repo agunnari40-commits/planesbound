@@ -6,6 +6,7 @@
   const PLAYER_KEY = "planesbound-player-being-v1";
   const COMPANION_KEY = "planesbound-companion-being-v1";
   const Gates = () => window.PlanesboundCombatGates;
+  const Isle = () => window.PlanesboundIsleReading;
 
   /** PAS-39: shared Web Audio module (`audio.js`). Fallback keeps play silent-safe if script missing. */
   const AudioCues = window.PlanesboundAudio || {
@@ -63,7 +64,7 @@
       fatigue: 1,
       blurb:
         "Crystal shoals of half-remembered worlds. Ani-thread scars glitter underfoot — a place that wants to be read, not rushed.",
-      companion: "Read the scars. Perception is the honest skill here.",
+      companion: "Read the scars before you chase the pulse. I want the name kept. Letting it go bends the bearing.",
     },
     "dust-lane": {
       title: "Dust Lane",
@@ -105,7 +106,7 @@
       title: "Cross the Astral Sea",
       objectives: [
         { id: "embark", label: "Leave the hub into the Astral Sea" },
-        { id: "discover", label: "Discover a memory isle" },
+        { id: "discover", label: "Read the isle and commit a memory" },
         { id: "bearing", label: "Take a Lighthouse bearing home" },
       ],
     },
@@ -272,6 +273,7 @@
         merged.chapterComplete = true;
         merged.flags.chapterReady = true;
       }
+      Isle()?.migrateSave?.(merged);
       return syncVitalsFromSheet(merged);
     } catch (_) {
       return syncVitalsFromSheet(defaultState());
@@ -354,8 +356,12 @@
   function nextObjectiveHint() {
     if (state.chapterComplete) return "Explore or begin a new voyage";
     if (!state.objectives.embark) return "Cast off into the Astral Sea";
-    if (!state.objectives.discover) return "Seek a memory isle";
-    if (!state.objectives.bearing) return "Lock a Lighthouse bearing";
+    if (!state.objectives.bearing) {
+      const hint = Isle()?.sliceHint(state.objectives, state.flags, state.location);
+      if (hint) return hint;
+      if (!state.objectives.discover) return "Seek a memory isle";
+      return "Lock a Lighthouse bearing";
+    }
     if (!state.objectives.pool) return "Touch a color pool";
     if (!state.objectives.shore) return "Make Mineral landfall";
     return "Chapter ready to close";
@@ -565,6 +571,7 @@
     const cost = LOCATIONS[loc]?.fatigue || 0;
     let adj = cost;
     if (loc === "dust-lane" && (hasItem("star-salt") || state.equipped === "star-salt")) adj = Math.max(0, cost - 1);
+    if (loc === "lighthouse-bearing") adj += Isle()?.readingOf(state.flags)?.bearingFatigueExtra || 0;
     if (adj <= 0) return;
     state.fatigue = Math.min(state.fatigueMax, (state.fatigue || 0) + adj);
     if (state.fatigue >= state.fatigueMax) {
@@ -594,20 +601,39 @@
 
   function openIsleEncounter() {
     if (state.isleChecked || encounter) return;
-    const mod = skillMod("Perception");
+    const copy = Isle()?.encounterCopy(beingName(state.companionBeingId)) || {
+      title: "Isle scars — commit a reading",
+      body: "Hold the name, or let the memory go. The bearing stays shut until you commit.",
+      choices: [
+        { id: "hold", label: "Hold the name — agree" },
+        { id: "release", label: "Let the memory go" },
+      ],
+    };
     encounter = {
       kind: "isle-check",
-      skill: "Perception",
-      title: "Isle scars — a reading",
-      body: `Ani-thread scars spider across the crystal. Companion waits. Roll Perception (d20${mod ? ` + ${mod}` : ""}) vs DC 12.`,
-      choices: [
-        { id: "roll", label: "Roll Perception" },
-        { id: "skip", label: "Leave the scars unread" },
-      ],
-      mod,
-      dc: 12,
+      title: copy.title,
+      body: copy.body,
+      choices: copy.choices,
     };
     renderEncounter();
+  }
+
+  function bearingAllowed() {
+    if (state.objectives.bearing) return true;
+    const api = Isle();
+    if (!api) return false;
+    return api.canLockBearing(state.flags);
+  }
+
+  function commitIsleReading(choiceId) {
+    const reading = Isle()?.reading(choiceId);
+    if (!reading) return false;
+    state.flags.isleReading = reading.id;
+    state.isleChecked = true;
+    pushJournal(reading.journal);
+    companionSay(reading.companion);
+    markObjective("discover");
+    return true;
   }
 
   function openDustEncounter() {
@@ -882,7 +908,9 @@
 
   function encounterWantsStage(enc) {
     if (!enc) return false;
-    return enc.kind === "pool-skirmish" || enc.kind === "isle-check" || enc.kind === "dust-check";
+    // The isle reading is a commitment, not a fight. A combat stage hides the isle
+    // and tells the player to click a foe hitbox.
+    return enc.kind === "pool-skirmish" || enc.kind === "dust-check";
   }
 
   function clearStageFlourishTimer() {
@@ -1693,38 +1721,8 @@
     const kind = encounter.kind;
 
     if (kind === "isle-check") {
-      state.isleChecked = true;
-      if (choiceId === "roll") {
-        AudioCues.roll?.();
-        const roll = rollD20();
-        const mod = encounter.mod || 0;
-        const total = roll + mod;
-        const ok = total >= encounter.dc;
-        recordRoll("Perception", roll, mod, encounter.dc, ok);
-        if (ok) {
-          pushJournal(
-            `Encounter: Perception ${roll}${mod ? `+${mod}` : ""} = ${total} vs DC ${encounter.dc} — success. A clearer Memory Shard wakes.`
-          );
-          state.flags.isleInsight = true;
-          addItem({
-            id: "clear-shard",
-            name: "Clear Memory Shard",
-            desc: "A shard that answers when asked who you were. Equip for +Insight/Perception.",
-          });
-          companionSay("That shard remembers you kindly.");
-          stage?.playResolve?.(true);
-        } else {
-          pushJournal(
-            `Encounter: Perception ${roll}${mod ? `+${mod}` : ""} = ${total} vs DC ${encounter.dc} — miss. The scars stay opaque.`
-          );
-          companionSay("Opaque for now. The common shard still sings.");
-          stage?.playResolve?.(false);
-        }
-      } else {
-        pushJournal("Encounter: you leave the ani-thread unread. The isle does not judge.");
-        recordRoll("Perception", 0, 0, encounter.dc, false);
-        stage?.playResolve?.(false);
-      }
+      if (!commitIsleReading(choiceId)) return;
+      stage?.playResolve?.(choiceId === "hold");
     } else if (kind === "dust-check") {
       state.dustChecked = true;
       if (choiceId === "athletics") {
@@ -1899,17 +1897,38 @@
       render();
       return;
     }
+    if (loc === "lighthouse-bearing" && !bearingAllowed()) {
+      const block = Isle()?.bearingBlock?.() || {
+        journal: "Travel blocked: read the isle before the Lighthouse will lock.",
+        companion: "Read the scars first.",
+      };
+      pushJournal(block.journal);
+      companionSay(block.companion);
+      save();
+      render();
+      return;
+    }
 
     applyTravelBeat(from, loc);
+    const bentExtra =
+      loc === "lighthouse-bearing" ? Isle()?.readingOf(state.flags)?.bearingFatigueExtra || 0 : 0;
     applyFatigue(loc);
     state.location = loc;
 
-    const tip = LOCATIONS[loc]?.companion;
-    if (tip && from !== loc) companionSay(tip);
+    if (from !== loc) {
+      const bearingLine =
+        loc === "lighthouse-bearing" ? Isle()?.readingOf(state.flags)?.bearingCompanion : "";
+      const tip = bearingLine || LOCATIONS[loc]?.companion;
+      if (tip) companionSay(tip);
+      if (bentExtra > 0) {
+        pushJournal(
+          `Bent pulse: the refused memory adds ${bentExtra} fatigue (now ${state.fatigue}/${state.fatigueMax}).`
+        );
+      }
+    }
 
     if (loc === "astral-sea") markObjective("embark");
     if (loc === "memory-isle") {
-      markObjective("discover");
       if (!hasItem("memory-shard")) {
         addItem({
           id: "memory-shard",
@@ -2151,8 +2170,10 @@
       if (eyebrow) eyebrow.textContent = "Quest complete";
       if (title) title.textContent = "You crossed the Astral Sea";
       if (body) {
-        body.textContent =
-          "Embarked, discovered a memory isle, and locked a Lighthouse bearing. Next: seek a color pool toward the Mineral shore — Dust Lane helps if you carry salt or scrap.";
+        const chosen = Isle()?.readingOf(state.flags);
+        body.textContent = chosen
+          ? `You committed “${chosen.label}” on the isle, then locked a Lighthouse bearing. ${chosen.bearingCompanion} Next: seek a color pool toward the Mineral shore — Dust Lane helps if you carry salt or scrap.`
+          : "You crossed the Astral Sea and locked a Lighthouse bearing. Next: seek a color pool toward the Mineral shore — Dust Lane helps if you carry salt or scrap.";
       }
       const newVoyage = el("gameNewVoyage");
       if (newVoyage) newVoyage.hidden = true;
@@ -2271,7 +2292,9 @@
       const blurb = el("gameSceneBlurb");
       const actions = el("gameSceneActions");
       if (title) title.textContent = loc.title;
-      if (blurb) blurb.textContent = loc.blurb;
+      if (blurb) {
+        blurb.textContent = Isle()?.sceneBlurb(state.location, loc.blurb, state.flags) || loc.blurb;
+      }
       if (actions) actions.innerHTML = sceneActionsHtml();
     }
     if (side) side.dataset.theme = loc.theme;
@@ -2340,7 +2363,7 @@
             ? `<p class="game-meta-line">Both voyages marked. Keep sailing or return to the hub atlas.</p>`
             : state.questComplete
               ? `<p class="game-meta-line">First crossing done. Dust Lane → color pool → Mineral shore.</p>`
-              : `<p class="game-meta-line">Embark → isle → bearing (Dust Lane optional).</p>`
+              : `<p class="game-meta-line">Embark → read the isle → bearing. The pulse stays shut until you commit.</p>`
       }`;
     }
 
@@ -2390,15 +2413,22 @@
         state.questComplete || hasItem("star-salt") || hasItem("wisp-scrap") || state.flags.wispCounsel
           ? `<button type="button" class="game-btn" data-travel="dust-lane">Follow Dust Lane</button>`
           : "";
+      const pulseOpen = bearingAllowed();
       return `<button type="button" class="game-btn game-btn--astral" data-travel="memory-isle">Seek a memory isle</button>
-        <button type="button" class="game-btn" data-travel="lighthouse-bearing">Follow Lighthouse pulse</button>
+        <button type="button" class="game-btn" data-travel="lighthouse-bearing"${pulseOpen ? "" : " disabled"} title="${pulseOpen ? "Lock the bearing you committed on the isle" : "Read the isle scars first"}">Follow Lighthouse pulse</button>
         ${dust}
         ${pool}
         ${companionBtn}
         <button type="button" class="game-btn game-btn--ghost" data-travel="hub">Return to hub</button>`;
     }
     if (loc === "memory-isle") {
-      return `<button type="button" class="game-btn game-btn--astral" data-travel="lighthouse-bearing">Take bearing from the isle</button>
+      const committed = bearingAllowed();
+      const readBtn = committed
+        ? ""
+        : `<button type="button" class="game-btn game-btn--astral" data-action="read-isle">Read the scars</button>`;
+      const bearingBtn = `<button type="button" class="game-btn${committed ? " game-btn--astral" : ""}" data-travel="lighthouse-bearing"${committed ? "" : " disabled"} title="${committed ? "Lock the bearing you just committed" : "Commit a reading first"}">Take bearing from the isle</button>`;
+      return `${readBtn}
+        ${bearingBtn}
         <button type="button" class="game-btn" data-travel="astral-sea">Back to open Sea</button>
         ${restBtn}
         ${companionBtn}`;
@@ -2559,6 +2589,10 @@
       travelTo(btn.dataset.travel);
       return;
     }
+    if (btn.dataset.action === "read-isle") {
+      openIsleEncounter();
+      return;
+    }
     if (btn.dataset.action === "companion") {
       document.getElementById("openCompanion")?.click();
       return;
@@ -2617,6 +2651,7 @@
           fatigue: state.fatigue,
           level: state.level,
           equipped: state.equipped,
+          isleReading: state.flags.isleReading || null,
           lastRoll: last
             ? `${last.skill} ${last.total} vs DC ${last.dc} (${last.ok ? "success" : "miss"}) at ${last.at}`
             : null,
