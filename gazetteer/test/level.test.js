@@ -193,7 +193,7 @@ test('the chase camera stays above the stair deck', () => {
   assert.ok(camY < deckTop(STAIR.x, camZ), 'fixture should start under the deck');
   const pulled = pullCamera(STAIR.x, lookY, z, STAIR.x, camY, camZ);
   const localDeck = stairFloorAt(pulled.x, pulled.z);
-  assert.ok(localDeck == null || pulled.y >= localDeck + 0.2);
+  assert.ok(localDeck == null || pulled.y > localDeck + 0.05);
   assert.ok(Math.abs(pulled.z - z) < 5.5);
 
   const groundY = heightAt(WHITE_ROOM.x, WHITE_ROOM.z);
@@ -220,6 +220,17 @@ test('the chase camera stays above the stair deck', () => {
   const tread = stairFloorAt(through.x, through.z);
   assert.ok(tread != null && eyes < tread - 0.2);
   assert.ok(through.y <= tread - 0.1, 'ground camera crossed above the stair');
+
+  const clearZ = STAIR.zBottom - 3;
+  const clearY = heightAt(STAIR.x, clearZ);
+  const clearCamZ = clearZ - 4;
+  const clearCamY = clearY + 2.8;
+  assert.ok(stairFloorAt(STAIR.x, clearZ) == null);
+  assert.ok(stairFloorAt(STAIR.x, clearCamZ) == null);
+  const clear = pullCamera(STAIR.x, clearY + 1.45, clearZ, STAIR.x, clearCamY, clearCamZ);
+  const clearWanted = Math.hypot(0, clearCamY - (clearY + 1.45), clearCamZ - clearZ);
+  const clearKept = Math.hypot(clear.x - STAIR.x, clear.y - (clearY + 1.45), clear.z - clearZ);
+  assert.ok(Math.abs(clearKept - clearWanted) < 0.15, 'camera past the stair foot was shortened');
 });
 
 test('the staff only lands in front of the surveyor', () => {

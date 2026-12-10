@@ -573,40 +573,59 @@ export function deckTop(x, z) {
   return top;
 }
 
-function viewerOnDeck(lookX, lookY, lookZ) {
-  const feet = lookY - 1.45;
-  const decks = [stairFloorAt(lookX, lookZ), roomFloorAt(lookX, lookZ)];
-  return decks.some((deck) => deck != null && feet >= deck - 0.5 && feet <= deck + 1.15);
+/** Fraction along the look-to-camera segment where it meets the stair plane, if it does. */
+function stairPlaneHit(x0, y0, z0, x1, y1, z1) {
+  const span = STAIR.zTop - STAIR.zBottom;
+  if (span <= 0) return null;
+  const slope = (stairBottomY() - STAIR.yTop) / span;
+  const dy = y1 - y0;
+  const dz = z1 - z0;
+  const denom = dy + slope * dz;
+  if (Math.abs(denom) < 1e-6) return null;
+  const t = (STAIR.yTop + slope * (STAIR.zTop - z0) - y0) / denom;
+  if (t <= 0.02 || t >= 0.998) return null;
+  const x = x0 + (x1 - x0) * t;
+  const z = z0 + dz * t;
+  if (Math.abs(x - STAIR.x) > STAIR.halfWidth) return null;
+  if (z < STAIR.zBottom - 0.02 || z > STAIR.zTop + 0.02) return null;
+  return t;
 }
 
-function cameraSampleBlocked(x, y, z, lookY, onDeck) {
-  if (y < heightAt(x, z) + 0.55) return true;
-  const decks = [stairFloorAt(x, z), roomFloorAt(x, z)];
-  return decks.some((deck) => {
-    if (deck == null) return false;
-    if (onDeck && y < deck + 0.55) return true;
-    // Eyes under a floating tread, lens already through it.
-    return !onDeck && lookY < deck - 0.25 && y > deck - 0.2;
-  });
+/** Fraction where the segment crosses the white-room floor, if it does. */
+function roomFloorHit(x0, y0, z0, x1, y1, z1) {
+  const dy = y1 - y0;
+  if (Math.abs(dy) < 1e-6) return null;
+  const t = (WHITE_ROOM.floor - y0) / dy;
+  if (t <= 0.02 || t >= 0.998) return null;
+  const x = x0 + (x1 - x0) * t;
+  const z = z0 + (z1 - z0) * t;
+  if (roomFloorAt(x, z) == null) return null;
+  return t;
 }
 
-/** Pull a chase camera in until it clears terrain, and the deck under the surveyor's feet. */
+/** Pull a chase camera in until it clears the ground and any deck the ray actually meets. */
 export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
   const dx = camX - lookX;
   const dy = camY - lookY;
   const dz = camZ - lookZ;
   const len = Math.hypot(dx, dy, dz) || 1;
-  const onDeck = viewerOnDeck(lookX, lookY, lookZ);
   let allowed = len;
   for (let i = 1; i <= 12; i += 1) {
     const d = (len * i) / 12;
-    const x = lookX + (dx / len) * d;
     const y = lookY + (dy / len) * d;
     const z = lookZ + (dz / len) * d;
-    if (cameraSampleBlocked(x, y, z, lookY, onDeck)) {
-      allowed = Math.max(1.4, d - len / 12);
+    const x = lookX + (dx / len) * d;
+    if (y < heightAt(x, z) + 0.55) {
+      allowed = Math.max(1.2, d - len / 12);
       break;
     }
+  }
+  const hits = [
+    stairPlaneHit(lookX, lookY, lookZ, camX, camY, camZ),
+    roomFloorHit(lookX, lookY, lookZ, camX, camY, camZ),
+  ].filter((hit) => hit != null);
+  for (const hit of hits) {
+    allowed = Math.min(allowed, Math.max(0.45, hit * len * 0.9));
   }
   return {
     x: lookX + (dx / len) * allowed,
