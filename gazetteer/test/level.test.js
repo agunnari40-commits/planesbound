@@ -192,8 +192,22 @@ test('the chase camera stays above the stair deck', () => {
   const camY = y + 2.6;
   assert.ok(camY < deckTop(STAIR.x, camZ), 'fixture should start under the deck');
   const pulled = pullCamera(STAIR.x, lookY, z, STAIR.x, camY, camZ);
-  assert.ok(pulled.y >= deckTop(pulled.x, pulled.z) + 0.4);
-  assert.ok(Math.abs(pulled.z - z) < 6.1);
+  const localDeck = stairFloorAt(pulled.x, pulled.z);
+  assert.ok(localDeck == null || pulled.y >= localDeck + 0.2);
+  assert.ok(Math.abs(pulled.z - z) < 5.5);
+
+  const groundY = heightAt(WHITE_ROOM.x, WHITE_ROOM.z);
+  const underRoom = pullCamera(WHITE_ROOM.x, groundY + 1.45, WHITE_ROOM.z, WHITE_ROOM.x, groundY + 2.8, WHITE_ROOM.z + 4);
+  const wanted = Math.hypot(0, 2.8 - 1.45, 4);
+  const kept = Math.hypot(underRoom.x - WHITE_ROOM.x, underRoom.y - (groundY + 1.45), underRoom.z - WHITE_ROOM.z);
+  assert.ok(Math.abs(kept - wanted) < 0.15, 'ground camera under the white room collapsed');
+
+  const midZ = (STAIR.zTop + STAIR.zBottom) / 2;
+  const roadY = heightAt(STAIR.x, midZ);
+  const underStair = pullCamera(STAIR.x, roadY + 1.45, midZ, STAIR.x, roadY + 2.8, midZ + 4);
+  const sideWanted = Math.hypot(0, 2.8 - 1.45, 4);
+  const sideKept = Math.hypot(underStair.x - STAIR.x, underStair.y - (roadY + 1.45), underStair.z - midZ);
+  assert.ok(Math.abs(sideKept - sideWanted) < 0.15, 'ground camera under the stair collapsed');
 });
 
 test('the staff only lands in front of the surveyor', () => {

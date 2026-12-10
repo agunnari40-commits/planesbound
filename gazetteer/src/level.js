@@ -573,19 +573,33 @@ export function deckTop(x, z) {
   return top;
 }
 
-/** Pull a chase camera in until it sits above the deck, not inside it. */
+function viewerOnDeck(lookX, lookY, lookZ) {
+  const feet = lookY - 1.45;
+  const decks = [stairFloorAt(lookX, lookZ), roomFloorAt(lookX, lookZ)];
+  return decks.some((deck) => deck != null && feet >= deck - 0.5 && feet <= deck + 1.15);
+}
+
+function cameraSampleBlocked(x, y, z, onDeck) {
+  if (y < heightAt(x, z) + 0.55) return true;
+  if (!onDeck) return false;
+  const decks = [stairFloorAt(x, z), roomFloorAt(x, z)];
+  return decks.some((deck) => deck != null && y < deck + 0.55);
+}
+
+/** Pull a chase camera in until it clears terrain, and the deck under the surveyor's feet. */
 export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
   const dx = camX - lookX;
   const dy = camY - lookY;
   const dz = camZ - lookZ;
   const len = Math.hypot(dx, dy, dz) || 1;
+  const onDeck = viewerOnDeck(lookX, lookY, lookZ);
   let allowed = len;
   for (let i = 1; i <= 12; i += 1) {
     const d = (len * i) / 12;
     const x = lookX + (dx / len) * d;
     const y = lookY + (dy / len) * d;
     const z = lookZ + (dz / len) * d;
-    if (y < deckTop(x, z) + 0.55) {
+    if (cameraSampleBlocked(x, y, z, onDeck)) {
       allowed = Math.max(1.4, d - len / 12);
       break;
     }
