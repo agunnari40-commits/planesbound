@@ -30,7 +30,7 @@ Single-player browser slice — no network AI required:
 1. Open the hub and tap **Play · Cross the Astral Sea**.
 2. Name your traveler, keep/pick a player being (Human default), pick a companion being → **Begin voyage**.
 3. From the hub scene, **Cast off into the Astral Sea**.
-4. **Seek a memory isle**, then **Follow Lighthouse pulse** / take a bearing (quest completes; keep exploring).
+4. **Seek a memory isle** and commit a reading. The Lighthouse pulse stays shut until you do. **Hold the name** locks a clean bearing. **Let the memory go** locks a bent bearing and costs 1 extra fatigue. Then take the bearing (quest completes; keep exploring).
 5. Ask the **Companion** anytime — counsel uses your location + party (Esc exits play / closes dialogs).
 
 Save key: `localStorage` `planesbound-game-v1`. Files: `game.js`, `game.css`.

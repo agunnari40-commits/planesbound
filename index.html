@@ -1393,7 +1393,7 @@
       <div class="game-complete-body">
         <p class="eyebrow" style="color:#8a6a32;">Quest complete</p>
         <h2 id="gameCompleteTitle">You crossed the Astral Sea</h2>
-        <p>Embarked, discovered a memory isle, and locked a Lighthouse bearing. Next: seek a color pool toward the Mineral shore — or keep exploring the Sea and ask the companion.</p>
+        <p>You committed a memory on the isle, then locked a Lighthouse bearing. Holding the name locks a clean pulse. Letting it go locks a bent pulse and costs extra fatigue. Next: a color pool toward the Mineral shore.</p>
         <div class="game-start-actions">
           <button type="button" class="game-btn game-btn--astral" id="gameContinueExplore">Continue exploring</button>
           <button type="button" class="game-btn" id="gameNewVoyage" hidden>New voyage</button>
@@ -1761,7 +1761,11 @@ const planes = [
             ? "Inner Ring shore secured. Chapter can close when you acknowledge the win."
             : gameCtx.questComplete
               ? "First crossing done. Dust Lane → color pool → Mineral shore closes the chapter."
-              : "Quest: embark, memory isle, Lighthouse bearing — then the shore chain.";
+              : gameCtx.isleReading === "release"
+                ? "You let the memory go. The Lighthouse pulse locks bent and costs extra fatigue."
+                : gameCtx.isleReading === "hold"
+                  ? "You held the name. The Lighthouse pulse locks clean."
+                  : "Quest: cast off, then read the isle. The Lighthouse bearing stays shut until you hold the name or let the memory go.";
         if (/\b(where am i|location|where are we)\b/.test(q)) {
           return `You stand in ${gameCtx.locationTitle}. ${gameCtx.blurb} ${gameCtx.companionHint || ""}${rollNote}`;
         }
@@ -1951,7 +1955,8 @@ const planes = [
   <script src="white-room.js" defer></script>
   <script src="audio.js?v=39" defer></script>
   <script src="combat-gates.js?v=33c" defer></script>
-  <script src="game.js?v=30d" defer></script>
+  <script src="isle-reading.js?v=1" defer></script>
+  <script src="game.js?v=41" defer></script>
   <script>
     (function () {
       var Cal = window.PlanesboundBlitzCalendar;
