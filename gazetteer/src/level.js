@@ -472,17 +472,22 @@ export function colliders() {
 
 const COLLIDERS = colliders();
 
+export function overlapsCollider(x, z, extra = COLLIDERS) {
+  for (const block of extra) {
+    const reach = block.r + PLAYER_RADIUS;
+    const dx = x - block.x;
+    const dz = z - block.z;
+    if (dx * dx + dz * dz < reach * reach) return true;
+  }
+  return false;
+}
+
 export function movementAllowed(nx, nz, fromX, fromZ, extra = COLLIDERS) {
   if (Math.hypot(nx, nz) > PLAY_RADIUS) return false;
   const nextH = heightAt(nx, nz);
   if (nextH < MIN_WALK_Y) return false;
   if (nextH - heightAt(fromX, fromZ) > MAX_STEP) return false;
-  for (const block of extra) {
-    const reach = block.r + PLAYER_RADIUS;
-    const dx = nx - block.x;
-    const dz = nz - block.z;
-    if (dx * dx + dz * dz < reach * reach) return false;
-  }
+  if (overlapsCollider(nx, nz, extra)) return false;
   return true;
 }
 
@@ -543,6 +548,55 @@ export function safeGround(x, z) {
   return { x: LANDING.x, z: LANDING.z, y: heightAt(LANDING.x, LANDING.z) };
 }
 
+/** A ground landing the surveyor can still walk away from. */
+export function clearLanding(x, z) {
+  if (isWalkable(x, z) && !overlapsCollider(x, z)) return { x, z, y: heightAt(x, z) };
+  for (let ring = 1; ring <= 10; ring += 1) {
+    const radius = ring * 0.65;
+    for (let step = 0; step < 10; step += 1) {
+      const ang = (step / 10) * Math.PI * 2;
+      const nx = x + Math.cos(ang) * radius;
+      const nz = z + Math.sin(ang) * radius;
+      if (isWalkable(nx, nz) && !overlapsCollider(nx, nz)) return { x: nx, z: nz, y: heightAt(nx, nz) };
+    }
+  }
+  return { x: LANDING.x, z: LANDING.z, y: heightAt(LANDING.x, LANDING.z) };
+}
+
+/** Highest deck under a point: ground, stair, or the white-room floor. */
+export function deckTop(x, z) {
+  let top = heightAt(x, z);
+  const stair = stairFloorAt(x, z);
+  if (stair != null) top = Math.max(top, stair);
+  const room = roomFloorAt(x, z);
+  if (room != null) top = Math.max(top, room);
+  return top;
+}
+
+/** Pull a chase camera in until it sits above the deck, not inside it. */
+export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
+  const dx = camX - lookX;
+  const dy = camY - lookY;
+  const dz = camZ - lookZ;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  let allowed = len;
+  for (let i = 1; i <= 12; i += 1) {
+    const d = (len * i) / 12;
+    const x = lookX + (dx / len) * d;
+    const y = lookY + (dy / len) * d;
+    const z = lookZ + (dz / len) * d;
+    if (y < deckTop(x, z) + 0.55) {
+      allowed = Math.max(1.4, d - len / 12);
+      break;
+    }
+  }
+  return {
+    x: lookX + (dx / len) * allowed,
+    y: lookY + (dy / len) * allowed,
+    z: lookZ + (dz / len) * allowed,
+  };
+}
+
 const STEP_DOWN = 0.95;
 const STEP_UP = 0.85;
 
@@ -554,6 +608,14 @@ function surfacesAt(x, z) {
   if (stairY != null) surfaces.push({ y: stairY, x, z, kind: 'stair' });
   if (isWalkable(x, z)) surfaces.push({ y: heightAt(x, z), x, z, kind: 'ground' });
   return surfaces;
+}
+
+function finishLanding(x, z, y, kind) {
+  if (kind === 'ground') {
+    const clear = clearLanding(x, z);
+    return { x: clear.x, z: clear.z, y: clear.y, vy: 0, airborne: false, kind: 'ground' };
+  }
+  return { x, z, y, vy: 0, airborne: false, kind };
 }
 
 const FALL_GRAVITY = 28;
@@ -574,10 +636,10 @@ export function stepFall(x, z, y, vy, dt) {
   }
   const hit = standAt(nextX, nextZ, Math.max(nextY, before), true);
   if (!hit.fall && nextY <= hit.y + 0.02) {
-    return { x: hit.x, z: hit.z, y: hit.y, vy: 0, airborne: false, kind: hit.kind };
+    return finishLanding(hit.x, hit.z, hit.y, hit.kind);
   }
   if (isWalkable(nextX, nextZ) && nextY < heightAt(nextX, nextZ)) {
-    return { x: nextX, z: nextZ, y: heightAt(nextX, nextZ), vy: 0, airborne: false, kind: 'ground' };
+    return finishLanding(nextX, nextZ, heightAt(nextX, nextZ), 'ground');
   }
   return { x: nextX, z: nextZ, y: nextY, vy: nextVy, airborne: true, kind: hit.kind ?? 'ground' };
 }

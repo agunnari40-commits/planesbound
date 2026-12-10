@@ -11,19 +11,24 @@ import {
   PLACES,
   PLINTHS,
   POOL,
+  PROPS,
   SPAWN,
   STAIR,
   VENTS,
   WHITE_ROOM,
   WISPS,
+  deckTop,
   heightAt,
   inChartRange,
   isWalkable,
   movementAllowed,
+  overlapsCollider,
+  pullCamera,
   roomFloorAt,
   safeGround,
   samplePath,
   siteAt,
+  stairFloorAt,
   standAt,
   stepFall,
   traceStair,
@@ -163,6 +168,32 @@ test('the north stair leaves the white room on walkable beastlands', () => {
   assert.ok(isWalkable(voidFall.x, voidFall.z));
   assert.ok(voidFall.y >= MIN_WALK_Y);
   assert.equal(siteAt(voidFall.x, voidFall.z, voidFall.y).id, 'beastlands');
+  assert.equal(overlapsCollider(voidFall.x, voidFall.z), false);
+});
+
+test('a fall onto a prop lands where the surveyor can still walk', () => {
+  const rock = PROPS.rocks[0];
+  assert.equal(overlapsCollider(rock.x, rock.z), true);
+  let fall = { x: rock.x, z: rock.z, y: rock.y + 8, vy: 0, airborne: true };
+  for (let i = 0; i < 80 && fall.airborne; i += 1) {
+    fall = stepFall(fall.x, fall.z, fall.y, fall.vy, 0.08);
+  }
+  assert.equal(fall.airborne, false);
+  assert.equal(overlapsCollider(fall.x, fall.z), false);
+  assert.ok(isWalkable(fall.x, fall.z));
+  assert.equal(movementAllowed(fall.x, fall.z, fall.x, fall.z), true);
+});
+
+test('the chase camera stays above the stair deck', () => {
+  const z = (STAIR.zTop + STAIR.zBottom) / 2;
+  const y = stairFloorAt(STAIR.x, z);
+  const lookY = y + 1.45;
+  const camZ = z + 6.1;
+  const camY = y + 2.6;
+  assert.ok(camY < deckTop(STAIR.x, camZ), 'fixture should start under the deck');
+  const pulled = pullCamera(STAIR.x, lookY, z, STAIR.x, camY, camZ);
+  assert.ok(pulled.y >= deckTop(pulled.x, pulled.z) + 0.4);
+  assert.ok(Math.abs(pulled.z - z) < 6.1);
 });
 
 test('the staff only lands in front of the surveyor', () => {

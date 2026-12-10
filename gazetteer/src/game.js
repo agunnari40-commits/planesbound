@@ -18,6 +18,7 @@ import {
   inChartRange,
   insideWhiteRoom,
   nearFire,
+  pullCamera,
   roomInner,
   siteAt,
   smoothstep,
@@ -217,26 +218,15 @@ export function createGame(canvas, root) {
     const lift = (indoors ? 1.15 : 1.5) + Math.sin(pitch) * (indoors ? 1.35 : 3.15);
     lookDesired.set(player.x, player.y + 1.45, player.z);
     camDesired.set(player.x - face.x * distH, player.y + lift, player.z - face.z * distH);
-    const dx = camDesired.x - lookDesired.x;
-    const dy = camDesired.y - lookDesired.y;
-    const dz = camDesired.z - lookDesired.z;
-    const len = Math.hypot(dx, dy, dz) || 1;
-    let allowed = len;
-    for (let i = 1; i <= 10; i += 1) {
-      const d = (len * i) / 10;
-      const x = lookDesired.x + (dx / len) * d;
-      const y = lookDesired.y + (dy / len) * d;
-      const z = lookDesired.z + (dz / len) * d;
-      if (y < heightAt(x, z) + 0.5) {
-        allowed = Math.max(1.6, d - len / 10);
-        break;
-      }
-    }
-    camDesired.set(
-      lookDesired.x + (dx / len) * allowed,
-      lookDesired.y + (dy / len) * allowed,
-      lookDesired.z + (dz / len) * allowed,
+    const pulled = pullCamera(
+      lookDesired.x,
+      lookDesired.y,
+      lookDesired.z,
+      camDesired.x,
+      camDesired.y,
+      camDesired.z,
     );
+    camDesired.set(pulled.x, pulled.y, pulled.z);
     if (indoors) {
       const inner = roomInner();
       const pad = 0.4;

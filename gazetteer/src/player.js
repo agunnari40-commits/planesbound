@@ -6,9 +6,13 @@ import {
   heightAt,
   isWalkable,
   movementAllowed,
+  overlapsCollider,
   roomBlocks,
+  roomFloorAt,
+  stairFloorAt,
   standAt,
   stepFall,
+  clearLanding,
 } from './level.js';
 import { toon } from './materials.js';
 
@@ -193,6 +197,18 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
         player.vx = 0;
         player.vz = 0;
       }
+      const onDeck = stairFloorAt(nx, nz) != null || roomFloorAt(nx, nz) != null;
+      const nearGround = player.y < heightAt(nx, nz) + 1.15;
+      if (!onDeck && nearGround && overlapsCollider(nx, nz)) {
+        if (!overlapsCollider(nx, player.z)) nz = player.z;
+        else if (!overlapsCollider(player.x, nz)) nx = player.x;
+        else {
+          nx = player.x;
+          nz = player.z;
+          player.vx = 0;
+          player.vz = 0;
+        }
+      }
     } else if (!movementAllowed(nx, nz, player.x, player.z)) {
       if (movementAllowed(nx, player.z, player.x, player.z)) nz = player.z;
       else if (movementAllowed(player.x, nz, player.x, player.z)) nx = player.x;
@@ -270,6 +286,13 @@ function resolveVertical(player, dt) {
       player.x = support.x;
       player.z = support.z;
     }
+    return;
+  }
+  if (support.kind === 'ground' && overlapsCollider(player.x, player.z)) {
+    const clear = clearLanding(player.x, player.z);
+    player.x = clear.x;
+    player.z = clear.z;
+    player.y = clear.y;
     return;
   }
   player.y = support.y;

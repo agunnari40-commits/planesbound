@@ -192,10 +192,6 @@ export function createHud(root) {
       ctx.strokeStyle = complete ? '#c4552a' : '#241c16';
       ctx.lineWidth = complete ? 4 : 2;
       ctx.strokeRect(mx(ARCH.x) - 7, my(ARCH.z) - 3, 14, 8);
-      ctx.fillStyle = '#c4552a';
-      ctx.beginPath();
-      ctx.arc(mx(FIRE.x), my(FIRE.z), 3.5, 0, Math.PI * 2);
-      ctx.fill();
 
       const roomX = mx(WHITE_ROOM.x - WHITE_ROOM.halfX);
       const roomZ = my(WHITE_ROOM.z - WHITE_ROOM.halfZ);
@@ -210,6 +206,11 @@ export function createHud(root) {
       ctx.moveTo(mx(STAIR.x), my(STAIR.zTop));
       ctx.lineTo(mx(STAIR.x), my(STAIR.zBottom));
       ctx.stroke();
+
+      ctx.fillStyle = '#c4552a';
+      ctx.beginPath();
+      ctx.arc(mx(FIRE.x), my(FIRE.z), 3.5, 0, Math.PI * 2);
+      ctx.fill();
 
       const face = facingFromYaw(yaw);
       ctx.save();
