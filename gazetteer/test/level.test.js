@@ -193,7 +193,7 @@ test('the chase camera stays above the stair deck', () => {
   assert.ok(camY < deckTop(STAIR.x, camZ), 'fixture should start under the deck');
   const pulled = pullCamera(STAIR.x, lookY, z, STAIR.x, camY, camZ);
   const localDeck = stairFloorAt(pulled.x, pulled.z);
-  assert.ok(localDeck == null || pulled.y > localDeck + 0.05);
+  assert.ok(localDeck == null || pulled.y > localDeck + 0.3);
   assert.ok(Math.abs(pulled.z - z) < 5.5);
 
   const groundY = heightAt(WHITE_ROOM.x, WHITE_ROOM.z);
@@ -231,6 +231,23 @@ test('the chase camera stays above the stair deck', () => {
   const clearWanted = Math.hypot(0, clearCamY - (clearY + 1.45), clearCamZ - clearZ);
   const clearKept = Math.hypot(clear.x - STAIR.x, clear.y - (clearY + 1.45), clear.z - clearZ);
   assert.ok(Math.abs(clearKept - clearWanted) < 0.15, 'camera past the stair foot was shortened');
+
+  const nearZ = (STAIR.zTop + STAIR.zBottom) / 2;
+  const nearPlane = stairFloorAt(STAIR.x, nearZ);
+  const nearLook = nearPlane - 0.2;
+  const nearCam = pullCamera(STAIR.x, nearLook, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
+  const nearDeck = stairFloorAt(nearCam.x, nearCam.z) ?? nearPlane;
+  assert.ok(nearCam.y < nearDeck, 'a close deck hit pushed the camera through');
+
+  const doorZ = STAIR.zTop - 2.6;
+  const doorFeet = stairFloorAt(STAIR.x, doorZ);
+  const doorLook = doorFeet + 1.45;
+  const underSlab = pullCamera(STAIR.x, doorLook, doorZ, 1.2, WHITE_ROOM.floor - 0.16, WHITE_ROOM.z);
+  const insideSlab = underSlab.y < WHITE_ROOM.floor - 0.02
+    && underSlab.y > WHITE_ROOM.floor - 0.4
+    && Math.abs(underSlab.x - WHITE_ROOM.x) <= WHITE_ROOM.halfX
+    && Math.abs(underSlab.z - WHITE_ROOM.z) <= WHITE_ROOM.halfZ;
+  assert.equal(insideSlab, false);
 });
 
 test('the staff only lands in front of the surveyor', () => {

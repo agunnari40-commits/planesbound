@@ -573,6 +573,13 @@ export function deckTop(x, z) {
   return top;
 }
 
+function stairPlaneY(z) {
+  const span = STAIR.zTop - STAIR.zBottom;
+  if (span <= 0) return STAIR.yTop;
+  const slope = (stairBottomY() - STAIR.yTop) / span;
+  return STAIR.yTop + slope * (STAIR.zTop - z);
+}
+
 /** Fraction along the look-to-camera segment where it meets the stair plane, if it does. */
 function stairPlaneHit(x0, y0, z0, x1, y1, z1) {
   const span = STAIR.zTop - STAIR.zBottom;
@@ -583,7 +590,7 @@ function stairPlaneHit(x0, y0, z0, x1, y1, z1) {
   const denom = dy + slope * dz;
   if (Math.abs(denom) < 1e-6) return null;
   const t = (STAIR.yTop + slope * (STAIR.zTop - z0) - y0) / denom;
-  if (t <= 0.02 || t >= 0.998) return null;
+  if (t <= 0.001 || t >= 0.999) return null;
   const x = x0 + (x1 - x0) * t;
   const z = z0 + dz * t;
   if (Math.abs(x - STAIR.x) > STAIR.halfWidth) return null;
@@ -603,6 +610,22 @@ function roomFloorHit(x0, y0, z0, x1, y1, z1) {
   return t;
 }
 
+const DECK_CLEAR = 0.42;
+
+function inRoomSlab(x, y, z) {
+  const top = WHITE_ROOM.floor;
+  if (y >= top - 0.02 || y < top - 0.4) return false;
+  return Math.abs(x - WHITE_ROOM.x) <= WHITE_ROOM.halfX && Math.abs(z - WHITE_ROOM.z) <= WHITE_ROOM.halfZ;
+}
+
+/** Stay on the near side of a plane hit, with clearance, and never past the hit. */
+function stopBeforeHit(t, len, startGap) {
+  const gap = Math.abs(startGap);
+  if (!(t > 0) || gap < 1e-4) return 0;
+  const keep = Math.min(0.92, DECK_CLEAR / gap);
+  return Math.max(0, t * (1 - keep) * len);
+}
+
 /** Pull a chase camera in until it clears the ground and any deck the ray actually meets. */
 export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
   const dx = camX - lookX;
@@ -610,22 +633,24 @@ export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
   const dz = camZ - lookZ;
   const len = Math.hypot(dx, dy, dz) || 1;
   let allowed = len;
-  for (let i = 1; i <= 12; i += 1) {
-    const d = (len * i) / 12;
+  const steps = 16;
+  for (let i = 1; i <= steps; i += 1) {
+    const d = (len * i) / steps;
     const y = lookY + (dy / len) * d;
     const z = lookZ + (dz / len) * d;
     const x = lookX + (dx / len) * d;
-    if (y < heightAt(x, z) + 0.55) {
-      allowed = Math.max(1.2, d - len / 12);
+    if (y < heightAt(x, z) + 0.55 || inRoomSlab(x, y, z)) {
+      allowed = (len * (i - 1)) / steps;
       break;
     }
   }
-  const hits = [
-    stairPlaneHit(lookX, lookY, lookZ, camX, camY, camZ),
-    roomFloorHit(lookX, lookY, lookZ, camX, camY, camZ),
-  ].filter((hit) => hit != null);
-  for (const hit of hits) {
-    allowed = Math.min(allowed, Math.max(0.45, hit * len * 0.9));
+  const stairHit = stairPlaneHit(lookX, lookY, lookZ, camX, camY, camZ);
+  if (stairHit != null) {
+    allowed = Math.min(allowed, stopBeforeHit(stairHit, len, lookY - stairPlaneY(lookZ)));
+  }
+  const roomHit = roomFloorHit(lookX, lookY, lookZ, camX, camY, camZ);
+  if (roomHit != null) {
+    allowed = Math.min(allowed, stopBeforeHit(roomHit, len, lookY - WHITE_ROOM.floor));
   }
   return {
     x: lookX + (dx / len) * allowed,
