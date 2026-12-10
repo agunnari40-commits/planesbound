@@ -234,10 +234,10 @@ test('the chase camera stays above the stair deck', () => {
 
   const nearZ = (STAIR.zTop + STAIR.zBottom) / 2;
   const nearPlane = stairFloorAt(STAIR.x, nearZ);
-  const nearLook = nearPlane - 0.2;
-  const nearCam = pullCamera(STAIR.x, nearLook, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
-  const nearDeck = stairFloorAt(nearCam.x, nearCam.z) ?? nearPlane;
-  assert.ok(nearCam.y < nearDeck, 'a close deck hit pushed the camera through');
+  const closeCam = pullCamera(STAIR.x, nearPlane - 0.2, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
+  assert.ok(closeCam.y < nearPlane, 'a close deck hit pushed the camera through');
+  const belowCam = pullCamera(STAIR.x, nearPlane - 3, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
+  assert.ok(belowCam.y < nearPlane - 0.55, 'a camera from below stopped inside the treads');
 
   const doorZ = STAIR.zTop - 2.6;
   const doorFeet = stairFloorAt(STAIR.x, doorZ);

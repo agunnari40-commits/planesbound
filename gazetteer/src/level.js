@@ -610,7 +610,9 @@ function roomFloorHit(x0, y0, z0, x1, y1, z1) {
   return t;
 }
 
-const DECK_CLEAR = 0.42;
+const ABOVE_CLEAR = 0.42;
+// Step boxes hang rise + 0.12 under the walking plane, about half a meter.
+const BELOW_CLEAR = 0.72;
 
 function inRoomSlab(x, y, z) {
   const top = WHITE_ROOM.floor;
@@ -619,10 +621,10 @@ function inRoomSlab(x, y, z) {
 }
 
 /** Stay on the near side of a plane hit, with clearance, and never past the hit. */
-function stopBeforeHit(t, len, startGap) {
+function stopBeforeHit(t, len, startGap, clearance) {
   const gap = Math.abs(startGap);
   if (!(t > 0) || gap < 1e-4) return 0;
-  const keep = Math.min(0.92, DECK_CLEAR / gap);
+  const keep = Math.min(0.92, clearance / gap);
   return Math.max(0, t * (1 - keep) * len);
 }
 
@@ -644,13 +646,15 @@ export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
       break;
     }
   }
+  const stairGap = lookY - stairPlaneY(lookZ);
   const stairHit = stairPlaneHit(lookX, lookY, lookZ, camX, camY, camZ);
   if (stairHit != null) {
-    allowed = Math.min(allowed, stopBeforeHit(stairHit, len, lookY - stairPlaneY(lookZ)));
+    allowed = Math.min(allowed, stopBeforeHit(stairHit, len, stairGap, stairGap < 0 ? BELOW_CLEAR : ABOVE_CLEAR));
   }
+  const roomGap = lookY - WHITE_ROOM.floor;
   const roomHit = roomFloorHit(lookX, lookY, lookZ, camX, camY, camZ);
   if (roomHit != null) {
-    allowed = Math.min(allowed, stopBeforeHit(roomHit, len, lookY - WHITE_ROOM.floor));
+    allowed = Math.min(allowed, stopBeforeHit(roomHit, len, roomGap, roomGap < 0 ? BELOW_CLEAR : ABOVE_CLEAR));
   }
   return {
     x: lookX + (dx / len) * allowed,
