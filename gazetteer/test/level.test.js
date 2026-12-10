@@ -208,6 +208,18 @@ test('the chase camera stays above the stair deck', () => {
   const sideWanted = Math.hypot(0, 2.8 - 1.45, 4);
   const sideKept = Math.hypot(underStair.x - STAIR.x, underStair.y - (roadY + 1.45), underStair.z - midZ);
   assert.ok(Math.abs(sideKept - sideWanted) < 0.15, 'ground camera under the stair collapsed');
+
+  const lowZ = STAIR.zBottom + 6;
+  const lowGround = heightAt(STAIR.x, lowZ);
+  const eyes = lowGround + 1.45;
+  const rawCamY = lowGround + 2.8;
+  const rawCamZ = lowZ - 5;
+  const rawTread = stairFloorAt(STAIR.x, rawCamZ);
+  assert.ok(rawTread != null && eyes < rawTread + 1 && rawCamY > rawTread + 0.3, 'fixture should cross the stair');
+  const through = pullCamera(STAIR.x, eyes, lowZ, STAIR.x, rawCamY, rawCamZ);
+  const tread = stairFloorAt(through.x, through.z);
+  assert.ok(tread != null && eyes < tread - 0.2);
+  assert.ok(through.y <= tread - 0.1, 'ground camera crossed above the stair');
 });
 
 test('the staff only lands in front of the surveyor', () => {

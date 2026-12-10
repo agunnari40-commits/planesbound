@@ -579,11 +579,15 @@ function viewerOnDeck(lookX, lookY, lookZ) {
   return decks.some((deck) => deck != null && feet >= deck - 0.5 && feet <= deck + 1.15);
 }
 
-function cameraSampleBlocked(x, y, z, onDeck) {
+function cameraSampleBlocked(x, y, z, lookY, onDeck) {
   if (y < heightAt(x, z) + 0.55) return true;
-  if (!onDeck) return false;
   const decks = [stairFloorAt(x, z), roomFloorAt(x, z)];
-  return decks.some((deck) => deck != null && y < deck + 0.55);
+  return decks.some((deck) => {
+    if (deck == null) return false;
+    if (onDeck && y < deck + 0.55) return true;
+    // Eyes under a floating tread, lens already through it.
+    return !onDeck && lookY < deck - 0.25 && y > deck - 0.2;
+  });
 }
 
 /** Pull a chase camera in until it clears terrain, and the deck under the surveyor's feet. */
@@ -599,7 +603,7 @@ export function pullCamera(lookX, lookY, lookZ, camX, camY, camZ) {
     const x = lookX + (dx / len) * d;
     const y = lookY + (dy / len) * d;
     const z = lookZ + (dz / len) * d;
-    if (cameraSampleBlocked(x, y, z, onDeck)) {
+    if (cameraSampleBlocked(x, y, z, lookY, onDeck)) {
       allowed = Math.max(1.4, d - len / 12);
       break;
     }
