@@ -31,14 +31,14 @@ npm test
 
 ## How to finish
 
-1. **Take up the staff** (or press Enter). A short approach plays; Enter or a click skips it.
+1. **Take up the staff** (or press Enter). You are in a white room above the beastlands. A short approach plays; Enter or a click skips it. Walk north through the door and follow the white stair down. The stair meets the wild on solid ground; stepping off it drops you onto the lands, not into the void.
 2. Chart the three unwritten places, in any order. Walk to each plinth — the colored marks and the lights lead you — and **hold E** until the line is entered:
    - **The Glass Orchard** (west, pale cyan)
    - **The Drowned Bell** (east, amber, above the pool)
    - **The Meridian Spire** (north, the white needle)
 3. Brine wisps lunge, then sting. **Space** swings the staff; a bright arc is the hit. Two clean strikes disperse one. Damage breaks a chart you are still writing.
 4. Salt vents glow, then breathe. Step off the ring when it brightens. The one on the Meridian Stair sits in the road: wait, or walk the side of the path.
-5. If your vitality empties, you wake at the **Ink Cairn** with every finished entry still in the ledger. Standing by the cairn fire restores you when nothing is chasing.
+5. If your vitality empties, you wake in the **white room** with every finished entry still in the ledger. Standing by the cairn fire, down in the beastlands, restores you when nothing is chasing.
 6. When the ledger reads 3 of 3, the **Departure Arch** (south of the cairn) wakes. Walk back and step through the gate.
 
 The page is written when the ending ledger lists all three places.

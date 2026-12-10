@@ -8,8 +8,41 @@ export const MAX_STEP = 0.85;
 export const PLAY_RADIUS = 74;
 
 export const HUB = { x: 0, z: 14 };
-export const SPAWN = { x: 0, z: 11.5 };
 export const FIRE = { x: 2.5, z: 14.8 };
+
+/** Clean interior hung above the isle. The north wall opens onto the stair. */
+export const WHITE_ROOM = {
+  x: 0,
+  z: 18,
+  floor: 12,
+  ceiling: 16.5,
+  halfX: 5.6,
+  halfZ: 6,
+  wall: 0.32,
+  doorHalf: 1.28,
+  doorHeight: 2.9,
+};
+
+/** Straight flight through the north door, down into the wild. */
+export const STAIR = {
+  x: 0,
+  halfWidth: 1.42,
+  zTop: 12.32,
+  zBottom: -3.4,
+  yTop: WHITE_ROOM.floor,
+};
+
+export const LANDING = { x: STAIR.x, z: STAIR.zBottom };
+export const SPAWN = { x: 0, z: 19.4, y: WHITE_ROOM.floor };
+
+export const WHITE_SITE = {
+  id: 'white-room',
+  name: 'The White Room',
+  epithet: 'A clean room above the beastlands. The north stair is the way down.',
+  x: WHITE_ROOM.x,
+  z: WHITE_ROOM.z,
+  radius: 8,
+};
 export const ARCH = { x: 0, z: 30 };
 export const POOL = { x: 30.5, z: -11.5, radius: 6.3 };
 export const TOWER = { x: 5, z: -54 };
@@ -120,6 +153,14 @@ export const SITES = [
     z: ARCH.z,
     radius: 5.4,
   },
+  {
+    id: 'beastlands',
+    name: 'The Beastlands',
+    epithet: 'The wild under the white room. The charted places stand in it.',
+    x: 0,
+    z: -6,
+    radius: 120,
+  },
 ];
 
 export const COPY = {
@@ -135,7 +176,7 @@ export const COPY = {
   endingBody:
     'Salt dries on the ink. The Isle of Vellum is no longer a blank — not in your ledger, and so not entirely in the world.',
   downed:
-    'The brine takes the line you were drawing. Finished entries stay in the ledger. You wake at the Ink Cairn.',
+    'The brine takes the line you were drawing. Finished entries stay in the ledger. You wake in the white room.',
   archShut: 'The arch is shut. The ledger is unfinished.',
   archOpen: 'Step through.',
   chartHold: 'Hold to chart',
@@ -291,7 +332,11 @@ function mulberry32(seed) {
 }
 
 function farFromImportant(x, z, gap) {
-  const pins = [SPAWN, FIRE, ARCH, HUB, ...PLACES, TOWER, POOL];
+  const pins = [SPAWN, FIRE, ARCH, HUB, LANDING, ...PLACES, TOWER, POOL];
+  const span = STAIR.zTop - STAIR.zBottom;
+  for (let i = 0; i <= 6; i += 1) {
+    pins.push({ x: STAIR.x, z: STAIR.zTop - (span * i) / 6 });
+  }
   for (const pin of pins) {
     if (Math.hypot(x - pin.x, z - pin.z) < gap) return false;
   }
@@ -454,7 +499,147 @@ export function nearestPlinth(x, z) {
   return { place: best, distance: bestD };
 }
 
-export function siteAt(x, z) {
+export function roomInner() {
+  const { x, z, halfX, halfZ, wall } = WHITE_ROOM;
+  return {
+    minX: x - halfX + wall,
+    maxX: x + halfX - wall,
+    minZ: z - halfZ + wall,
+    maxZ: z + halfZ - wall,
+  };
+}
+
+export function roomFloorAt(x, z) {
+  const inner = roomInner();
+  if (x < inner.minX || x > inner.maxX || z < inner.minZ || z > inner.maxZ) return null;
+  return WHITE_ROOM.floor;
+}
+
+export function insideWhiteRoom(x, z, y) {
+  if (Math.abs(y - WHITE_ROOM.floor) > 1.2) return false;
+  return roomFloorAt(x, z) != null;
+}
+
+export function stairBottomY() {
+  return heightAt(STAIR.x, STAIR.zBottom);
+}
+
+export function stairFloorAt(x, z) {
+  if (Math.abs(x - STAIR.x) > STAIR.halfWidth) return null;
+  if (z > STAIR.zTop + 0.02 || z < STAIR.zBottom) return null;
+  const span = STAIR.zTop - STAIR.zBottom;
+  const t = span > 0 ? (STAIR.zTop - z) / span : 0;
+  return STAIR.yTop + (stairBottomY() - STAIR.yTop) * t;
+}
+
+export function isWalkable(x, z) {
+  if (Math.hypot(x, z) > PLAY_RADIUS) return false;
+  return heightAt(x, z) >= MIN_WALK_Y;
+}
+
+/** Where a fall lands. Unwalkable air is steered onto the stair's foot. */
+export function safeGround(x, z) {
+  if (isWalkable(x, z)) return { x, z, y: heightAt(x, z) };
+  return { x: LANDING.x, z: LANDING.z, y: heightAt(LANDING.x, LANDING.z) };
+}
+
+const STEP_DOWN = 0.95;
+const STEP_UP = 0.85;
+
+function surfacesAt(x, z) {
+  const surfaces = [];
+  const roomY = roomFloorAt(x, z);
+  if (roomY != null) surfaces.push({ y: roomY, x, z, kind: 'room' });
+  const stairY = stairFloorAt(x, z);
+  if (stairY != null) surfaces.push({ y: stairY, x, z, kind: 'stair' });
+  if (isWalkable(x, z)) surfaces.push({ y: heightAt(x, z), x, z, kind: 'ground' });
+  return surfaces;
+}
+
+const FALL_GRAVITY = 28;
+const FALL_TERMINAL = 22;
+
+/** One airborne step. A large tick still lands on the surface it crosses. */
+export function stepFall(x, z, y, vy, dt) {
+  const before = y;
+  const nextVy = Math.max(-FALL_TERMINAL, vy - FALL_GRAVITY * dt);
+  let nextY = y + nextVy * dt;
+  let nextX = x;
+  let nextZ = z;
+  if (!isWalkable(nextX, nextZ)) {
+    const safe = safeGround(nextX, nextZ);
+    const steer = Math.min(1, dt * 4);
+    nextX += (safe.x - nextX) * steer;
+    nextZ += (safe.z - nextZ) * steer;
+  }
+  const hit = standAt(nextX, nextZ, Math.max(nextY, before), true);
+  if (!hit.fall && nextY <= hit.y + 0.02) {
+    return { x: hit.x, z: hit.z, y: hit.y, vy: 0, airborne: false, kind: hit.kind };
+  }
+  if (isWalkable(nextX, nextZ) && nextY < heightAt(nextX, nextZ)) {
+    return { x: nextX, z: nextZ, y: heightAt(nextX, nextZ), vy: 0, airborne: false, kind: 'ground' };
+  }
+  return { x: nextX, z: nextZ, y: nextY, vy: nextVy, airborne: true, kind: hit.kind ?? 'ground' };
+}
+
+export function standAt(x, z, y, airborne = false) {
+  const surfaces = surfacesAt(x, z);
+  if (airborne) {
+    const below = surfaces.filter((surface) => surface.y <= y + 0.08);
+    if (below.length) {
+      below.sort((a, b) => b.y - a.y);
+      return { ...below[0], fall: false };
+    }
+    const safe = safeGround(x, z);
+    return { ...safe, kind: 'ground', fall: true };
+  }
+  const under = surfaces.filter((surface) => surface.y <= y + 0.22 && y - surface.y <= STEP_DOWN);
+  if (under.length) {
+    under.sort((a, b) => b.y - a.y);
+    return { ...under[0], fall: false };
+  }
+  const climb = surfaces.filter((surface) => surface.y > y && surface.y - y <= STEP_UP);
+  if (climb.length) {
+    climb.sort((a, b) => a.y - b.y);
+    return { ...climb[0], fall: false };
+  }
+  const safe = safeGround(x, z);
+  return { ...safe, kind: 'ground', fall: true };
+}
+
+/** Walls hold the room. The north door is the only way out, onto the stair. */
+export function roomBlocks(x, z, nx, nz, y) {
+  const open = { x: false, z: false };
+  if (Math.abs(y - WHITE_ROOM.floor) > 1.4) return open;
+  const inner = roomInner();
+  const wasIn = x >= inner.minX && x <= inner.maxX && z >= inner.minZ && z <= inner.maxZ;
+  if (!wasIn) return open;
+  const blockX = nx < inner.minX || nx > inner.maxX;
+  let blockZ = nz > inner.maxZ;
+  if (nz < inner.minZ) {
+    const door = Math.abs(x) <= WHITE_ROOM.doorHalf && Math.abs(nx) <= STAIR.halfWidth;
+    if (!door) blockZ = true;
+  }
+  return { x: blockX, z: blockZ };
+}
+
+export function traceStair() {
+  const points = [];
+  let y = WHITE_ROOM.floor;
+  const steps = Math.ceil((STAIR.zTop - STAIR.zBottom) / 0.4);
+  for (let i = 0; i <= steps; i += 1) {
+    const z = STAIR.zTop - ((STAIR.zTop - STAIR.zBottom) * i) / steps;
+    const support = standAt(STAIR.x, z, y, false);
+    points.push({ x: STAIR.x, z, y: support.y, kind: support.kind, fall: support.fall });
+    if (!support.fall) y = support.y;
+  }
+  return points;
+}
+
+export function siteAt(x, z, y) {
+  if (typeof y === 'number' && y > heightAt(x, z) + 1.5) {
+    if (roomFloorAt(x, z) != null || stairFloorAt(x, z) != null) return WHITE_SITE;
+  }
   let best = null;
   for (const site of SITES) {
     const d = Math.hypot(x - site.x, z - site.z);
@@ -472,7 +657,8 @@ export function inArch(x, z) {
   return Math.abs(x - ARCH.x) < 1.15 && Math.abs(z - ARCH.z) < 1.35;
 }
 
-export function nearFire(x, z) {
+export function nearFire(x, z, y) {
+  if (typeof y === 'number' && y > heightAt(x, z) + 1.5) return false;
   return Math.hypot(x - FIRE.x, z - FIRE.z) < 7.2;
 }
 

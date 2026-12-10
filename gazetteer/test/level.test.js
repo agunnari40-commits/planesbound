@@ -3,19 +3,30 @@ import test from 'node:test';
 import { STAFF, VENT, swingHits, ventState } from '../src/combat.js';
 import {
   ARCH,
+  COPY,
   FIRE,
   HUB,
+  LANDING,
+  MIN_WALK_Y,
   PLACES,
   PLINTHS,
   POOL,
   SPAWN,
+  STAIR,
   VENTS,
+  WHITE_ROOM,
   WISPS,
   heightAt,
   inChartRange,
+  isWalkable,
   movementAllowed,
+  roomFloorAt,
+  safeGround,
   samplePath,
   siteAt,
+  standAt,
+  stepFall,
+  traceStair,
 } from '../src/level.js';
 
 const SPAWN_CLEARANCE = 15;
@@ -89,8 +100,69 @@ test('the bell plinth stays on the rim, not in the pool', () => {
 
 test('place names resolve at their landmarks', () => {
   assert.equal(siteAt(PLINTHS.orchard.x, PLINTHS.orchard.z).id, 'orchard');
-  assert.equal(siteAt(SPAWN.x, SPAWN.z).id, 'cairn');
+  assert.equal(siteAt(FIRE.x, FIRE.z).id, 'cairn');
+  assert.equal(siteAt(0, 11.5).id, 'cairn');
   assert.equal(siteAt(ARCH.x, ARCH.z).id, 'arch');
+  assert.equal(siteAt(LANDING.x, LANDING.z).id, 'beastlands');
+});
+
+test('the white room is the spawn, above the beastlands', () => {
+  assert.equal(roomFloorAt(SPAWN.x, SPAWN.z), WHITE_ROOM.floor);
+  assert.equal(SPAWN.y, WHITE_ROOM.floor);
+  assert.ok(SPAWN.y > heightAt(SPAWN.x, SPAWN.z) + 8);
+  assert.ok(Math.hypot(SPAWN.x - 0, SPAWN.z - 11.5) > 2);
+  assert.equal(siteAt(SPAWN.x, SPAWN.z, SPAWN.y).id, 'white-room');
+  assert.equal(siteAt(SPAWN.x, SPAWN.z).id, 'cairn');
+  assert.match(COPY.downed, /white room/i);
+  assert.match(COPY.downed, /ledger/i);
+  for (const place of PLACES) {
+    assert.ok(Math.hypot(place.x, place.z + 6) < 120);
+    assert.equal(siteAt(place.x, place.z).id, place.id);
+  }
+});
+
+test('the north stair leaves the white room on walkable beastlands', () => {
+  const descent = traceStair();
+  assert.ok(descent.length > 8);
+  for (const point of descent) {
+    assert.equal(point.fall, false, `stair fell at z ${point.z.toFixed(2)}`);
+    assert.ok(point.y + 0.2 >= heightAt(point.x, point.z), 'stair clipped into the ground');
+    assert.ok(isWalkable(point.x, point.z), 'stair hangs over the void');
+  }
+  const last = descent[descent.length - 1];
+  assert.ok(Math.abs(last.y - heightAt(last.x, last.z)) < 0.35);
+  const arrived = standAt(STAIR.x, STAIR.zBottom - 0.6, last.y, false);
+  assert.equal(arrived.fall, false);
+  assert.equal(arrived.kind, 'ground');
+  assert.equal(siteAt(arrived.x, arrived.z, arrived.y).id, 'beastlands');
+  assert.equal(movementAllowed(HUB.x, HUB.z, arrived.x, arrived.z), true);
+
+  const offStair = standAt(STAIR.x + 4, (STAIR.zTop + STAIR.zBottom) / 2, 8, false);
+  assert.equal(offStair.fall, true);
+  assert.ok(isWalkable(offStair.x, offStair.z));
+  assert.ok(heightAt(offStair.x, offStair.z) >= MIN_WALK_Y);
+
+  const abyss = safeGround(90, 90);
+  assert.ok(isWalkable(abyss.x, abyss.z));
+  assert.ok(heightAt(abyss.x, abyss.z) >= MIN_WALK_Y);
+  assert.equal(siteAt(abyss.x, abyss.z, abyss.y).id, 'beastlands');
+
+  let fall = { x: STAIR.x + 4, z: 4, y: 8, vy: 0, airborne: true };
+  for (let i = 0; i < 80 && fall.airborne; i += 1) {
+    fall = stepFall(fall.x, fall.z, fall.y, fall.vy, 0.08);
+  }
+  assert.equal(fall.airborne, false);
+  assert.ok(Math.abs(fall.y - heightAt(fall.x, fall.z)) < 0.05);
+  assert.ok(fall.y >= MIN_WALK_Y);
+
+  let voidFall = { x: 90, z: 90, y: 30, vy: 0, airborne: true };
+  for (let i = 0; i < 400 && voidFall.airborne; i += 1) {
+    voidFall = stepFall(voidFall.x, voidFall.z, voidFall.y, voidFall.vy, 0.08);
+  }
+  assert.equal(voidFall.airborne, false);
+  assert.ok(isWalkable(voidFall.x, voidFall.z));
+  assert.ok(voidFall.y >= MIN_WALK_Y);
+  assert.equal(siteAt(voidFall.x, voidFall.z, voidFall.y).id, 'beastlands');
 });
 
 test('the staff only lands in front of the surveyor', () => {

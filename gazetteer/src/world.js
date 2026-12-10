@@ -8,11 +8,15 @@ import {
   PLACES,
   POOL,
   PROPS,
+  STAIR,
   TOWER,
   WAYMARKS,
+  WHITE_ROOM,
   field,
   heightAt,
   pathDistance,
+  stairBottomY,
+  stairFloorAt,
 } from './level.js';
 import { clay, toon } from './materials.js';
 
@@ -106,6 +110,7 @@ export function createWorld(scene, renderer, particles) {
   });
   buildCairn(scene, rockMats[0]);
   buildWaymarks(scene);
+  buildWhiteRoom(scene);
 
   const hemi = new THREE.HemisphereLight(0xfff1e4, 0x6e5a48, 1.7);
   scene.add(hemi);
@@ -170,7 +175,8 @@ export function createWorld(scene, renderer, particles) {
         0.2,
       );
     }
-    if (particles && Math.random() < dt * 16) {
+    const aboveWild = focus.y > heightAt(focus.x, focus.z) + 3;
+    if (particles && !aboveWild && Math.random() < dt * 16) {
       particles.spawn(
         focus.x + (Math.random() - 0.5) * 16,
         focus.y + 1 + Math.random() * 3.5,
@@ -556,6 +562,111 @@ function buildPlinth(place) {
   const light = { intensity: 1.4 };
   group.add(base, cap, ring, column, beacon);
   return { group, ring, column, light, beacon, id: place.id, phase: place.x * 0.1 };
+}
+
+function whiteMat(emissiveIntensity) {
+  return new THREE.MeshStandardMaterial({
+    color: 0xf4f4f4,
+    emissive: 0xffffff,
+    emissiveIntensity,
+    roughness: 0.86,
+    metalness: 0,
+    fog: false,
+  });
+}
+
+function buildWhiteRoom(scene) {
+  const room = new THREE.Group();
+  const floorMat = whiteMat(0.22);
+  const wallMat = whiteMat(0.16);
+  const ceilMat = whiteMat(0.42);
+  const { x, z, floor, ceiling, halfX, halfZ, wall, doorHalf } = WHITE_ROOM;
+  const innerH = ceiling - floor;
+
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.28, halfZ * 2), floorMat);
+  slab.position.set(x, floor - 0.14, z);
+  room.add(slab);
+
+  const ceilingSlab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.24, halfZ * 2), ceilMat);
+  ceilingSlab.position.set(x, ceiling + 0.12, z);
+  room.add(ceilingSlab);
+
+  const wallY = floor + innerH / 2;
+  const south = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, innerH, wall), wallMat);
+  south.position.set(x, wallY, z + halfZ - wall / 2);
+  const east = new THREE.Mesh(new THREE.BoxGeometry(wall, innerH, halfZ * 2), wallMat);
+  east.position.set(x + halfX - wall / 2, wallY, z);
+  const west = new THREE.Mesh(new THREE.BoxGeometry(wall, innerH, halfZ * 2), wallMat);
+  west.position.set(x - halfX + wall / 2, wallY, z);
+  room.add(south, east, west);
+
+  const northZ = z - halfZ + wall / 2;
+  const sideW = halfX - doorHalf;
+  const left = new THREE.Mesh(new THREE.BoxGeometry(sideW, innerH, wall), wallMat);
+  left.position.set(x - halfX + sideW / 2, wallY, northZ);
+  const right = new THREE.Mesh(new THREE.BoxGeometry(sideW, innerH, wall), wallMat);
+  right.position.set(x + halfX - sideW / 2, wallY, northZ);
+  const lintelH = innerH - WHITE_ROOM.doorHeight;
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorHalf * 2, lintelH, wall), wallMat);
+  lintel.position.set(x, ceiling - lintelH / 2, northZ);
+  room.add(left, right, lintel);
+
+  const lamp = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.08, 1.6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
+  );
+  lamp.position.set(x, ceiling - 0.06, z);
+  room.add(lamp);
+
+  const fill = new THREE.PointLight(0xffffff, 5.5, 14, 2);
+  fill.position.set(x, floor + 2.3, z);
+  scene.add(fill);
+  const door = new THREE.PointLight(0xffffff, 3.2, 11, 2);
+  door.position.set(STAIR.x, floor + 2.1, STAIR.zTop - 0.2);
+  scene.add(door);
+
+  const stepMat = whiteMat(0.2);
+  const steps = 32;
+  const span = STAIR.zTop - STAIR.zBottom;
+  for (let i = 0; i < steps; i += 1) {
+    const t0 = i / steps;
+    const t1 = (i + 1) / steps;
+    const z0 = STAIR.zTop - span * t0;
+    const z1 = STAIR.zTop - span * t1;
+    const y0 = stairFloorAt(STAIR.x, z0);
+    const y1 = stairFloorAt(STAIR.x, Math.max(STAIR.zBottom, z1));
+    const depth = Math.abs(z0 - z1) + 0.02;
+    const rise = Math.max(0.08, y0 - y1);
+    const height = rise + 0.12;
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2, height, depth), stepMat);
+    tread.position.set(STAIR.x, (y0 + y1) / 2 - height / 2, (z0 + z1) / 2);
+    room.add(tread);
+  }
+
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), wallMat);
+    post.position.set(side * STAIR.halfWidth, floor + 0.72, STAIR.zTop - 0.2);
+    room.add(post);
+  }
+
+  const yBot = stairBottomY();
+  const railLen = Math.hypot(span, STAIR.yTop - yBot);
+  const tilt = -Math.atan2(STAIR.yTop - yBot, span);
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, railLen), wallMat);
+    rail.position.set(side * (STAIR.halfWidth - 0.08), (STAIR.yTop + yBot) / 2 + 0.92, (STAIR.zTop + STAIR.zBottom) / 2);
+    rail.rotation.x = tilt;
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, railLen), wallMat);
+    stringer.position.set(side * (STAIR.halfWidth - 0.06), (STAIR.yTop + yBot) / 2 - 0.05, (STAIR.zTop + STAIR.zBottom) / 2);
+    stringer.rotation.x = tilt;
+    room.add(rail, stringer);
+  }
+
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.4, 0.08, 1.8), floorMat);
+  mat.position.set(STAIR.x, heightAt(STAIR.x, STAIR.zBottom) + 0.05, STAIR.zBottom - 0.7);
+  room.add(mat);
+
+  scene.add(room);
 }
 
 function buildCairn(scene, material) {

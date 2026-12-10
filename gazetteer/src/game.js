@@ -12,12 +12,16 @@ import { createInput } from './input.js';
 import {
   COPY,
   PLACES,
+  WHITE_ROOM,
   heightAt,
   inArch,
   inChartRange,
+  insideWhiteRoom,
   nearFire,
+  roomInner,
   siteAt,
   smoothstep,
+  stairFloorAt,
 } from './level.js';
 import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
@@ -105,7 +109,7 @@ export function createGame(canvas, root) {
     introFrom.copy(camera.position);
     introLookFrom.copy(lookCurrent);
     hud.setPhase('intro');
-    hud.setCaption('A shard of coast. Three places still unnamed. Enter skips the approach.');
+    hud.setCaption('A white room above the beastlands. The north stair leads down. Enter skips the approach.');
     beginButton.blur();
   }
 
@@ -114,7 +118,7 @@ export function createGame(canvas, root) {
     hud.setPhase('play');
     hud.setCaption('');
     refreshObjective();
-    const site = siteAt(player.x, player.z);
+    const site = siteAt(player.x, player.z, player.y);
     if (site) rememberSite(site);
   }
 
@@ -206,9 +210,11 @@ export function createGame(canvas, root) {
   }
 
   function poseCamera(yaw, pitch) {
+    const indoors = insideWhiteRoom(player.x, player.z, player.y);
     const face = facingFromYaw(yaw);
-    const distH = 6.7 * Math.cos(pitch);
-    const lift = 1.5 + Math.sin(pitch) * 3.15;
+    const dist = indoors ? 3.15 : 6.7;
+    const distH = dist * Math.cos(pitch);
+    const lift = (indoors ? 1.15 : 1.5) + Math.sin(pitch) * (indoors ? 1.35 : 3.15);
     lookDesired.set(player.x, player.y + 1.45, player.z);
     camDesired.set(player.x - face.x * distH, player.y + lift, player.z - face.z * distH);
     const dx = camDesired.x - lookDesired.x;
@@ -231,6 +237,13 @@ export function createGame(canvas, root) {
       lookDesired.y + (dy / len) * allowed,
       lookDesired.z + (dz / len) * allowed,
     );
+    if (indoors) {
+      const inner = roomInner();
+      const pad = 0.4;
+      camDesired.x = Math.min(inner.maxX - pad, Math.max(inner.minX + pad, camDesired.x));
+      camDesired.z = Math.min(inner.maxZ - pad, Math.max(inner.minZ + pad, camDesired.z));
+      camDesired.y = Math.min(WHITE_ROOM.ceiling - 0.4, Math.max(WHITE_ROOM.floor + 0.5, camDesired.y));
+    }
   }
 
   function frame(dt) {
@@ -349,17 +362,17 @@ export function createGame(canvas, root) {
     }
 
     if (active) updateChart(dt);
-    if (active && player.health > 0 && player.health < VITALITY_MAX && nearFire(player.x, player.z) && !events.aggro) {
+    if (active && player.health > 0 && player.health < VITALITY_MAX && nearFire(player.x, player.z, player.y) && !events.aggro) {
       healAcc += dt;
       if (healAcc >= 2.3) {
         healAcc = 0;
         player.health += 1;
         audio.heal();
       }
-    } else if (!nearFire(player.x, player.z)) healAcc = 0;
+    } else if (!nearFire(player.x, player.z, player.y)) healAcc = 0;
 
     if (active) {
-      const site = siteAt(player.x, player.z);
+      const site = siteAt(player.x, player.z, player.y);
       if (site && (!sticky || site.id !== sticky.id)) rememberSite(site);
       else if (!site && sticky) {
         const left = Math.hypot(player.x - sticky.x, player.z - sticky.z);
@@ -408,7 +421,7 @@ export function createGame(canvas, root) {
       healthRatio: player.health / VITALITY_MAX,
     });
 
-    const healing = phase === 'play' && nearFire(player.x, player.z) && player.health < VITALITY_MAX && player.health > 0;
+    const healing = phase === 'play' && nearFire(player.x, player.z, player.y) && player.health < VITALITY_MAX && player.health > 0;
     hud.setHealth(player.health, vitalLabel, healing);
     hud.setVignette(0.18 + Math.min(1, trauma) * 0.55 + (player.health > 0 && player.health <= 2 ? 0.15 : 0));
     if (phase === 'play' || phase === 'downed') {
@@ -460,6 +473,9 @@ export function createGame(canvas, root) {
 
   function promptText(events) {
     if (journal) return 'J — close the field notes';
+    if (insideWhiteRoom(player.x, player.z, player.y)) return 'North stair — down into the beastlands';
+    const tread = stairFloorAt(player.x, player.z);
+    if (tread != null && player.y > heightAt(player.x, player.z) + 1.5) return 'Follow the stair down';
     const place = PLACES.find((item) => inChartRange(player.x, player.z, item));
     if (place && !charted.has(place.id)) {
       return channelBroken ? 'The line broke. Hold E again.' : 'Hold E — chart this place';
