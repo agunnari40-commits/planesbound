@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gazetteer — The Isle of Vellum</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23161012' width='32' height='32'/%3E%3Cpath d='M16 4 L20 16 L16 28 L12 16 Z' fill='%23c4552a'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="view"></canvas>
+      <div id="grain" aria-hidden="true"></div>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="letterbox" aria-hidden="true">
+        <div class="bar top"></div>
+        <div class="bar bottom"></div>
+      </div>
+      <div id="fade" aria-hidden="true"></div>
+      <p id="caption" hidden></p>
+
+      <section id="title">
+        <div class="panel">
+          <p class="kicker">A lost page</p>
+          <h1>Gazetteer</h1>
+          <p class="subtitle">The Isle of Vellum</p>
+          <p class="letter">
+            The office is dissolved. The boat did not wait. What remains of the coast is this shard, and three places no ledger has ever held. Chart them. The arch keeps the way home only for a finished page.
+          </p>
+          <ul class="keys">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li>
+            <li><kbd>Mouse</kbd> look, or <kbd>←</kbd><kbd>→</kbd></li>
+            <li><kbd>Shift</kbd> sprint</li>
+            <li><kbd>Space</kbd> strike</li>
+            <li><kbd>E</kbd> hold to chart</li>
+            <li><kbd>J</kbd> field notes</li>
+          </ul>
+          <button type="button" id="begin">Take up the staff</button>
+          <p class="fine">Enter also begins. Click the view to look around.</p>
+        </div>
+      </section>
+
+      <section id="ending" hidden>
+        <div class="panel">
+          <p class="kicker">Gazetteer · Isle of Vellum</p>
+          <h2>The page is written</h2>
+          <p class="lede">
+            Salt dries on the ink. The Isle of Vellum is no longer a blank — not in your ledger, and so not entirely in the world.
+          </p>
+          <ol id="ledger"></ol>
+          <button type="button" id="again">Chart the isle again</button>
+        </div>
+      </section>
+
+      <div id="hud" hidden>
+        <section id="objective" aria-live="polite">
+          <p class="kicker">Isle of Vellum</p>
+          <h2></h2>
+          <p class="detail"></p>
+          <ol id="seals">
+            <li data-id="orchard" title="The Glass Orchard"></li>
+            <li data-id="bell" title="The Drowned Bell"></li>
+            <li data-id="spire" title="The Meridian Spire"></li>
+          </ol>
+        </section>
+        <div id="banner" hidden>
+          <p class="kicker"></p>
+          <h2></h2>
+          <p></p>
+        </div>
+        <p id="lesson" hidden></p>
+        <div id="channel" hidden>
+          <div class="fill"></div>
+          <span></span>
+        </div>
+        <p id="prompt" hidden></p>
+        <section id="vitals">
+          <span id="vital-label">Vitality</span>
+          <div id="pips"></div>
+          <p id="heal-note" hidden></p>
+        </section>
+        <canvas id="map" width="360" height="360" aria-hidden="true"></canvas>
+        <p id="controls-hint">WASD move · ← → turn · ↑ ↓ move · Space strike · hold E chart · J notes · M mute</p>
+        <p id="sound" hidden>Sound off</p>
+        <aside id="journal" hidden>
+          <p class="kicker">Field notes</p>
+          <h2>The ledger</h2>
+          <ol></ol>
+          <p class="fine">J closes the book. The isle waits.</p>
+        </aside>
+        <p id="center-note" hidden></p>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

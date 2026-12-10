@@ -1,0 +1,556 @@
+import * as THREE from 'three';
+import { createAudio } from './audio.js';
+import {
+  CHART_SECONDS,
+  IFRAMES,
+  VITALITY_MAX,
+  facingFromYaw,
+  swingHits,
+} from './combat.js';
+import { createHud } from './hud.js';
+import { createInput } from './input.js';
+import {
+  COPY,
+  PLACES,
+  heightAt,
+  inArch,
+  inChartRange,
+  nearFire,
+  siteAt,
+  smoothstep,
+} from './level.js';
+import { createParticles } from './particles.js';
+import { createHazards } from './hazards.js';
+import { createPlayer, resetPlayer, staffActive, staffFacing, updatePlayer } from './player.js';
+import { createWorld } from './world.js';
+
+const INTRO_SECONDS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.7 : 5.5;
+const BRINE = new THREE.Color(0xd9fff0);
+
+export function createGame(canvas, root) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.12, 520);
+  const particles = createParticles(scene);
+  const world = createWorld(scene, renderer, particles);
+  const player = createPlayer();
+  scene.add(player.group);
+  const hazards = createHazards(scene);
+  const audio = createAudio();
+  const input = createInput(canvas);
+  const hud = createHud(root);
+
+  const charted = new Set();
+  const chartOrder = [];
+  const hints = { wisp: false, vent: false };
+  const camDesired = new THREE.Vector3();
+  const lookDesired = new THREE.Vector3();
+  const lookCurrent = new THREE.Vector3(0, 2, -8);
+  const introFrom = new THREE.Vector3();
+  const introLookFrom = new THREE.Vector3();
+  const endingFrom = new THREE.Vector3();
+  const endingLookFrom = new THREE.Vector3();
+  const endingPos = new THREE.Vector3(6, 22, 46);
+  const endingLook = new THREE.Vector3(0, 3, -12);
+
+  let phase = 'title';
+  let time = 0;
+  let orbit = 0.4;
+  let cameraYaw = 0;
+  let cameraPitch = 0.42;
+  let introT = 0;
+  let endingT = 0;
+  let downedT = 0;
+  let skipLock = 0;
+  let bannerT = 0;
+  let lessonT = 0;
+  let vitalT = 0;
+  let vitalLabel = 'Vitality';
+  let centerT = 0;
+  let channel = 0;
+  let channelBroken = false;
+  let journal = false;
+  let sticky = null;
+  let trauma = 0;
+  let stepAcc = 0;
+  let healAcc = 0;
+  let prevJournal = false;
+  let prevMute = false;
+  let prevEnter = false;
+
+  const beginButton = root.querySelector('#begin');
+  const againButton = root.querySelector('#again');
+  beginButton.addEventListener('click', begin);
+  againButton.addEventListener('click', restart);
+
+  resize();
+  hud.setPhase('title');
+  hud.setHealth(VITALITY_MAX, 'Vitality', false);
+
+  function begin() {
+    if (phase !== 'title') return;
+    audio.start();
+    phase = 'intro';
+    introT = 0;
+    skipLock = 0.45;
+    introFrom.copy(camera.position);
+    introLookFrom.copy(lookCurrent);
+    hud.setPhase('intro');
+    hud.setCaption('A shard of coast. Three places still unnamed. Enter skips the approach.');
+    beginButton.blur();
+  }
+
+  function enterPlay() {
+    phase = 'play';
+    hud.setPhase('play');
+    hud.setCaption('');
+    refreshObjective();
+    const site = siteAt(player.x, player.z);
+    if (site) rememberSite(site);
+  }
+
+  function restart() {
+    charted.clear();
+    chartOrder.length = 0;
+    hints.wisp = false;
+    hints.vent = false;
+    channel = 0;
+    channelBroken = false;
+    journal = false;
+    sticky = null;
+    trauma = 0;
+    healAcc = 0;
+    vitalLabel = 'Vitality';
+    resetPlayer(player);
+    hazards.reset();
+    cameraYaw = 0;
+    cameraPitch = 0.42;
+    phase = 'play';
+    endingT = 0;
+    hud.setFade(false);
+    hud.setPhase('play');
+    hud.setCenter('');
+    hud.setJournal(false, []);
+    hud.setLesson('');
+    hud.hideBanner();
+    refreshObjective();
+    againButton.blur();
+  }
+
+  function refreshObjective() {
+    if (charted.size >= 3) {
+      hud.setObjective(COPY.objectiveDone, COPY.objectiveDoneDetail);
+    } else {
+      const left = PLACES.filter((place) => !charted.has(place.id)).map((place) => place.name);
+      hud.setObjective(COPY.objective, `${charted.size} of 3 in the ledger. Unwritten: ${left.join(' · ')}`);
+    }
+    hud.setSeals(charted);
+  }
+
+  function announce(kicker, name, line, seconds = 3.5) {
+    hud.showBanner(kicker, name, line);
+    bannerT = seconds;
+  }
+
+  function rememberSite(site) {
+    sticky = site;
+    if (site.id === 'arch') {
+      const open = charted.size >= 3;
+      announce(open ? 'The way home' : 'Sealed', site.name, open ? site.openEpithet : site.epithet);
+    } else if (site.chart) {
+      const written = charted.has(site.id);
+      announce(written ? 'In the ledger' : 'Unwritten', site.name, site.epithet);
+    } else {
+      announce('Margin', site.name, site.epithet);
+    }
+    audio.discover();
+  }
+
+  function lesson(text) {
+    hud.setLesson(text);
+    lessonT = 5.2;
+  }
+
+  function hurt(hit) {
+    if (player.iframes > 0 || phase !== 'play') return;
+    player.health = Math.max(0, player.health - hit.amount);
+    player.iframes = IFRAMES;
+    player.vx += hit.knockX;
+    player.vz += hit.knockZ;
+    player.hurt = 0.28;
+    channel = 0;
+    channelBroken = true;
+    trauma = hit.cause === 'vent' ? 1 : 0.7;
+    vitalLabel = hit.cause === 'vent' ? COPY.scald : COPY.sting;
+    vitalT = 1;
+    audio.hurt();
+    if (hit.cause === 'vent') audio.ventBurst();
+    if (player.health <= 0) {
+      phase = 'downed';
+      downedT = 0;
+      centerT = 3.2;
+      hud.setFade(true);
+      hud.setCenter(COPY.downed);
+      hud.setPhase('downed');
+      audio.downed();
+    }
+  }
+
+  function poseCamera(yaw, pitch) {
+    const face = facingFromYaw(yaw);
+    const distH = 6.7 * Math.cos(pitch);
+    const lift = 1.5 + Math.sin(pitch) * 3.15;
+    lookDesired.set(player.x, player.y + 1.45, player.z);
+    camDesired.set(player.x - face.x * distH, player.y + lift, player.z - face.z * distH);
+    const dx = camDesired.x - lookDesired.x;
+    const dy = camDesired.y - lookDesired.y;
+    const dz = camDesired.z - lookDesired.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    let allowed = len;
+    for (let i = 1; i <= 10; i += 1) {
+      const d = (len * i) / 10;
+      const x = lookDesired.x + (dx / len) * d;
+      const y = lookDesired.y + (dy / len) * d;
+      const z = lookDesired.z + (dz / len) * d;
+      if (y < heightAt(x, z) + 0.5) {
+        allowed = Math.max(1.6, d - len / 10);
+        break;
+      }
+    }
+    camDesired.set(
+      lookDesired.x + (dx / len) * allowed,
+      lookDesired.y + (dy / len) * allowed,
+      lookDesired.z + (dz / len) * allowed,
+    );
+  }
+
+  function frame(dt) {
+    time += dt;
+    const pointer = input.consumePointer();
+    const taps = input.consumeTaps();
+    const enter = input.held('Enter') || taps.has('Enter');
+    if (phase === 'title' && enter && !prevEnter) begin();
+    if (phase === 'intro') {
+      introT += dt;
+      skipLock = Math.max(0, skipLock - dt);
+      const skip = skipLock <= 0 && (pointer.primary || enter || input.held('Space') || taps.has('Space'));
+      if (skip) introT = INTRO_SECONDS;
+    }
+    if (phase === 'ending' && enter && !prevEnter && endingT > 1.2) restart();
+    prevEnter = enter;
+
+    if (phase === 'play') {
+      const journalKey = input.held('KeyJ') || taps.has('KeyJ');
+      if (journalKey && !prevJournal) journal = !journal;
+      prevJournal = journalKey;
+    } else prevJournal = false;
+
+    const muteKey = input.held('KeyM') || taps.has('KeyM');
+    if (muteKey && !prevMute && phase !== 'title') hud.setSound(audio.toggleMute());
+    prevMute = muteKey;
+
+    let attack = false;
+    if (phase === 'play' && !journal) {
+      if (pointer.primary && !input.locked()) input.lock();
+      else if (pointer.primary) attack = true;
+      cameraYaw -= pointer.x * 0.0022;
+      cameraPitch -= pointer.y * 0.0016;
+      cameraPitch = Math.max(0.2, Math.min(1.05, cameraPitch + pointer.wheel * 0.0007));
+      if (input.held('ArrowLeft') || input.held('KeyQ')) cameraYaw += dt * 1.7;
+      if (input.held('ArrowRight')) cameraYaw -= dt * 1.7;
+      if (input.held('KeyR')) cameraPitch = Math.max(0.2, cameraPitch - dt * 0.55);
+      if (input.held('KeyF')) cameraPitch = Math.min(1.05, cameraPitch + dt * 0.55);
+      if (input.held('Space') || taps.has('Space')) attack = true;
+    }
+
+    const face = facingFromYaw(cameraYaw);
+    const rightX = Math.cos(cameraYaw);
+    const rightZ = -Math.sin(cameraYaw);
+    let ix = 0;
+    let iz = 0;
+    if (input.held('KeyW') || input.held('ArrowUp')) {
+      ix += face.x;
+      iz += face.z;
+    }
+    if (input.held('KeyS') || input.held('ArrowDown')) {
+      ix -= face.x;
+      iz -= face.z;
+    }
+    if (input.held('KeyA')) {
+      ix -= rightX;
+      iz -= rightZ;
+    }
+    if (input.held('KeyD')) {
+      ix += rightX;
+      iz += rightZ;
+    }
+    const wishLen = Math.hypot(ix, iz);
+    const allow = phase === 'play' && !journal;
+    const moved = updatePlayer(player, dt, {
+      allow,
+      sprint: input.sprint(),
+      attack,
+      ix,
+      iz,
+      wishLen,
+    }, cameraYaw);
+    if (moved.swung) audio.swing();
+
+    const active = allow && player.health > 0;
+    const events = hazards.update(dt, player, time, active);
+    if (active && staffActive(player)) {
+      const swing = staffFacing(player);
+      for (const wisp of events.wisps) {
+        if (wisp.dead || player.swingHit.has(wisp.id)) continue;
+        if (!swingHits(player.x, player.z, swing.x, swing.z, wisp.x, wisp.z)) continue;
+        hazards.noteHit(wisp, player.x, player.z, time);
+        const blow = hazards.strike(wisp);
+        if (!blow.hit) continue;
+        player.swingHit.add(wisp.id);
+        trauma = Math.max(trauma, 0.35);
+        audio.hit();
+        particles.burst(blow.x, blow.y, blow.z, BRINE, blow.dispersed ? 22 : 8, 2.2, 0.5);
+        if (blow.dispersed) audio.disperse();
+      }
+    }
+    if (active) {
+      for (const hit of events.damage) hurt(hit);
+    }
+    if (events.aggro && !hints.wisp && phase === 'play') {
+      hints.wisp = true;
+      lesson(COPY.wispHint);
+    }
+    if (events.ventWarn && phase === 'play') {
+      const near = Math.hypot(player.x - events.ventWarn.x, player.z - events.ventWarn.z);
+      if (near < 12) {
+        audio.ventWarn();
+        if (!hints.vent) {
+          hints.vent = true;
+          lesson(COPY.ventHint);
+        }
+      }
+    }
+
+    if (active && player.speed > 1.3) {
+      stepAcc += player.speed * dt;
+      if (stepAcc > 1.75) {
+        stepAcc = 0;
+        audio.footstep();
+      }
+    }
+
+    if (active) updateChart(dt);
+    if (active && player.health > 0 && player.health < VITALITY_MAX && nearFire(player.x, player.z) && !events.aggro) {
+      healAcc += dt;
+      if (healAcc >= 2.3) {
+        healAcc = 0;
+        player.health += 1;
+        audio.heal();
+      }
+    } else if (!nearFire(player.x, player.z)) healAcc = 0;
+
+    if (active) {
+      const site = siteAt(player.x, player.z);
+      if (site && (!sticky || site.id !== sticky.id)) rememberSite(site);
+      else if (!site && sticky) {
+        const left = Math.hypot(player.x - sticky.x, player.z - sticky.z);
+        if (left > sticky.radius + 1.5) sticky = null;
+      }
+      if (charted.size >= 3 && inArch(player.x, player.z)) startEnding();
+    }
+
+    if (phase === 'downed') {
+      downedT += dt;
+      if (downedT > 0.75 && player.health <= 0) {
+        resetPlayer(player);
+        hazards.reset();
+        channel = 0;
+        hud.setFade(false);
+      }
+      if (downedT > 1.45) {
+        phase = 'play';
+        hud.setPhase('play');
+      }
+    }
+
+    bannerT = Math.max(0, bannerT - dt);
+    if (bannerT === 0) hud.hideBanner();
+    lessonT = Math.max(0, lessonT - dt);
+    if (lessonT === 0) hud.setLesson('');
+    vitalT = Math.max(0, vitalT - dt);
+    if (vitalT === 0) vitalLabel = 'Vitality';
+    centerT = Math.max(0, centerT - dt);
+    if (centerT === 0 && phase === 'play') hud.setCenter('');
+    trauma = Math.max(0, trauma - dt * 1.7);
+
+    updateCamera(dt);
+    world.update(dt, {
+      time,
+      charted,
+      channel,
+      channelId: channelPlace()?.id ?? null,
+      complete: charted.size >= 3,
+      focus: player,
+    });
+    particles.update(dt);
+    audio.update(dt, {
+      danger: events.aggro,
+      complete: charted.size >= 3,
+      healthRatio: player.health / VITALITY_MAX,
+    });
+
+    const healing = phase === 'play' && nearFire(player.x, player.z) && player.health < VITALITY_MAX && player.health > 0;
+    hud.setHealth(player.health, vitalLabel, healing);
+    hud.setVignette(0.18 + Math.min(1, trauma) * 0.55 + (player.health > 0 && player.health <= 2 ? 0.15 : 0));
+    if (phase === 'play' || phase === 'downed') {
+      hud.setPrompt(promptText(events));
+      hud.setChannel(channel > 0, channel, 'Charting');
+      hud.setJournal(journal, entries());
+      hud.drawMap({
+        player,
+        charted,
+        wisps: events.wisps,
+        yaw: cameraYaw,
+        complete: charted.size >= 3,
+      });
+    }
+    if (phase === 'ending') {
+      endingT += dt;
+      hud.setEndingReady(endingT > 1.05);
+    }
+  }
+
+  function channelPlace() {
+    return PLACES.find((place) => !charted.has(place.id) && inChartRange(player.x, player.z, place)) || null;
+  }
+
+  function updateChart(dt) {
+    const place = channelPlace();
+    const holding = input.held('KeyE');
+    if (!holding) {
+      channel = 0;
+      channelBroken = false;
+      return;
+    }
+    if (!place || channelBroken) {
+      channel = 0;
+      return;
+    }
+    channel += dt / CHART_SECONDS;
+    if (Math.floor((channel - dt / CHART_SECONDS) * 8) !== Math.floor(channel * 8)) audio.chartTick();
+    if (channel >= 1) {
+      channel = 0;
+      charted.add(place.id);
+      chartOrder.push(place.id);
+      audio.charted();
+      announce('Entered in the ledger', place.name, place.epithet, 4.4);
+      particles.burst(place.x, player.y + 1.1, place.z, new THREE.Color(place.tint), 26, 2.4, 0.85);
+      refreshObjective();
+    }
+  }
+
+  function promptText(events) {
+    if (journal) return 'J — close the field notes';
+    const place = PLACES.find((item) => inChartRange(player.x, player.z, item));
+    if (place && !charted.has(place.id)) {
+      return channelBroken ? 'The line broke. Hold E again.' : 'Hold E — chart this place';
+    }
+    if (place && charted.has(place.id)) return COPY.charted;
+    if (inArch(player.x, player.z)) return charted.size >= 3 ? COPY.archOpen : COPY.archShut;
+    const threat = events.wisps.some((wisp) => !wisp.dead && Math.hypot(wisp.x - player.x, wisp.z - player.z) < 5);
+    if (threat) return 'Space — strike';
+    return '';
+  }
+
+  function entries() {
+    return chartOrder.map((id) => PLACES.find((place) => place.id === id));
+  }
+
+  function startEnding() {
+    phase = 'ending';
+    endingT = 0;
+    journal = false;
+    endingFrom.copy(camera.position);
+    endingLookFrom.copy(lookCurrent);
+    hud.setPhase('ending');
+    hud.setLedger(entries());
+    audio.ending();
+  }
+
+  function updateCamera(dt) {
+    if (phase === 'title') {
+      orbit += dt * 0.075;
+      camera.position.set(Math.sin(orbit) * 64, 19 + Math.sin(orbit * 0.6) * 1.8, Math.cos(orbit) * 50);
+      lookCurrent.set(0, 2.2, -8);
+      camera.lookAt(lookCurrent);
+      return;
+    }
+    poseCamera(cameraYaw, cameraPitch);
+    if (phase === 'intro') {
+      const u = smoothstep(0, 1, introT / INTRO_SECONDS);
+      camera.position.lerpVectors(introFrom, camDesired, u);
+      lookCurrent.lerpVectors(introLookFrom, lookDesired, u);
+      camera.lookAt(lookCurrent);
+      if (introT >= INTRO_SECONDS) enterPlay();
+      return;
+    }
+    if (phase === 'ending') {
+      const u = smoothstep(0, 1, Math.min(1, endingT / 4.2));
+      camera.position.lerpVectors(endingFrom, endingPos, u);
+      lookCurrent.lerpVectors(endingLookFrom, endingLook, u);
+      camera.lookAt(lookCurrent);
+      return;
+    }
+    const k = 1 - Math.exp(-6.2 * dt);
+    camera.position.lerp(camDesired, k);
+    lookCurrent.lerp(lookDesired, k);
+    if (trauma > 0) {
+      camera.position.x += (Math.random() - 0.5) * trauma * trauma * 0.38;
+      camera.position.y += (Math.random() - 0.5) * trauma * trauma * 0.22;
+    }
+    camera.lookAt(lookCurrent);
+  }
+
+  function resize() {
+    const width = canvas.clientWidth || window.innerWidth;
+    const height = canvas.clientHeight || window.innerHeight;
+    camera.aspect = width / Math.max(1, height);
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+
+  let last = 0;
+  function tick(now) {
+    if (!last) last = now;
+    const dt = Math.min(0.08, (now - last) / 1000);
+    last = now;
+    frame(dt);
+    renderer.render(scene, camera);
+  }
+
+  return {
+    resize,
+    tick,
+    snapshot() {
+      return {
+        phase,
+        health: player.health,
+        charted: [...charted],
+        x: player.x,
+        z: player.z,
+        y: player.y,
+        yaw: cameraYaw,
+        journal,
+      };
+    },
+  };
+}
