@@ -40,7 +40,7 @@
   var planes = [
     {
       id: "fire",
-      links: ["magma", "smoke", "ethereal"],
+      links: ["magma", "smoke", "ethereal", "positive"],
       sources: [
         "The Thousand & One Nights",
         "Pliny, Natural History",
@@ -235,7 +235,7 @@
     },
     {
       id: "air",
-      links: ["smoke", "ice", "ethereal", "positive"],
+      links: ["smoke", "ice", "ethereal", "positive", "dust"],
       sources: [
         "The Thousand & One Nights",
         "Ojibwe stories of the animikii",
@@ -525,7 +525,7 @@
     },
     {
       id: "negative",
-      links: ["water", "dust", "ethereal", "smoke"],
+      links: ["water", "dust", "ethereal", "smoke", "city-of-shade", "domain-of-dread"],
       sources: [
         "Manual of the Planes",
         "Hesiod, Theogony",
@@ -622,7 +622,7 @@
     },
     {
       id: "ethereal",
-      links: ["fire", "water", "air", "earth", "astral-sea", "digital-void", "dust", "mineral"],
+      links: ["fire", "water", "air", "earth", "astral-sea", "digital-void", "dust", "mineral", "positive", "negative", "magma", "ooze", "ice", "smoke", "lighthouse", "beyond"],
       sources: [
         "Manual of the Planes",
         "Planescape: the Border & the Deep",
@@ -815,7 +815,7 @@
     },
     {
       id: "mineral",
-      links: ["earth", "positive", "ethereal", "astral-sea"],
+      links: ["earth", "positive", "ethereal", "astral-sea", "city-of-shade"],
       sources: [
         "Manual of the Planes, quasi elemental crystal of stone & life",
         "Planesbound canon: Ani, progenitor will o' wisp",
@@ -1012,7 +1012,7 @@
     },
     {
       id: "digital-void",
-      links: ["astral-sea", "ethereal"],
+      links: ["astral-sea", "ethereal", "city-of-shade", "miskatonic"],
       sources: [
         "Planesbound canon: a made up shore in the schism",
         "Manual of the Planes, Astral & Ethereal as neighbors",

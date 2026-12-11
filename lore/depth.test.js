@@ -59,6 +59,23 @@ describe("gazetteer depth", () => {
     });
   });
 
+  it("keeps touches reciprocal", () => {
+    const merged = new Map();
+    allPlanes().forEach((plane) => {
+      const entry = merged.get(plane.id) || new Set();
+      (plane.links || []).forEach((id) => entry.add(id));
+      merged.set(plane.id, entry);
+    });
+    const missing = [];
+    merged.forEach((targets, id) => {
+      targets.forEach((other) => {
+        const back = merged.get(other);
+        if (!back || !back.has(id)) missing.push(other + " does not touch " + id);
+      });
+    });
+    assert.deepEqual(missing, []);
+  });
+
   it("covers the inner shores", () => {
     const ids = allPlanes().map((plane) => plane.id);
     INNER.forEach((id) => assert.ok(ids.includes(id), id));

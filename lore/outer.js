@@ -116,7 +116,7 @@
       ],
       structure: "Seven layers stack as terraces of one mountain. The wheel hangs on the lawful good arc, between Arcadia & Bytopia, with a road toward the Daystar.",
       travel: "The slope accepts pilgrims who can name the vow they are still keeping. The year of that question is 47600.",
-      links: ["arcadia", "bytopia", "sun", "astral-sea"],
+      links: ["arcadia", "bytopia", "sun", "astral-sea", "lumia"],
       sources: ["Manual of the Planes", "Planes of Law", "The ascent of holy mountains in pilgrimage lore"],
       wheel: {
         id: "mount",
@@ -190,7 +190,7 @@
       ],
       structure: "A disk & a corona. The wheel is a bearing, not a kingdom. Campaign canon puts it on Elysium's left. It did not take the old chair at the hub.",
       travel: "You do not visit so much as take a bearing. A clean pulse throws roads. A dirty pulse lies. The year is 47600.",
-      links: ["elysium", "celestia", "bytopia", "midnight-sun", "lighthouse"],
+      links: ["elysium", "celestia", "bytopia", "midnight-sun", "lighthouse", "beastlands", "lumia"],
       sources: ["Planesbound canon: the Daystar", "The Amduat, the night voyage of Ra", "Manual of the Planes, the role of a solar anchor"],
       wheel: {
         id: "daystar",
@@ -229,7 +229,7 @@
       ],
       structure: "Four layers from pasture to a hero's ocean. The River Oceanus threads them. The wheel sits on the good arc, with the Daystar on its left & the Olympian glades on its right in the old chart. The hub has moved.",
       travel: "Arrive by the river or by a kindness you cannot brag about. The year is 47600.",
-      links: ["bytopia", "sun", "beastlands", "arborea"],
+      links: ["bytopia", "sun", "beastlands", "arborea", "astral-sea"],
       sources: ["Manual of the Planes", "Planes of Conflict", "Greek Elysion, the resting fields of the worthy"],
       wheel: {
         id: "fields",
@@ -373,7 +373,7 @@
       layers: [{ name: "The Unshaped", epithet: "Matter awaiting a mind" }],
       structure: "One boiling layer, subdivided by whoever is concentrating. The wheel sits on the chaotic pole & chews the wilderness from the east.",
       travel: "Hold a shape or become soup. Monasteries are hands that do not let go. The year is 47600.",
-      links: ["ysgard", "pandemonium", "beastlands", "astral-sea"],
+      links: ["ysgard", "pandemonium", "beastlands", "astral-sea", "beyond", "far-realms", "ice-wall", "lighthouse", "midnight-sun"],
       sources: ["Manual of the Planes", "Planes of Chaos", "Planesbound canon: Limbo eats from the east"],
       wheel: {
         id: "unshaped",
@@ -532,7 +532,7 @@
       ],
       structure: "A glare & a hole. The wheel hangs opposite the honest Daystar, on the side of the wound the lamp was built to face.",
       travel: "Do not take a bearing here & call it clean. The year is 47600.",
-      links: ["sun", "limbo", "hades"],
+      links: ["sun", "limbo", "hades", "city-of-shade", "lighthouse"],
       sources: ["Planesbound canon: the Daystar's wound", "The eclipse on the campaign map"],
       wheel: {
         id: "wound",
@@ -611,7 +611,7 @@
       ],
       structure: "Six layers, nested orbs. The wheel hangs between the gray waste & the infinite layers. Tartarus is the old name underneath the D&D one.",
       travel: "Escape is a corridor into a larger cell. The year is 47600.",
-      links: ["hades", "abyss", "pandemonium"],
+      links: ["hades", "abyss", "pandemonium", "domain-of-dread"],
       sources: ["Manual of the Planes", "Planes of Conflict", "Greek Tartarus, prison of the titans"],
       wheel: {
         id: "orbs",
@@ -687,7 +687,7 @@
       ],
       structure: "Four layers of wind, from open caves to a sealed depth. The wheel hangs between Limbo & the infinite layers. Milton's name for a demon capital is the joke the wind tells.",
       travel: "Plug your ears & you only hear it in your teeth. The year is 47600.",
-      links: ["limbo", "abyss", "carceri"],
+      links: ["limbo", "abyss", "carceri", "far-realms"],
       sources: ["Manual of the Planes", "Planes of Chaos", "Milton, Paradise Lost, the coined capital", "Greek Cocytus & Phlegethon"],
       wheel: {
         id: "wind",
@@ -719,7 +719,7 @@
     },
     {
       id: "astral-sea",
-      links: ["ysgard", "mechanus", "limbo", "beastlands", "elysium", "celestia"],
+      links: ["ysgard", "mechanus", "limbo", "beastlands", "elysium", "celestia", "lighthouse"],
       sources: ["Color pools in the Manual of the Planes open from the thought sea onto these wheels."],
     },
   ];
