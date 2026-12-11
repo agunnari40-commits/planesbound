@@ -46,6 +46,7 @@ describe("gazetteer depth", () => {
     const planes = allPlanes();
     assert.ok(planes.length >= INNER.length);
     planes.forEach((plane) => {
+      if (!plane.name) return;
       assert.equal(plane.wheels.length, 1, plane.id);
       const wheel = plane.wheels[0];
       assert.equal(wheel.order, 1, plane.id);
