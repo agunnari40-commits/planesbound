@@ -9,6 +9,12 @@
   </head>
   <body>
     <div id="app">
+      <svg id="paper-filters" aria-hidden="true" width="0" height="0" style="position:absolute">
+        <filter id="folio-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </svg>
       <canvas id="view"></canvas>
       <div id="grain" aria-hidden="true"></div>
       <div id="vignette" aria-hidden="true"></div>

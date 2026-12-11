@@ -2,7 +2,7 @@
 
 A short third-person journey. You are the last surveyor of a dissolved office, set down on a shard of coast with three places that have never been written into a ledger. Chart them, then take the arch home.
 
-All shapes are built in code. All music and sound are synthesized in the browser. Nothing here is a copied character, brand, or recorded asset.
+All shapes are built in code. Stone, salt, glass, bronze, cloth, water, and the dusk sky are procedural surfaces on the same coast — nothing here is a copied texture, character, brand, or recorded asset. All music and sound are synthesized in the browser.
 
 ## Install and play
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VENT, WISP, ventState } from './combat.js';
 import { MIN_WALK_Y, PLAY_RADIUS, VENTS, WISPS, heightAt } from './level.js';
+import { saltMaterial, whiteMap } from './materials.js';
 
 export function createHazards(scene) {
   const wisps = WISPS.map((home, index) => makeWisp(scene, home, index));
@@ -71,22 +72,43 @@ export function createHazards(scene) {
 
 function makeWisp(scene, home, index) {
   const group = new THREE.Group();
-  const shell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.46, 16, 12),
-    new THREE.MeshBasicMaterial({
-      color: 0xd9fff0,
-      transparent: true,
-      opacity: 0.32,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
+  const shellMat = new THREE.MeshBasicMaterial({
+    color: 0xd9fff0,
+    transparent: true,
+    opacity: 0.38,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  shellMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = { value: 0 };
+    shader.uniforms.uPhase = { value: index * 1.7 };
+    shader.vertexShader = `uniform float uTime;\nuniform float uPhase;\n${shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `vec3 transformed = position + normal * (
+        sin(uTime * 2.4 + position.y * 7.0 + uPhase) * 0.07 +
+        sin(uTime * 3.1 + position.x * 8.0) * 0.035
+      );`,
+    )}`;
+    shellMat.userData.shader = shader;
+  };
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 14), shellMat);
   const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 10, 8),
+    new THREE.SphereGeometry(0.14, 12, 10),
     new THREE.MeshBasicMaterial({ color: 0xf7fffb }),
   );
+  const veil = new THREE.Mesh(
+    new THREE.SphereGeometry(0.62, 14, 10),
+    new THREE.MeshBasicMaterial({
+      color: 0xc8f6e4,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.BackSide,
+    }),
+  );
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.72, 0.025, 6, 24),
+    new THREE.TorusGeometry(0.72, 0.02, 8, 28),
     new THREE.MeshBasicMaterial({
       color: 0xe9fff6,
       transparent: true,
@@ -96,15 +118,18 @@ function makeWisp(scene, home, index) {
     }),
   );
   ring.rotation.x = Math.PI / 2;
-  const shards = [0, 1, 2].map(() => {
+  const shards = [0, 1, 2, 3].map((n) => {
     const shard = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.08, 0),
+      new THREE.OctahedronGeometry(0.07, 0),
       new THREE.MeshBasicMaterial({ color: 0xf4fffb }),
     );
+    shard.scale.set(0.7, 1.4, 0.7);
+    shard.userData.spin = n;
     group.add(shard);
     return shard;
   });
-  group.add(shell, core, ring);
+  const light = new THREE.PointLight(0xd9fff0, 2.2, 6.5, 2);
+  group.add(shell, core, veil, ring, light);
   scene.add(group);
   const wisp = {
     id: home.id,
@@ -113,7 +138,7 @@ function makeWisp(scene, home, index) {
     core,
     ring,
     shards,
-    light: null,
+    light,
     homeX: home.x,
     homeZ: home.z,
     x: home.x,
@@ -250,10 +275,15 @@ function updateWisp(wisp, dt, player, time, active) {
   const pulse = 1 + Math.sin(time * 4 + wisp.phase) * 0.05 + (wind ? 0.2 : 0);
   wisp.shell.scale.setScalar(pulse);
   wisp.shards.forEach((shard, index) => {
-    const ang = time * 1.5 + index * 2.1;
-    shard.position.set(Math.cos(ang) * 0.55, Math.sin(time * 2 + index) * 0.1, Math.sin(ang) * 0.55);
+    const ang = time * 1.5 + index * 1.55;
+    const lift = Math.sin(time * 2 + index) * 0.12;
+    shard.position.set(Math.cos(ang) * 0.55, lift, Math.sin(ang) * 0.55);
+    shard.lookAt(wisp.x, wisp.y + lift, wisp.z);
   });
-  if (wisp.light) wisp.light.intensity = wind ? 7 : 2.2;
+  if (wisp.shell.material.userData.shader) {
+    wisp.shell.material.userData.shader.uniforms.uTime.value = time;
+  }
+  if (wisp.light) wisp.light.intensity = wind ? 6.5 : 2.2;
   return result;
 }
 
@@ -262,7 +292,7 @@ function makeVent(scene, spec) {
   const y = heightAt(spec.x, spec.z) + 0.05;
   group.position.set(spec.x, y, spec.z);
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.35, VENT.radius, 28),
+    new THREE.RingGeometry(0.35, VENT.radius, 36),
     new THREE.MeshBasicMaterial({
       color: 0xe07a3d,
       transparent: true,
@@ -272,21 +302,55 @@ function makeVent(scene, spec) {
     }),
   );
   ring.rotation.x = -Math.PI / 2;
+  const columnMat = new THREE.MeshBasicMaterial({
+    color: 0xffb27a,
+    map: whiteMap(),
+    transparent: true,
+    opacity: 0.05,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  columnMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = { value: 0 };
+    shader.fragmentShader = `uniform float uTime;\n${shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float heat = 0.75 + 0.25 * sin(vMapUv.y * 22.0 - uTime * 5.0) * sin(vMapUv.x * 18.0 + uTime * 2.0);
+      diffuseColor.rgb *= heat;`,
+    )}`;
+    columnMat.userData.shader = shader;
+  };
   const column = new THREE.Mesh(
-    new THREE.CylinderGeometry(VENT.radius * 0.75, VENT.radius * 0.2, 3.4, 14, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xffb27a,
-      transparent: true,
-      opacity: 0.05,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
+    new THREE.CylinderGeometry(VENT.radius * 0.75, VENT.radius * 0.2, 3.4, 16, 1, true),
+    columnMat,
   );
   column.position.y = 1.6;
-  group.add(ring, column);
+  const lip = new THREE.Mesh(
+    new THREE.TorusGeometry(VENT.radius * 0.92, 0.07, 6, 20),
+    saltMaterial(0xf3e0cc),
+  );
+  lip.rotation.x = Math.PI / 2;
+  lip.position.y = 0.04;
+  const throat = new THREE.Mesh(
+    new THREE.CircleGeometry(0.28, 12),
+    new THREE.MeshBasicMaterial({ color: 0x2a140e }),
+  );
+  throat.rotation.x = -Math.PI / 2;
+  throat.position.y = 0.03;
+  const crystals = saltMaterial(0xfff3e4);
+  crystals.emissive = new THREE.Color(0xff7a3a);
+  crystals.emissiveIntensity = 0.12;
+  for (let i = 0; i < 5; i += 1) {
+    const ang = (i / 5) * Math.PI * 2;
+    const fang = new THREE.Mesh(new THREE.OctahedronGeometry(0.1 + (i % 2) * 0.04, 0), crystals);
+    fang.position.set(Math.cos(ang) * 0.22, 0.12, Math.sin(ang) * 0.22);
+    fang.scale.y = 1.8;
+    group.add(fang);
+  }
+  group.add(ring, column, lip, throat);
   scene.add(group);
-  return { ...spec, group, ring, column, prev: 'idle', hitId: -1, y };
+  return { ...spec, group, ring, column, crystals, prev: 'idle', hitId: -1, y };
 }
 
 function updateVent(vent, dt, player, time, active) {
@@ -314,8 +378,12 @@ function updateVent(vent, dt, player, time, active) {
   vent.ring.material.opacity = burst ? 0.95 : warn ? 0.35 + state.k * 0.55 : 0.22 + Math.sin(time * 3 + vent.offset) * 0.04;
   vent.ring.material.color.set(burst ? 0xfff0dc : 0xe07a3d);
   vent.ring.scale.setScalar(burst ? 1.12 : warn ? 1 + state.k * 0.2 : 1);
-  vent.column.material.opacity = burst ? 0.55 : warn ? 0.08 + state.k * 0.32 : 0.04;
+  vent.column.material.opacity = burst ? 0.55 : warn ? 0.08 + state.k * 0.32 : 0.012;
   vent.column.scale.y = burst ? 1.4 : 0.65 + (warn ? state.k * 0.5 : 0);
+  vent.crystals.emissiveIntensity = burst ? 1.35 : warn ? 0.2 + state.k * 1.05 : 0.12;
+  if (vent.column.material.userData.shader) {
+    vent.column.material.userData.shader.uniforms.uTime.value = time;
+  }
   vent.group.position.y = vent.y + (burst ? Math.sin(time * 30) * 0.02 : 0);
   return result;
 }

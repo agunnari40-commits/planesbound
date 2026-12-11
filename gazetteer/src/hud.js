@@ -1,5 +1,5 @@
 import { VENT, facingFromYaw } from './combat.js';
-import { ARCH, COPY, FIRE, PLACES, STAIR, VENTS, WHITE_ROOM } from './level.js';
+import { ARCH, COPY, FIRE, PATHS, PLACES, POOL, STAIR, VENTS, WHITE_ROOM, heightAt } from './level.js';
 
 const MAP = 360;
 const MAP_SPAN = 150;
@@ -40,6 +40,7 @@ export function createHud(root) {
   const map = q('#map');
   const ctx = map.getContext('2d');
   const sound = q('#sound');
+  const plate = bakeChart();
 
   function showBanner(kicker, name, line) {
     banner.hidden = false;
@@ -146,22 +147,23 @@ export function createHud(root) {
       ctx.beginPath();
       ctx.arc(180, 180, 168, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = '#e7dcc6';
-      ctx.fillRect(0, 0, MAP, MAP);
-      ctx.fillStyle = '#7f9088';
-      ctx.beginPath();
-      ctx.arc(180, 180, 150, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(36,28,22,0.25)';
+      ctx.drawImage(plate, 0, 0);
+      ctx.strokeStyle = 'rgba(92, 64, 36, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(180, 180, 132, 0, Math.PI * 2);
+      ctx.arc(180, 180, 158, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = '#8a3d28';
-      ctx.font = '600 16px Palatino, Georgia, serif';
+      ctx.font = '600 15px Palatino, Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText('N', 180, 28);
+      ctx.fillText('N', 180, 26);
+      ctx.beginPath();
+      ctx.moveTo(180, 30);
+      ctx.lineTo(174, 40);
+      ctx.lineTo(186, 40);
+      ctx.closePath();
+      ctx.fill();
 
       for (const vent of VENTS) {
         ctx.beginPath();
@@ -239,5 +241,48 @@ function my(z) {
 
 function hex(value) {
   return `#${value.toString(16).padStart(6, '0')}`;
+}
+
+function bakeChart() {
+  const plate = document.createElement('canvas');
+  plate.width = MAP;
+  plate.height = MAP;
+  const g = plate.getContext('2d');
+  g.fillStyle = '#efe2cc';
+  g.fillRect(0, 0, MAP, MAP);
+  const step = 3;
+  for (let py = 0; py < MAP; py += step) {
+    for (let px = 0; px < MAP; px += step) {
+      const x = ((px - 180) * MAP_SPAN) / 320;
+      const z = ((py - 180) * MAP_SPAN) / 320;
+      const h = heightAt(x, z);
+      let color = '#d7c4a4';
+      if (h < -0.2) color = '#3e6670';
+      else if (h < 0.35) color = '#8d7b66';
+      else if (h > 2.4) color = '#ece3d2';
+      else if ((px + py) % 9 === 0) color = '#cbb892';
+      g.fillStyle = color;
+      g.fillRect(px, py, step, step);
+    }
+  }
+  g.strokeStyle = 'rgba(90, 70, 48, 0.45)';
+  g.lineWidth = 3;
+  g.lineCap = 'round';
+  for (const path of PATHS) {
+    g.beginPath();
+    g.moveTo(mx(path.a.x), my(path.a.z));
+    g.lineTo(mx(path.b.x), my(path.b.z));
+    g.stroke();
+  }
+  g.fillStyle = '#1d4c56';
+  g.beginPath();
+  g.arc(mx(POOL.x), my(POOL.z), (POOL.radius * 320) / MAP_SPAN, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(36, 28, 22, 0.2)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(180, 180, 132, 0, Math.PI * 2);
+  g.stroke();
+  return plate;
 }
 
