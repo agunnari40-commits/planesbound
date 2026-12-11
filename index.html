@@ -293,6 +293,94 @@
     .panel { padding: 0 0 1rem; color: var(--ink-soft); font-size: .9rem; line-height: 1.55; }
     .panel ul { margin: 0; padding-left: 1.1rem; }
     .panel li { margin: .35rem 0; }
+    .hero-slot {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 42%),
+        linear-gradient(160deg, #1a1510, #0c0a09 70%);
+    }
+    .wheel-dark {
+      background: #0c0a09;
+      border: 1px solid var(--border);
+      border-radius: .9rem;
+      padding: .85rem .8rem 1rem;
+    }
+    .sigil-dark {
+      width: 2.4rem; height: 2.4rem; margin: 0 0 .45rem;
+      color: var(--brass-bright);
+    }
+    .sigil-dark .chaos-star { width: 100%; height: 100%; display: block; }
+    .sigil-dark .chaos-star path { stroke: var(--brass-bright); stroke-width: 1.4; fill: none; }
+    .wheel-kicker, .plot-kicker {
+      font-family: Cinzel, serif; font-size: .68rem; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--brass-bright); margin: 0 0 .35rem;
+    }
+    .wheel-dark h3, .story-title {
+      font-family: Cinzel, serif; font-size: 1.15rem; font-weight: 600;
+      letter-spacing: .04em; color: var(--bone); margin: 0;
+    }
+    .wheel-epithet { margin: .2rem 0 .55rem; font-style: italic; color: var(--ink-muted); }
+    .wheel-dark p { margin: 0 0 .7rem; }
+    .wheel-stage {
+      position: relative;
+      width: min(100%, 320px);
+      aspect-ratio: 1;
+      margin: .35rem auto .75rem;
+    }
+    .wheel-ring {
+      position: absolute; inset: 16%;
+      border: 1px solid color-mix(in oklab, var(--brass) 55%, transparent);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .wheel-trunk {
+      position: absolute; left: 50%; top: 10%; bottom: 10%;
+      width: 2px; transform: translateX(-50%);
+      background: linear-gradient(var(--brass-bright), #3a3228);
+      pointer-events: none;
+    }
+    .world-btn {
+      position: absolute; transform: translate(-50%, -50%);
+      max-width: 5.8rem;
+      border: 1px solid color-mix(in oklab, var(--brass) 50%, transparent);
+      border-radius: 999px;
+      background: #16120e;
+      color: var(--bone);
+      font-family: Cinzel, serif; font-size: .62rem; letter-spacing: .03em;
+      padding: .35rem .45rem; cursor: pointer; text-align: center;
+    }
+    .world-btn[data-place="center"] { background: color-mix(in oklab, var(--brass) 22%, #16120e); }
+    .world-btn[data-active="true"] {
+      background: var(--brass); color: var(--void); border-color: var(--brass-bright);
+    }
+    .hang-line { margin-top: .2rem; }
+    .hang-meta { display: block; margin-top: .25rem; color: var(--ink-muted); font-size: .82rem; }
+    .plot-list { list-style: none; margin: .2rem 0 0; padding: 0; }
+    .plot-list li { margin: .35rem 0; }
+    .plot-list button, .wheel-back {
+      background: transparent; border: 0; padding: 0;
+      color: var(--brass-bright); font: inherit; font-family: Cinzel, serif;
+      font-size: .92rem; cursor: pointer; text-align: left;
+    }
+    .plot-list button:hover, .wheel-back:hover, .plot-list button:focus-visible, .wheel-back:focus-visible {
+      color: var(--bone); outline: none;
+    }
+    .wheel-back {
+      display: inline-block; margin: 0 0 .75rem;
+      font-size: .78rem; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .story-title { margin: 0 0 .6rem; }
+    .rune-dark {
+      margin-top: .85rem;
+      background: #0c0a09;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      padding: .75rem .8rem;
+      letter-spacing: .35em;
+      font-size: 1.15rem;
+      color: var(--brass-bright);
+      text-align: center;
+    }
     .rail {
       display: flex; gap: .65rem; overflow-x: auto;
       padding: .75rem .15rem .45rem; margin-top: .65rem;
@@ -1201,6 +1289,7 @@
         <button type="button" class="game-play-cta" id="openPlay" aria-haspopup="dialog" aria-controls="gameLayer">Play · Cross the Astral Sea</button>
         <a class="back" href="players.html" style="margin-top:0;">Player gazetteer →</a>
         <a class="back" href="https://planesbound.grok.me/" style="margin-top:0;">← Outer Lighthouse / Outer map</a>
+        <a class="back" href="?plane=ysgard" style="margin-top:0;">Ysgard</a>
         <a class="back" href="stack.html" style="margin-top:0;">Wafer stack</a>
         <a class="blitz-chip" id="blitzChip" href="calendar.html" aria-label="Blitz’s reckoning: today’s calendar date">
           <img src="art/blitz/blitz-wisp.jpg" alt="" width="34" height="34" />
@@ -1440,6 +1529,8 @@
     </div>
   </div>
 
+  <script src="wafer-stack-model.js"></script>
+  <script src="ysgard-wheel.js"></script>
   <script>
 const planes = [
       {
@@ -1598,10 +1689,92 @@ const planes = [
       }
     ];
 
+    if (window.PlanesboundYsgard && window.PlanesboundYsgard.plane) {
+      planes.push(window.PlanesboundYsgard.plane);
+    }
+
     const byId = Object.fromEntries(planes.map(p => [p.id, p]));
     const folioBody = document.getElementById("folioBody");
     const rail = document.getElementById("rail");
     let selected = null;
+    let openWorld = null;
+    let openPlot = null;
+
+    function syncEntryQuery() {
+      const url = new URL(window.location.href);
+      if (selected) url.searchParams.set("plane", selected);
+      else url.searchParams.delete("plane");
+      if (openWorld) url.searchParams.set("world", openWorld);
+      else url.searchParams.delete("world");
+      if (openPlot) url.searchParams.set("plot", openPlot);
+      else url.searchParams.delete("plot");
+      history.replaceState(null, "", url);
+    }
+
+    function chaosStarHtml() {
+      const draw = window.PlanesboundWaferStack && window.PlanesboundWaferStack.chaosStarSvg;
+      const svg = draw ? draw() : "";
+      return svg ? `<div class="sigil-dark">${svg}</div>` : "";
+    }
+
+    function wheelsBlock(p) {
+      const model = window.PlanesboundYsgard;
+      const wheel = p.wheels && p.wheels[0];
+      if (!model || !wheel) return "";
+      const chrome = model.chrome;
+      if (openPlot) {
+        const plot = wheel.plots.find((item) => item.id === openPlot);
+        if (plot) {
+          const runes = plot.runes
+            ? `<div class="rune-dark" aria-hidden="true">${escapeHtml(plot.runes)}</div>`
+            : "";
+          const paras = plot.paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join("");
+          return `
+            <details open>
+              <summary>${escapeHtml(chrome.section)}</summary>
+              <div class="panel">
+                <button type="button" class="wheel-back" data-wheel-back>${escapeHtml(chrome.back)}</button>
+                <h3 class="story-title">${escapeHtml(plot.title)}</h3>
+                ${paras}
+                ${runes}
+              </div>
+            </details>`;
+        }
+      }
+      const world = wheel.worlds.find((item) => item.id === openWorld);
+      const hang = world
+        ? `<p class="hang-line"><strong>${escapeHtml(world.name)}.</strong> <em>${escapeHtml(world.epithet)}</em></p><p>${escapeHtml(world.line)}</p><p class="hang-meta">${escapeHtml(world.hang)}</p>`
+        : `<p class="hang-line">${escapeHtml(chrome.prompt)}</p>`;
+      const worlds = wheel.worlds.map((item) => {
+        const place = item.place === "center" ? "center" : "rim";
+        const style = `style="left:${item.left}%;top:${item.top}%"`;
+        return `<button type="button" class="world-btn" data-world="${escapeHtml(item.id)}" data-place="${place}" data-active="${openWorld === item.id}" ${style}>${escapeHtml(item.name)}</button>`;
+      }).join("");
+      const plots = wheel.plots.map((plot) =>
+        `<li><button type="button" data-plot="${escapeHtml(plot.id)}">${escapeHtml(plot.title)}</button></li>`
+      ).join("");
+      return `
+        <details open>
+          <summary>${escapeHtml(chrome.section)}</summary>
+          <div class="panel">
+            <div class="wheel-dark">
+              ${chaosStarHtml()}
+              <p class="wheel-kicker">${escapeHtml(chrome.kicker)}</p>
+              <h3>${escapeHtml(wheel.name)}</h3>
+              <p class="wheel-epithet">${escapeHtml(wheel.epithet)}</p>
+              <p>${escapeHtml(wheel.overview)}</p>
+              <div class="wheel-stage">
+                <div class="wheel-ring" aria-hidden="true"></div>
+                <div class="wheel-trunk" aria-hidden="true"></div>
+                ${worlds}
+              </div>
+              ${hang}
+              <h3 class="plot-kicker">${escapeHtml(chrome.plots)}</h3>
+              <ul class="plot-list">${plots}</ul>
+            </div>
+          </div>
+        </details>`;
+    }
 
     function escapeHtml(s) {
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -1645,7 +1818,9 @@ const planes = [
       }
       const artBlock = p.art
         ? `<img class="hero-art" src="${escapeHtml(p.art)}" alt="${escapeHtml(p.name)}" />`
-        : `<div class="hero-swatch" style="background:
+        : p.artSlot
+          ? `<div class="hero-slot" data-art-slot="${escapeHtml(p.artSlot)}" role="img" aria-label="Art slot"></div>`
+          : `<div class="hero-swatch" style="background:
             radial-gradient(circle at 30% 40%, ${p.accent}cc, transparent 45%),
             linear-gradient(135deg, #1a1510, ${p.accent}55 70%, #0b0907);"></div>`;
       folioBody.innerHTML = `
@@ -1671,6 +1846,7 @@ const planes = [
             <p>${escapeHtml(p.inhabitants)}</p>
           </div>
         </div>
+        ${p.wheels ? wheelsBlock(p) : ""}
         <details open>
           <summary>How it’s shaped</summary>
           <div class="panel">
@@ -1694,13 +1870,33 @@ const planes = [
     }
 
     function select(id) {
+      if (selected && id !== selected) {
+        openWorld = null;
+        openPlot = null;
+      }
       selected = id;
       document.querySelectorAll(".hotspot").forEach(h => {
         h.dataset.active = h.dataset.id === id ? "true" : "false";
       });
       renderRail();
       renderFolio(byId[id] || null);
+      syncEntryQuery();
     }
+
+    folioBody.addEventListener("click", (event) => {
+      const plotBtn = event.target.closest("[data-plot]");
+      const worldBtn = event.target.closest("[data-world]");
+      const backBtn = event.target.closest("[data-wheel-back]");
+      if (!plotBtn && !worldBtn && !backBtn) return;
+      if (backBtn) openPlot = null;
+      if (worldBtn) {
+        openWorld = worldBtn.dataset.world;
+        openPlot = null;
+      }
+      if (plotBtn) openPlot = plotBtn.dataset.plot;
+      renderFolio(byId[selected] || null);
+      syncEntryQuery();
+    });
 
     document.querySelectorAll(".hotspot").forEach(h => {
       h.addEventListener("click", () => select(h.dataset.id));
@@ -1821,9 +2017,11 @@ const planes = [
       if (/\b(who|denizen|meet|inhabit|creature)\b/.test(q) && p) {
         return `Who you’ll meet on ${p.name}: ${p.inhabitants}`;
       }
-      if (/\b(layer|shape|structure|geography)\b/.test(q) && p) {
+      if (/\b(layer|shape|structure|geography|wheel|yggdrasil|world)\b/.test(q) && p) {
         const layers = p.layers.map(l => `${l.name} (${l.epithet})`).join("; ");
-        return `${p.name} shape: ${layers}. ${p.structure}`;
+        const wheel = p.wheels && p.wheels[0];
+        const wheelNote = wheel ? ` First wheel: ${wheel.name}. ${wheel.overview}` : "";
+        return `${p.name} shape: ${layers}. ${p.structure}${wheelNote}`;
       }
       if (/\b(wisp|quest|race|ley)\b/.test(q)) {
         return "The Will-o’-Wisp Race runs the leylines. Mineral is Ani’s hearth; Earth homes the Beast; Dust holds the pilots; Astral Sea is the silvery thought-ocean; Digital Void sits in the Astral–Ethereal schism. Keep a Compass Orb for a thin sat-link to the Lighthouse.";
@@ -1943,9 +2141,18 @@ const planes = [
       }
     });
 
+    const entryQuery = new URLSearchParams(window.location.search);
+    const entryPlane = entryQuery.get("plane");
+    openWorld = entryQuery.get("world");
+    openPlot = entryQuery.get("plot");
     renderRail();
-    renderFolio(null);
-    refreshCompanionContext();
+    if (entryPlane && byId[entryPlane]) select(entryPlane);
+    else {
+      openWorld = null;
+      openPlot = null;
+      renderFolio(null);
+      refreshCompanionContext();
+    }
   </script>
   <script src="art-motion.js" defer></script>
   <script src="races-menu.js?v=30" defer></script>
