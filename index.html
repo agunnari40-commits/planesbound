@@ -409,6 +409,13 @@
       border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
       background: #0a0806;
     }
+    .thumb-slot {
+      background:
+        radial-gradient(circle at 40% 35%, color-mix(in oklab, var(--brass) 45%, transparent), transparent 55%),
+        #0c0a09;
+    }
+    .touch-list { display: flex; flex-wrap: wrap; gap: .45rem .7rem; }
+    .touch-list button { font-size: .82rem; }
     .chip[data-active="true"] .thumb {
       border-color: color-mix(in oklab, var(--void) 40%, transparent);
     }
@@ -1531,6 +1538,8 @@
 
   <script src="wafer-stack-model.js"></script>
   <script src="ysgard-wheel.js"></script>
+  <script src="lore/catalog.js"></script>
+  <script src="lore/inner.js"></script>
   <script>
 const planes = [
       {
@@ -1692,6 +1701,9 @@ const planes = [
     if (window.PlanesboundYsgard && window.PlanesboundYsgard.plane) {
       planes.push(window.PlanesboundYsgard.plane);
     }
+    if (window.PlanesboundLore && window.PlanesboundLore.apply) {
+      window.PlanesboundLore.apply(planes);
+    }
 
     const byId = Object.fromEntries(planes.map(p => [p.id, p]));
     const folioBody = document.getElementById("folioBody");
@@ -1717,11 +1729,16 @@ const planes = [
       return svg ? `<div class="sigil-dark">${svg}</div>` : "";
     }
 
+    function folioChrome() {
+      if (window.PlanesboundLore && window.PlanesboundLore.chrome) return window.PlanesboundLore.chrome;
+      if (window.PlanesboundYsgard && window.PlanesboundYsgard.chrome) return window.PlanesboundYsgard.chrome;
+      return null;
+    }
+
     function wheelsBlock(p) {
-      const model = window.PlanesboundYsgard;
+      const chrome = folioChrome();
       const wheel = p.wheels && p.wheels[0];
-      if (!model || !wheel) return "";
-      const chrome = model.chrome;
+      if (!chrome || !wheel) return "";
       if (openPlot) {
         const plot = wheel.plots.find((item) => item.id === openPlot);
         if (plot) {
@@ -1781,13 +1798,18 @@ const planes = [
     }
 
     function renderRail() {
-      rail.innerHTML = planes.map(p => `
+      rail.innerHTML = planes.map(p => {
+        const thumb = p.art
+          ? `<img class="thumb" src="${escapeHtml(p.art)}" alt="" loading="lazy" />`
+          : `<span class="thumb thumb-slot" aria-hidden="true"></span>`;
+        return `
         <button class="chip" data-id="${p.id}" data-active="${selected===p.id}">
-          <img class="thumb" src="${escapeHtml(p.art)}" alt="" loading="lazy" />
+          ${thumb}
           <strong>${escapeHtml(p.name)}</strong>
           <span>${escapeHtml(p.kind)}</span>
         </button>
-      `).join("");
+      `;
+      }).join("");
       rail.querySelectorAll(".chip").forEach(btn => {
         btn.addEventListener("click", () => select(btn.dataset.id));
       });
@@ -1847,6 +1869,7 @@ const planes = [
           </div>
         </div>
         ${p.wheels ? wheelsBlock(p) : ""}
+        ${touchesBlock(p)}
         <details open>
           <summary>How it’s shaped</summary>
           <div class="panel">
@@ -1883,7 +1906,30 @@ const planes = [
       syncEntryQuery();
     }
 
+    function touchesBlock(p) {
+      const chrome = folioChrome();
+      if (!chrome || !p.links || !p.links.length) return "";
+      const buttons = p.links.map((id) => {
+        const other = byId[id];
+        if (!other) return "";
+        return `<button type="button" data-link="${escapeHtml(id)}">${escapeHtml(other.name)}</button>`;
+      }).join("");
+      if (!buttons.trim()) return "";
+      return `
+        <details open>
+          <summary>${escapeHtml(chrome.touches)}</summary>
+          <div class="panel">
+            <div class="plot-list touch-list">${buttons}</div>
+          </div>
+        </details>`;
+    }
+
     folioBody.addEventListener("click", (event) => {
+      const linkBtn = event.target.closest("[data-link]");
+      if (linkBtn) {
+        select(linkBtn.dataset.link);
+        return;
+      }
       const plotBtn = event.target.closest("[data-plot]");
       const worldBtn = event.target.closest("[data-world]");
       const backBtn = event.target.closest("[data-wheel-back]");
