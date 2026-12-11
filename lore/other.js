@@ -118,7 +118,7 @@
       ],
       structure: "A near side, a face, & a far side. The face sits toward Gehenna. The near side holds the Ten Towns. Lighthouse Island is the lamp side of the same campaign ground, not a town on the ice.",
       travel: "Cross only with a reason the ward will respect. The Inner Ring's white gale is a different cold. The year is 47600.",
-      links: ["beastlands", "gehenna", "beyond", "lighthouse", "limbo", "ice"],
+      links: ["beastlands", "gehenna", "beyond", "lighthouse", "limbo", "ice", "lumia"],
       sources: [
         "Planesbound canon: the Black Winter, the Ten Towns, the ward",
         "The face toward Gehenna",
@@ -315,7 +315,7 @@
       ],
       structure: "A far section & the wheels it refuses to list one by one. It hangs past the Ice Wall's far side & outside the claim of the Outer Wheel. The section name stays.",
       travel: "You can know the section exists without being owed a map of it. The year is 47600.",
-      links: ["far-realms", "ice-wall", "limbo", "ethereal"],
+      links: ["far-realms", "ice-wall", "limbo", "ethereal", "domain-of-dread", "miskatonic"],
       sources: ["Planesbound canon: the far section past the shores", "The published atlas line about more wheels than one pair of eyes can see"],
       wheel: {
         id: "far",
