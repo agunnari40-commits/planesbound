@@ -1,6 +1,19 @@
 import * as THREE from 'three';
 import { IFRAMES, STAFF, VITALITY_MAX, facingFromYaw, shortestAngle } from './combat.js';
-import { SPAWN, heightAt, movementAllowed } from './level.js';
+import {
+  PLAY_RADIUS,
+  SPAWN,
+  heightAt,
+  isWalkable,
+  movementAllowed,
+  overlapsCollider,
+  roomBlocks,
+  roomFloorAt,
+  stairFloorAt,
+  standAt,
+  stepFall,
+  clearLanding,
+} from './level.js';
 import {
   brassMaterial,
   clothMaterial,
@@ -161,7 +174,9 @@ export function createPlayer() {
     arc,
     x: SPAWN.x,
     z: SPAWN.z,
-    y: heightAt(SPAWN.x, SPAWN.z),
+    y: SPAWN.y,
+    vy: 0,
+    airborne: false,
     vx: 0,
     vz: 0,
     yaw: 0,
@@ -227,7 +242,6 @@ function limb(material, x, y, thick, length, boot) {
 }
 
 function place(player) {
-  player.y = heightAt(player.x, player.z);
   player.group.position.set(player.x, player.y, player.z);
   player.group.rotation.y = player.yaw;
 }
@@ -235,6 +249,9 @@ function place(player) {
 export function resetPlayer(player) {
   player.x = SPAWN.x;
   player.z = SPAWN.z;
+  player.y = SPAWN.y;
+  player.vy = 0;
+  player.airborne = false;
   player.vx = 0;
   player.vz = 0;
   player.yaw = 0;
@@ -270,7 +287,36 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
     }
     let nx = player.x + player.vx * dt;
     let nz = player.z + player.vz * dt;
-    if (!movementAllowed(nx, nz, player.x, player.z)) {
+    const elevated = player.airborne || player.y > heightAt(player.x, player.z) + 0.45;
+    if (elevated) {
+      const block = roomBlocks(player.x, player.z, nx, nz, player.y);
+      if (block.x) {
+        nx = player.x;
+        player.vx = 0;
+      }
+      if (block.z) {
+        nz = player.z;
+        player.vz = 0;
+      }
+      if (Math.hypot(nx, nz) > PLAY_RADIUS) {
+        nx = player.x;
+        nz = player.z;
+        player.vx = 0;
+        player.vz = 0;
+      }
+      const onDeck = stairFloorAt(nx, nz) != null || roomFloorAt(nx, nz) != null;
+      const nearGround = player.y < heightAt(nx, nz) + 1.15;
+      if (!onDeck && nearGround && overlapsCollider(nx, nz)) {
+        if (!overlapsCollider(nx, player.z)) nz = player.z;
+        else if (!overlapsCollider(player.x, nz)) nx = player.x;
+        else {
+          nx = player.x;
+          nz = player.z;
+          player.vx = 0;
+          player.vz = 0;
+        }
+      }
+    } else if (!movementAllowed(nx, nz, player.x, player.z)) {
       if (movementAllowed(nx, player.z, player.x, player.z)) nz = player.z;
       else if (movementAllowed(player.x, nz, player.x, player.z)) nx = player.x;
       else {
@@ -320,8 +366,43 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
   player.arc.material.opacity = swingU * 0.9;
   player.arc.rotation.z = -0.4 + swingU * 1.4;
 
+  resolveVertical(player, dt);
   place(player);
   return { swung };
+}
+
+function resolveVertical(player, dt) {
+  if (player.airborne) {
+    const step = stepFall(player.x, player.z, player.y, player.vy, dt);
+    player.x = step.x;
+    player.z = step.z;
+    player.y = step.y;
+    player.vy = step.vy;
+    player.airborne = step.airborne;
+    if (!step.airborne) {
+      player.vx *= 0.45;
+      player.vz *= 0.45;
+    }
+    return;
+  }
+  const support = standAt(player.x, player.z, player.y, false);
+  if (support.fall) {
+    player.airborne = true;
+    player.vy = 0;
+    if (!isWalkable(player.x, player.z)) {
+      player.x = support.x;
+      player.z = support.z;
+    }
+    return;
+  }
+  if (support.kind === 'ground' && overlapsCollider(player.x, player.z)) {
+    const clear = clearLanding(player.x, player.z);
+    player.x = clear.x;
+    player.z = clear.z;
+    player.y = clear.y;
+    return;
+  }
+  player.y = support.y;
 }
 
 export function staffActive(player) {

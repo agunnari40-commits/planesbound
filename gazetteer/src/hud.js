@@ -1,5 +1,5 @@
 import { VENT, facingFromYaw } from './combat.js';
-import { ARCH, COPY, FIRE, PATHS, PLACES, POOL, VENTS, heightAt } from './level.js';
+import { ARCH, COPY, FIRE, PATHS, PLACES, POOL, STAIR, VENTS, WHITE_ROOM, heightAt } from './level.js';
 
 const MAP = 360;
 const MAP_SPAN = 150;
@@ -194,6 +194,21 @@ export function createHud(root) {
       ctx.strokeStyle = complete ? '#c4552a' : '#241c16';
       ctx.lineWidth = complete ? 4 : 2;
       ctx.strokeRect(mx(ARCH.x) - 7, my(ARCH.z) - 3, 14, 8);
+
+      const roomX = mx(WHITE_ROOM.x - WHITE_ROOM.halfX);
+      const roomZ = my(WHITE_ROOM.z - WHITE_ROOM.halfZ);
+      const roomW = mx(WHITE_ROOM.x + WHITE_ROOM.halfX) - roomX;
+      const roomH = my(WHITE_ROOM.z + WHITE_ROOM.halfZ) - roomZ;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.strokeStyle = '#241c16';
+      ctx.lineWidth = 2;
+      ctx.fillRect(roomX, roomZ, roomW, roomH);
+      ctx.strokeRect(roomX, roomZ, roomW, roomH);
+      ctx.beginPath();
+      ctx.moveTo(mx(STAIR.x), my(STAIR.zTop));
+      ctx.lineTo(mx(STAIR.x), my(STAIR.zBottom));
+      ctx.stroke();
+
       ctx.fillStyle = '#c4552a';
       ctx.beginPath();
       ctx.arc(mx(FIRE.x), my(FIRE.z), 3.5, 0, Math.PI * 2);

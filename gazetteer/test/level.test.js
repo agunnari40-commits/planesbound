@@ -3,19 +3,35 @@ import test from 'node:test';
 import { STAFF, VENT, swingHits, ventState } from '../src/combat.js';
 import {
   ARCH,
+  COPY,
   FIRE,
   HUB,
+  LANDING,
+  MIN_WALK_Y,
   PLACES,
   PLINTHS,
   POOL,
+  PROPS,
   SPAWN,
+  STAIR,
   VENTS,
+  WHITE_ROOM,
   WISPS,
+  deckTop,
   heightAt,
   inChartRange,
+  isWalkable,
   movementAllowed,
+  overlapsCollider,
+  pullCamera,
+  roomFloorAt,
+  safeGround,
   samplePath,
   siteAt,
+  stairFloorAt,
+  standAt,
+  stepFall,
+  traceStair,
 } from '../src/level.js';
 
 const SPAWN_CLEARANCE = 15;
@@ -89,8 +105,149 @@ test('the bell plinth stays on the rim, not in the pool', () => {
 
 test('place names resolve at their landmarks', () => {
   assert.equal(siteAt(PLINTHS.orchard.x, PLINTHS.orchard.z).id, 'orchard');
-  assert.equal(siteAt(SPAWN.x, SPAWN.z).id, 'cairn');
+  assert.equal(siteAt(FIRE.x, FIRE.z).id, 'cairn');
+  assert.equal(siteAt(0, 11.5).id, 'cairn');
   assert.equal(siteAt(ARCH.x, ARCH.z).id, 'arch');
+  assert.equal(siteAt(LANDING.x, LANDING.z).id, 'beastlands');
+});
+
+test('the white room is the spawn, above the beastlands', () => {
+  assert.equal(roomFloorAt(SPAWN.x, SPAWN.z), WHITE_ROOM.floor);
+  assert.equal(SPAWN.y, WHITE_ROOM.floor);
+  assert.ok(SPAWN.y > heightAt(SPAWN.x, SPAWN.z) + 8);
+  assert.ok(Math.hypot(SPAWN.x - 0, SPAWN.z - 11.5) > 2);
+  assert.equal(siteAt(SPAWN.x, SPAWN.z, SPAWN.y).id, 'white-room');
+  assert.equal(siteAt(SPAWN.x, SPAWN.z).id, 'cairn');
+  assert.match(COPY.downed, /white room/i);
+  assert.match(COPY.downed, /ledger/i);
+  for (const place of PLACES) {
+    assert.ok(Math.hypot(place.x, place.z + 6) < 120);
+    assert.equal(siteAt(place.x, place.z).id, place.id);
+  }
+});
+
+test('the north stair leaves the white room on walkable beastlands', () => {
+  const descent = traceStair();
+  assert.ok(descent.length > 8);
+  for (const point of descent) {
+    assert.equal(point.fall, false, `stair fell at z ${point.z.toFixed(2)}`);
+    assert.ok(point.y + 0.2 >= heightAt(point.x, point.z), 'stair clipped into the ground');
+    assert.ok(isWalkable(point.x, point.z), 'stair hangs over the void');
+  }
+  const last = descent[descent.length - 1];
+  assert.ok(Math.abs(last.y - heightAt(last.x, last.z)) < 0.35);
+  const arrived = standAt(STAIR.x, STAIR.zBottom - 0.6, last.y, false);
+  assert.equal(arrived.fall, false);
+  assert.equal(arrived.kind, 'ground');
+  assert.equal(siteAt(arrived.x, arrived.z, arrived.y).id, 'beastlands');
+  assert.equal(movementAllowed(HUB.x, HUB.z, arrived.x, arrived.z), true);
+
+  const offStair = standAt(STAIR.x + 4, (STAIR.zTop + STAIR.zBottom) / 2, 8, false);
+  assert.equal(offStair.fall, true);
+  assert.ok(isWalkable(offStair.x, offStair.z));
+  assert.ok(heightAt(offStair.x, offStair.z) >= MIN_WALK_Y);
+
+  const abyss = safeGround(90, 90);
+  assert.ok(isWalkable(abyss.x, abyss.z));
+  assert.ok(heightAt(abyss.x, abyss.z) >= MIN_WALK_Y);
+  assert.equal(siteAt(abyss.x, abyss.z, abyss.y).id, 'beastlands');
+
+  let fall = { x: STAIR.x + 4, z: 4, y: 8, vy: 0, airborne: true };
+  for (let i = 0; i < 80 && fall.airborne; i += 1) {
+    fall = stepFall(fall.x, fall.z, fall.y, fall.vy, 0.08);
+  }
+  assert.equal(fall.airborne, false);
+  assert.ok(Math.abs(fall.y - heightAt(fall.x, fall.z)) < 0.05);
+  assert.ok(fall.y >= MIN_WALK_Y);
+
+  let voidFall = { x: 90, z: 90, y: 30, vy: 0, airborne: true };
+  for (let i = 0; i < 400 && voidFall.airborne; i += 1) {
+    voidFall = stepFall(voidFall.x, voidFall.z, voidFall.y, voidFall.vy, 0.08);
+  }
+  assert.equal(voidFall.airborne, false);
+  assert.ok(isWalkable(voidFall.x, voidFall.z));
+  assert.ok(voidFall.y >= MIN_WALK_Y);
+  assert.equal(siteAt(voidFall.x, voidFall.z, voidFall.y).id, 'beastlands');
+  assert.equal(overlapsCollider(voidFall.x, voidFall.z), false);
+});
+
+test('a fall onto a prop lands where the surveyor can still walk', () => {
+  const rock = PROPS.rocks[0];
+  assert.equal(overlapsCollider(rock.x, rock.z), true);
+  let fall = { x: rock.x, z: rock.z, y: rock.y + 8, vy: 0, airborne: true };
+  for (let i = 0; i < 80 && fall.airborne; i += 1) {
+    fall = stepFall(fall.x, fall.z, fall.y, fall.vy, 0.08);
+  }
+  assert.equal(fall.airborne, false);
+  assert.equal(overlapsCollider(fall.x, fall.z), false);
+  assert.ok(isWalkable(fall.x, fall.z));
+  assert.equal(movementAllowed(fall.x, fall.z, fall.x, fall.z), true);
+});
+
+test('the chase camera stays above the stair deck', () => {
+  const z = (STAIR.zTop + STAIR.zBottom) / 2;
+  const y = stairFloorAt(STAIR.x, z);
+  const lookY = y + 1.45;
+  const camZ = z + 6.1;
+  const camY = y + 2.6;
+  assert.ok(camY < deckTop(STAIR.x, camZ), 'fixture should start under the deck');
+  const pulled = pullCamera(STAIR.x, lookY, z, STAIR.x, camY, camZ);
+  const localDeck = stairFloorAt(pulled.x, pulled.z);
+  assert.ok(localDeck == null || pulled.y > localDeck + 0.3);
+  assert.ok(Math.abs(pulled.z - z) < 5.5);
+
+  const groundY = heightAt(WHITE_ROOM.x, WHITE_ROOM.z);
+  const underRoom = pullCamera(WHITE_ROOM.x, groundY + 1.45, WHITE_ROOM.z, WHITE_ROOM.x, groundY + 2.8, WHITE_ROOM.z + 4);
+  const wanted = Math.hypot(0, 2.8 - 1.45, 4);
+  const kept = Math.hypot(underRoom.x - WHITE_ROOM.x, underRoom.y - (groundY + 1.45), underRoom.z - WHITE_ROOM.z);
+  assert.ok(Math.abs(kept - wanted) < 0.15, 'ground camera under the white room collapsed');
+
+  const midZ = (STAIR.zTop + STAIR.zBottom) / 2;
+  const roadY = heightAt(STAIR.x, midZ);
+  const underStair = pullCamera(STAIR.x, roadY + 1.45, midZ, STAIR.x, roadY + 2.8, midZ + 4);
+  const sideWanted = Math.hypot(0, 2.8 - 1.45, 4);
+  const sideKept = Math.hypot(underStair.x - STAIR.x, underStair.y - (roadY + 1.45), underStair.z - midZ);
+  assert.ok(Math.abs(sideKept - sideWanted) < 0.15, 'ground camera under the stair collapsed');
+
+  const lowZ = STAIR.zBottom + 6;
+  const lowGround = heightAt(STAIR.x, lowZ);
+  const eyes = lowGround + 1.45;
+  const rawCamY = lowGround + 2.8;
+  const rawCamZ = lowZ - 5;
+  const rawTread = stairFloorAt(STAIR.x, rawCamZ);
+  assert.ok(rawTread != null && eyes < rawTread + 1 && rawCamY > rawTread + 0.3, 'fixture should cross the stair');
+  const through = pullCamera(STAIR.x, eyes, lowZ, STAIR.x, rawCamY, rawCamZ);
+  const tread = stairFloorAt(through.x, through.z);
+  assert.ok(tread != null && eyes < tread - 0.2);
+  assert.ok(through.y <= tread - 0.1, 'ground camera crossed above the stair');
+
+  const clearZ = STAIR.zBottom - 3;
+  const clearY = heightAt(STAIR.x, clearZ);
+  const clearCamZ = clearZ - 4;
+  const clearCamY = clearY + 2.8;
+  assert.ok(stairFloorAt(STAIR.x, clearZ) == null);
+  assert.ok(stairFloorAt(STAIR.x, clearCamZ) == null);
+  const clear = pullCamera(STAIR.x, clearY + 1.45, clearZ, STAIR.x, clearCamY, clearCamZ);
+  const clearWanted = Math.hypot(0, clearCamY - (clearY + 1.45), clearCamZ - clearZ);
+  const clearKept = Math.hypot(clear.x - STAIR.x, clear.y - (clearY + 1.45), clear.z - clearZ);
+  assert.ok(Math.abs(clearKept - clearWanted) < 0.15, 'camera past the stair foot was shortened');
+
+  const nearZ = (STAIR.zTop + STAIR.zBottom) / 2;
+  const nearPlane = stairFloorAt(STAIR.x, nearZ);
+  const closeCam = pullCamera(STAIR.x, nearPlane - 0.2, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
+  assert.ok(closeCam.y < nearPlane, 'a close deck hit pushed the camera through');
+  const belowCam = pullCamera(STAIR.x, nearPlane - 3, nearZ, STAIR.x, nearPlane + 1.2, nearZ);
+  assert.ok(belowCam.y < nearPlane - 0.55, 'a camera from below stopped inside the treads');
+
+  const doorZ = STAIR.zTop - 2.6;
+  const doorFeet = stairFloorAt(STAIR.x, doorZ);
+  const doorLook = doorFeet + 1.45;
+  const underSlab = pullCamera(STAIR.x, doorLook, doorZ, 1.2, WHITE_ROOM.floor - 0.16, WHITE_ROOM.z);
+  const insideSlab = underSlab.y < WHITE_ROOM.floor - 0.02
+    && underSlab.y > WHITE_ROOM.floor - 0.4
+    && Math.abs(underSlab.x - WHITE_ROOM.x) <= WHITE_ROOM.halfX
+    && Math.abs(underSlab.z - WHITE_ROOM.z) <= WHITE_ROOM.halfZ;
+  assert.equal(insideSlab, false);
 });
 
 test('the staff only lands in front of the surveyor', () => {
