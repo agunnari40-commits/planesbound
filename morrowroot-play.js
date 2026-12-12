@@ -124,6 +124,7 @@
         ? "Shared win — the household holds."
         : "Shared loss — the winter took the round."
       : `${stageName}. Season ${modeState.season || 1}. ${modeState.filler ? "[FILLER rules in play.]" : ""}`;
+    paintHearth(scene, modeState.resources?.warmth ?? 0);
 
     const buttons = [];
     if (!modeState.done) {
@@ -159,7 +160,14 @@
         if (s.meta.phase === "dawn") {
           out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="dawn">Resolve dawn</button>`);
         } else if (s.meta.phase === "board") {
-          out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="step">Board turn</button>`);
+          out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="build" data-structure="palisade_segment">Raise palisade</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="build" data-structure="forge">Build forge</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="bearing">Speak the bearing</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="plant">Plant the seed</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="burr">Listen for the seam</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="gather">Gather timber</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="tend">Tend the hearth</button>`);
+          out.push(`<button type="button" class="game-btn" data-mr="board">Walk the dale</button>`);
         } else if (s.meta.phase === "raid") {
           out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="step">Raid round</button>`);
         } else if (s.meta.phase === "close") {
@@ -170,6 +178,7 @@
       case "homestead":
       case "endless_winter":
         out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="hunt">Hunt</button>`);
+        out.push(`<button type="button" class="game-btn" data-mr="gather">Gather timber</button>`);
         out.push(`<button type="button" class="game-btn" data-mr="build" data-structure="palisade_segment">Build Palisade</button>`);
         out.push(`<button type="button" class="game-btn" data-mr="build" data-structure="smokehouse">Build Smokehouse</button>`);
         out.push(`<button type="button" class="game-btn" data-mr="build" data-structure="warding_lantern">Build Warding Lantern</button>`);
@@ -320,7 +329,22 @@
       });
   }
 
+  function paintHearth(scene, warmth) {
+    let hearth = scene.querySelector(".mr-hearth");
+    if (!hearth) {
+      hearth = document.createElement("div");
+      hearth.className = "mr-hearth";
+      scene.appendChild(hearth);
+    }
+    const coals = Math.max(0, Math.min(10, warmth));
+    hearth.style.setProperty("--coals", String(coals));
+    hearth.setAttribute("aria-label", `Hearth coals ${warmth}`);
+    hearth.innerHTML =
+      '<span class="mr-chaos" aria-hidden="true"></span><span class="mr-coals"></span>';
+  }
+
   function deactivate() {
+    document.querySelector(".mr-hearth")?.remove();
     active = false;
     // Keep modeState in localStorage via save(); clear live flag only
     save();
@@ -334,7 +358,9 @@
     if (state.filler) state.log.push("This mode uses [FILLER] rules — easy to swap via data/.");
   }
 
-  function onMrAction(btn) {
+  let inputBuf = null;
+
+  function applyMr(btn) {
     if (!modeState || !Core()) return;
     const act = btn.dataset.mr;
     if (act === "restart") {
@@ -354,6 +380,12 @@
     else if (act === "close") action = { type: "close" };
     else if (act === "hold") action = { type: "hold" };
     else if (act === "hunt") action = { type: "hunt" };
+    else if (act === "gather") action = { type: "gather" };
+    else if (act === "bearing") action = { type: "bearing" };
+    else if (act === "plant") action = { type: "plant" };
+    else if (act === "burr") action = { type: "burr" };
+    else if (act === "tend") action = { type: "tend" };
+    else if (act === "board") action = { type: "board" };
     else if (act === "build") action = { type: "build", structureId: btn.dataset.structure };
     else if (act === "realm") action = { realmId: btn.dataset.realm };
     else if (act === "card") action = { cardId: btn.dataset.card };
@@ -366,6 +398,24 @@
     modeState = Core().step(modeState, action);
     save();
     renderModeScene();
+  }
+
+  function onMrAction(btn) {
+    const buffer = window.PlanesboundInputBuffer;
+    if (!buffer) {
+      applyMr(btn);
+      return;
+    }
+    if (!inputBuf) inputBuf = buffer.createBuffer();
+    const pushed = buffer.push(inputBuf, btn);
+    inputBuf = pushed.buf;
+    if (!pushed.run) return;
+    applyMr(pushed.run);
+    queueMicrotask(() => {
+      const rel = buffer.release(inputBuf);
+      inputBuf = rel.buf;
+      if (rel.run) onMrAction(rel.run);
+    });
   }
 
   function showStartForModes() {
