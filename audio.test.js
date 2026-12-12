@@ -1,7 +1,7 @@
 /** PAS-39 — node tests for mute + cue registry (no real AudioContext). */
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { createAudio, MUTE_KEY } = require("./audio.js");
+const { createAudio, MUTE_KEY, duckedBed } = require("./audio.js");
 
 describe("PlanesboundAudio", () => {
   it("lists combat cue names including parry and roll", () => {
@@ -44,5 +44,11 @@ describe("PlanesboundAudio", () => {
     audio.setMusicMuted(false);
     assert.equal(audio.isMusicMuted(), false);
     assert.equal(audio.getMusicLocation(), "astral-sea");
+  });
+
+  it("kill ducks the bed harder than a UI tick", () => {
+    const bed = 0.04;
+    assert.ok(duckedBed(bed, 0) < duckedBed(bed, 5));
+    assert.ok(duckedBed(bed, 1) < duckedBed(bed, 4));
   });
 });

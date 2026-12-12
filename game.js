@@ -562,6 +562,10 @@
   }
 
   function applyFatigue(loc) {
+    if (window.PlanesboundVoyage?.applyFatigue) {
+      window.PlanesboundVoyage.applyFatigue(state, loc);
+      return;
+    }
     const cost = LOCATIONS[loc]?.fatigue || 0;
     let adj = cost;
     if (loc === "dust-lane" && (hasItem("star-salt") || state.equipped === "star-salt")) adj = Math.max(0, cost - 1);
@@ -1864,40 +1868,20 @@
 
   function travelTo(loc) {
     if (encounter || stage?.flourishing) return;
-    if (!LOCATIONS[loc]) return;
+    const voyage = window.PlanesboundVoyage;
+    if (voyage?.assessTravel) {
+      const gate = voyage.assessTravel(state, loc);
+      if (!gate.ok) {
+        pushJournal(gate.journal || "Blocked — no road there.");
+        save();
+        render();
+        return;
+      }
+    } else if (!LOCATIONS[loc]) return;
     const from = state.location;
-
-    if (loc === "lighthouse-bearing" && !hasItem("compass-orb")) {
-      pushJournal("Travel blocked: without a Compass Orb the Lighthouse pulse will not lock.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "color-pool" && !state.questComplete && !state.objectives.embark) {
-      pushJournal("Travel blocked: cast off into the Astral Sea before chasing color pools.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "mineral-shore" && !state.objectives.pool) {
-      pushJournal("Travel blocked: touch a color pool before forcing Mineral landfall.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "dust-lane" && !state.objectives.embark) {
-      pushJournal("Travel blocked: cast off before chasing the Dust Lane.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "dust-lane" && !(hasItem("wisp-scrap") || hasItem("star-salt") || state.flags.wispCounsel || state.questComplete)) {
-      // Soft gate: still allow but companion warns — actually require a hint item OR quest1 done
-      pushJournal("Travel soft-blocked: Dust Lane wants a Wisp Scrap, Star Salt, or a finished first crossing.");
-      companionSay("Find a scrap or salt first — or finish the Lighthouse bearing.");
-      save();
-      render();
-      return;
+    if (!state.flags.voyageTutorial) {
+      state.flags.voyageTutorial = true;
+      pushJournal("The Sea has roads. Rest at the hub, the isle, or the shore.");
     }
 
     applyTravelBeat(from, loc);

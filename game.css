@@ -1346,6 +1346,32 @@ body.game-active #companionDialog[data-open="true"] {
 .game-scene[data-loc="morrowroot"] #gameSceneBlurb {
   color: #d2c4ae;
 }
+.game-scene[data-loc="morrowroot"] #gameSceneTitle,
+.game-scene[data-loc="morrowroot"] .game-btn {
+  text-shadow: 0 1px 0 #140e09, 0 0 1px #140e09;
+}
+.mr-hearth {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: .35rem 0 .2rem;
+}
+.mr-chaos {
+  width: .9rem;
+  height: .9rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #e7c27a 0 7deg, transparent 7deg 45deg);
+  box-shadow: 0 0 8px color-mix(in oklab, #e7c27a 55%, transparent);
+  flex: 0 0 auto;
+}
+.mr-coals {
+  height: .45rem;
+  width: calc(var(--coals, 1) * 0.7rem);
+  min-width: .4rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6a2a12, #e07030 70%, #f3d7a1);
+  box-shadow: 0 0 10px color-mix(in oklab, #e07030 65%, transparent);
+}
 
 @media (max-width: 640px) {
   .game-hud { padding: .45rem .55rem; }

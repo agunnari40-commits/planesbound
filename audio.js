@@ -80,6 +80,30 @@
     /**
      * Short synthesized cue. Uses exponential gain ramps so mute stays click-free.
      */
+    /**
+     * Duck the music bed under a cue. Lower priority numbers are more important
+     * (kill and hurt sit in front of UI ticks).
+     */
+    function duckedBed(bed, priority) {
+      const factor = [0.22, 0.3, 0.42, 0.58, 0.75, 0.9][priority] ?? 0.75;
+      return Math.max(0.0001, bed * factor);
+    }
+
+    function duckMusic(priority) {
+      if (!musicNodes?.bedGain || !ctx) return;
+      const g = musicNodes.bedGain.gain;
+      const t = ctx.currentTime;
+      const dipped = duckedBed(0.04, priority);
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.0001, g.value), t);
+        g.linearRampToValueAtTime(dipped, t + 0.03);
+        g.linearRampToValueAtTime(0.04, t + 0.28);
+      } catch (_) {
+        /* ignore */
+      }
+    }
+
     function tone({ freq = 440, dur = 0.08, type = "sine", gain = 0.035, slide = 0, delay = 0 }) {
       if (muted) return;
       const c = ensure();
@@ -127,47 +151,59 @@
 
     const cues = {
       hit() {
+        duckMusic(2);
         tone({ freq: 240, dur: 0.09, type: "square", gain: 0.032, slide: 90 });
       },
       crit() {
+        duckMusic(2);
         tone({ freq: 280, dur: 0.08, type: "square", gain: 0.036, slide: 140 });
         tone({ freq: 420, dur: 0.1, type: "sine", gain: 0.03, delay: 0.055 });
       },
       miss() {
+        duckMusic(4);
         tone({ freq: 150, dur: 0.07, type: "triangle", gain: 0.022, slide: -45 });
       },
       hurt() {
+        duckMusic(1);
         tone({ freq: 105, dur: 0.14, type: "sawtooth", gain: 0.028, slide: -55 });
       },
       soft() {
+        duckMusic(3);
         tone({ freq: 520, dur: 0.12, type: "sine", gain: 0.028, slide: 130 });
       },
       kill() {
+        duckMusic(0);
         tone({ freq: 300, dur: 0.08, type: "square", gain: 0.034 });
         tone({ freq: 520, dur: 0.12, type: "sine", gain: 0.03, delay: 0.07 });
       },
       /** Timed block / parry clang — ready for PAS-33 gates. */
       parry() {
+        duckMusic(2);
         noiseBurst({ dur: 0.045, gain: 0.028, band: 1400 });
         tone({ freq: 680, dur: 0.06, type: "square", gain: 0.03, slide: -220 });
         tone({ freq: 920, dur: 0.05, type: "triangle", gain: 0.018, delay: 0.03 });
       },
       /** Dodge / stamina roll whoosh. */
       roll() {
+        duckMusic(3);
         noiseBurst({ dur: 0.08, gain: 0.018, band: 420 });
         tone({ freq: 180, dur: 0.1, type: "triangle", gain: 0.02, slide: 260 });
       },
       travel() {
+        duckMusic(4);
         tone({ freq: 360, dur: 0.1, type: "sine", gain: 0.022, slide: 180 });
       },
       target() {
+        duckMusic(5);
         tone({ freq: 640, dur: 0.045, type: "sine", gain: 0.018 });
       },
       quest() {
+        duckMusic(4);
         tone({ freq: 440, dur: 0.07, type: "sine", gain: 0.026 });
         tone({ freq: 660, dur: 0.1, type: "sine", gain: 0.028, delay: 0.085 });
       },
       ui() {
+        duckMusic(5);
         tone({ freq: 480, dur: 0.04, type: "sine", gain: 0.014 });
       },
     };
@@ -281,6 +317,7 @@
       syncMusicForLocation,
       getMusicLocation: () => musicLoc,
       cueNames: Object.keys(cues),
+      duckedBed,
     };
   }
 
@@ -288,6 +325,6 @@
   root.PlanesboundAudio = api;
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { createAudio, MUTE_KEY, MUSIC_KEY };
+    module.exports = { createAudio, MUTE_KEY, MUSIC_KEY, duckedBed: api.duckedBed };
   }
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -247,5 +247,7 @@
     resolveIncoming,
     staminaPct,
     describeHud,
+    /** Late parry grace. Same window as parryLateMs; named so callers can ask for coyote time. */
+    coyoteMs: DEFAULTS.parryLateMs,
   };
 });
