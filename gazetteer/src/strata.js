@@ -160,9 +160,9 @@ function shaleMaterial() {
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vStrataP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
-          mat3 im = mat3(instanceMatrix);
-          vec3 spurN = normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]));
-          vStrataN = mat3(modelMatrix) * im * spurN;
+          mat3 strataIm = mat3(instanceMatrix);
+          vec3 spurN = normal / vec3(dot(strataIm[0], strataIm[0]), dot(strataIm[1], strataIm[1]), dot(strataIm[2], strataIm[2]));
+          vStrataN = mat3(modelMatrix) * strataIm * spurN;
         #else
           vStrataP = (modelMatrix * vec4(position, 1.0)).xyz;
           vStrataN = mat3(modelMatrix) * normal;
