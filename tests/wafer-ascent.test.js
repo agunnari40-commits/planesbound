@@ -1,0 +1,324 @@
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const Cal = require("../planesbound-calendar");
+const Core = require("../wafer-ascent-core");
+const { runWaferSession } = require("../tools/wafer-stress");
+
+const TODAY = { year: 2026, month: 12, day: 17 };
+
+function logText(state) {
+  return state.log.join("\n");
+}
+
+describe("calendar metronome", () => {
+  it("opens on 1 July AD 33 as Umactilis 1 of year 1", () => {
+    const d = Cal.toGameDate({ year: 33, month: 7, day: 1 });
+    assert.equal(d.year, 1);
+    assert.equal(d.monthName, "Umactilis");
+    assert.equal(d.day, 1);
+    assert.equal(d.kind, "month");
+  });
+
+  it("reads 17 Dec 2026 as Year 1994, December 2", () => {
+    const d = Cal.toGameDate(TODAY);
+    assert.equal(d.year, 1994);
+    assert.equal(d.monthName, "December");
+    assert.equal(d.day, 2);
+    const back = Cal.toGregorian(1994, 7, 2);
+    assert.deepEqual(back, { year: 2026, month: 12, day: 17 });
+  });
+
+  it("puts reset day and leap day outside the months, on the silent seam", () => {
+    const reset = Cal.toGameDate({ year: 2027, month: 6, day: 30 });
+    assert.equal(reset.kind, "reset");
+    assert.equal(reset.year, 1994);
+    const leap = Cal.toGameDate({ year: 2028, month: 2, day: 29 });
+    assert.equal(leap.kind, "leap");
+    const seam = Core.fresh({ date: { year: 2027, month: 6, day: 30 } });
+    assert.equal(seam.liveId, "silence");
+  });
+});
+
+describe("thirteen domains", () => {
+  it("keeps thirteen unique laws, sounds, and months", () => {
+    assert.equal(Core.DOMAINS.length, 13);
+    const ids = new Set(Core.DOMAINS.map((d) => d.id));
+    const sounds = new Set(Core.DOMAINS.map((d) => d.sound.id));
+    const found = new Set(Core.DOMAINS.map((d) => d.found));
+    const resonant = new Set(Core.DOMAINS.map((d) => d.resonant));
+    const months = Core.DOMAINS.map((d) => d.month);
+    assert.equal(ids.size, 13);
+    assert.equal(sounds.size, 13);
+    assert.equal(found.size, 13);
+    assert.equal(resonant.size, 13);
+    assert.deepEqual(months, Cal.MONTHS);
+  });
+
+  it("gives the cross silence and the dragon a heartbeat you can feel", () => {
+    const silence = Core.DOMAINS[0];
+    const dragon = Core.DOMAINS.find((d) => d.id === "dragon");
+    assert.equal(silence.sound.kind, "silence");
+    assert.equal(silence.sound.gain, 0);
+    assert.equal(Core.bedUnder(silence.sound), 0);
+    assert.equal(dragon.sound.kind, "heartbeat");
+    assert.equal(dragon.sound.felt, true);
+    assert.ok(Core.bedUnder(dragon.sound) < Core.bedUnder(Core.DOMAINS[1].sound));
+  });
+
+  it("audits player facing copy", () => {
+    const problems = Core.auditCopy(Core.playerStrings());
+    assert.deepEqual(problems, []);
+    const blob = Core.playerStrings().join("\n");
+    assert.match(blob, /Ten Towns/);
+    assert.match(blob, /47600/);
+    assert.match(blob, /eight arrow Star of Chaos/);
+  });
+});
+
+describe("domain laws", () => {
+  const date = TODAY;
+
+  it("silence opens only after stillness", () => {
+    const s = Core.fresh({ seed: 1, date });
+    Core.step(s, { type: "shift", form: "breath" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    Core.step(s, { type: "rest" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.match(logText(s), /Peel, look, climb/);
+  });
+
+  it("flame sheds heat before the climb", () => {
+    const s = Core.fresh({ seed: 2, date });
+    Core.enter(s, "flame");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    Core.step(s, { type: "shift", form: "ember" });
+    assert.equal(s.heat, 1);
+    Core.step(s, { type: "discover" });
+    assert.equal(s.heat, 0);
+    assert.equal(s.ready, true);
+  });
+
+  it("the deep spends momentum on the way out", () => {
+    const s = Core.fresh({ seed: 3, date });
+    Core.enter(s, "deep");
+    Core.step(s, { type: "shift", form: "lung" });
+    assert.equal(s.momentum, 1);
+    Core.step(s, { type: "discover" });
+    Core.step(s, { type: "ascend" });
+    assert.equal(s.momentum, 0);
+    assert.equal(s.index, 3);
+  });
+
+  it("blue keeps the thread in the hand until the next gesture", () => {
+    const s = Core.fresh({ seed: 4, date });
+    Core.enter(s, "blue");
+    Core.step(s, { type: "shift", form: "thread" });
+    assert.notEqual(s.form, "thread");
+    assert.equal(s.buffer, "thread");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.form, "thread");
+    assert.equal(s.ready, true);
+  });
+
+  it("the beast refuses the face it already wears", () => {
+    const s = Core.fresh({ seed: 5, date });
+    Core.enter(s, "beast");
+    assert.equal(s.beastEcho, "antler");
+    Core.step(s, { type: "shift", form: "antler" });
+    assert.equal(s.form, "unskinned");
+    assert.match(logText(s), /beast already wears/);
+    Core.step(s, { type: "shift", form: "clay" });
+    assert.equal(s.form, "clay");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+  });
+
+  it("the void spends a glint and does not mint one", () => {
+    const s = Core.fresh({ seed: 6, date });
+    Core.enter(s, "void");
+    s.glint = 4;
+    Core.step(s, { type: "shift", form: "rim" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.offered, true);
+    assert.equal(s.glint, 3);
+    assert.equal(s.ready, true);
+  });
+
+  it("the dragon ignores a gesture between beats", () => {
+    const s = Core.fresh({ seed: 7, date });
+    Core.enter(s, "dragon");
+    s.beat = 1;
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    assert.match(logText(s), /Between beats/);
+    s.beat = 0;
+    Core.step(s, { type: "shift", form: "scale" });
+    assert.equal(s.form, "scale");
+    Core.step(s, { type: "rest" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.equal(s.director.wonder, 3);
+  });
+
+  it("freeze refuses a peel with no momentum and then preserves speed", () => {
+    const s = Core.fresh({ seed: 8, date });
+    Core.enter(s, "freeze");
+    s.momentum = 0;
+    Core.step(s, { type: "shift", form: "plate" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    Core.step(s, { type: "shift", form: "filament" });
+    assert.ok(s.momentum >= 1);
+    Core.step(s, { type: "discover" });
+    Core.step(s, { type: "ascend" });
+    assert.ok(s.momentum >= 1);
+    assert.equal(s.index, 8);
+  });
+
+  it("Ani's facet needs two peels", () => {
+    const s = Core.fresh({ seed: 9, date });
+    Core.enter(s, "facet");
+    Core.step(s, { type: "shift", form: "facet" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    assert.equal(s.luminous, false);
+    Core.step(s, { type: "shift", form: "facet" });
+    assert.equal(s.luminous, true);
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.match(logText(s), /Ani is already in the ore/);
+  });
+
+  it("a pilot body arrives on the next gesture", () => {
+    const s = Core.fresh({ seed: 10, date });
+    Core.enter(s, "pilots");
+    Core.step(s, { type: "shift", form: "mote" });
+    assert.notEqual(s.form, "mote");
+    assert.equal(s.lag, "mote");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.form, "mote");
+    assert.equal(s.ready, true);
+  });
+
+  it("overgrowth raises the toll and pities a single miss", () => {
+    const s = Core.fresh({ seed: 11, date });
+    Core.enter(s, "overgrowth");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    assert.ok(s.pity >= 1);
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.match(logText(s), /Pity/);
+    const fair = Core.fresh({ seed: 12, date });
+    Core.enter(fair, "overgrowth");
+    Core.step(fair, { type: "shift", form: "seed" });
+    Core.step(fair, { type: "discover" });
+    assert.equal(fair.director.toll, 1);
+    assert.equal(fair.director.rubber, "tighten");
+  });
+
+  it("the fog's first look is the bright lure", () => {
+    const s = Core.fresh({ seed: 13, date });
+    Core.enter(s, "fog");
+    Core.step(s, { type: "shift", form: "rumor" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.lieSeen, true);
+    assert.equal(s.ready, false);
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, false);
+    Core.step(s, { type: "rest" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.match(logText(s), /faint gate/);
+  });
+
+  it("a finished crown does not mint another glint", () => {
+    const s = Core.playGuide({ seed: 14, date });
+    assert.equal(s.won, true);
+    assert.equal(s.done, true);
+    assert.equal(s.index, 12);
+    assert.ok(s.guideSteps < 90);
+    const glint = s.glint;
+    Core.step(s, { type: "discover" });
+    Core.step(s, { type: "ascend" });
+    assert.equal(s.glint, glint);
+    assert.equal(s.index, 12);
+  });
+});
+
+describe("director, pity, oneshot", () => {
+  it("eases and names a skin after two misses", () => {
+    const s = Core.fresh({ seed: 15, date: TODAY });
+    Core.enter(s, "flame");
+    Core.step(s, { type: "discover" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.director.rubber, "ease");
+    assert.equal(s.director.hint, "ember");
+    Core.step(s, { type: "discover" });
+    assert.equal(s.ready, true);
+    assert.match(logText(s), /Pity/);
+  });
+
+  it("a claimed killing blow matches a negative blow and cannot empty the wisp", () => {
+    const huge = Core.fresh({ seed: 16, date: TODAY });
+    const neg = Core.fresh({ seed: 16, date: TODAY });
+    Core.step(huge, { type: "strike", lumen: 999 });
+    Core.step(neg, { type: "strike", lumen: -40 });
+    assert.equal(huge.lumen, neg.lumen);
+    assert.ok(huge.lumen >= 1 && huge.lumen <= 4);
+    const low = Core.fresh({ seed: 17, date: TODAY });
+    Core.enter(low, "beast");
+    low.lumen = 1;
+    low.index = 4;
+    Core.step(low, { type: "strike", lumen: 999 });
+    assert.equal(low.lumen, 1);
+    assert.equal(low.index, 3);
+    assert.equal(low.oneshot, true);
+    assert.match(logText(low), /wheel catches you/);
+  });
+
+  it("sends a light across a wheel that has gone quiet", () => {
+    const s = Core.fresh({ seed: 18, date: TODAY });
+    Core.enter(s, "flame");
+    Core.step(s, { type: "rest" });
+    Core.step(s, { type: "rest" });
+    Core.step(s, { type: "rest" });
+    assert.equal(s.glint, 1);
+    assert.match(logText(s), /unasked/);
+    Core.step(s, { type: "rest" });
+    assert.equal(s.glint, 1);
+  });
+
+  it("a guided climb crosses wonder and rest and every wheel", () => {
+    const s = Core.playGuide({ seed: 19, date: TODAY });
+    assert.equal(s.won, true);
+    assert.ok(s.director.wonder > 0);
+    assert.ok(s.director.rest > 0);
+    assert.equal(s.liveId, "dragon");
+    assert.equal(s.calendar.year, 1994);
+  });
+
+  it("null, a string, and a bad skin do not throw", () => {
+    const s = Core.fresh({ seed: 20, date: TODAY });
+    assert.doesNotThrow(() => Core.step(s, null));
+    assert.doesNotThrow(() => Core.step(s, "walk"));
+    assert.doesNotThrow(() => Core.step(s, { type: "shift", form: "nope" }));
+    assert.match(logText(s), /Blocked/);
+  });
+});
+
+describe("wafer griefer properties", () => {
+  it("400 fresh seeds do not crash, jump, or mint after the end", () => {
+    const failures = [];
+    for (let seed = 1; seed <= 400; seed += 1) {
+      const row = runWaferSession(seed);
+      if (row.failure) failures.push({ seed, ...row.failure, profile: row.profile });
+    }
+    assert.deepEqual(failures, []);
+  });
+});

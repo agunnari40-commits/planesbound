@@ -1251,6 +1251,7 @@ function assignRaiders(state, n) {
     neighbors,
     MODE_CHOICES: [
       { id: "astral_voyage", name: "Astral Sea Voyage", blurb: "Existing Planesbound chapter — Cross the Astral Sea.", v1: true, filler: false },
+      { id: "wafer_ascent", name: "Wafer Ascent", blurb: "Climb thirteen glass wheels. Shift, discover, ascend. The live month is the wheel the year is breathing.", v1: true, filler: false },
       { id: "campaign", name: "Campaign (8 seasons)", blurb: "Dawn → board → raid → close. Pitchfrost clock.", v1: true, filler: false },
       { id: "hearth_night", name: "Hearth Night", blurb: "Party Board party session — 10 rounds + closing raid. [FILLER]", v1: true, filler: true },
       { id: "homestead", name: "Homestead Survival", blurb: "Build, hunt, keep Warmth on the 12×12 claim.", v1: true, filler: false },

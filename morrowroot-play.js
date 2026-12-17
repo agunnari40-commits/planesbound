@@ -436,6 +436,18 @@
     selectedMode = el("gameModeSelect")?.value || "astral_voyage";
     selectedCourse = el("gameRaceCourse")?.value || "race_lighthouse";
     save();
+    if (selectedMode === "wafer_ascent") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const name = (el("gamePlayerName")?.value || "").trim();
+      if (!name) {
+        el("gamePlayerName")?.focus();
+        return;
+      }
+      const q = new URLSearchParams({ name });
+      location.href = "ascent.html?" + q.toString();
+      return;
+    }
     if (!isMorrowrootMode(selectedMode)) {
       // Let game.js handle Astral voyage
       return;

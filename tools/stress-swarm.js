@@ -622,6 +622,15 @@ function main() {
     fs.writeFileSync(out, JSON.stringify(summary, null, 2));
   }
   console.log(JSON.stringify(summary, null, 2));
+  if (args.includes("--wafer")) {
+    const WaferStress = require("./wafer-stress");
+    const wrows = [];
+    const w0 = Date.now();
+    for (let seed = 1; seed <= limit; seed += 1) wrows.push(WaferStress.runWaferSession(seed));
+    const wafer = { label: "wafer", elapsedMs: Date.now() - w0, ...WaferStress.tally(wrows) };
+    console.log(JSON.stringify(wafer, null, 2));
+    if (wafer.failures) process.exitCode = 1;
+  }
 }
 
 if (require.main === module) main();

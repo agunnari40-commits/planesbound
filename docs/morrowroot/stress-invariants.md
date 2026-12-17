@@ -62,3 +62,7 @@ The era in this setting is 47600. The towns are the Ten Towns. The sigil, where 
 - **Systemic interactions.** Smokehouse stops spoil. A palisade raises raid defense and keeps cabin fright off the warmth. The forge is required before the seed and before a warding lantern, and it is what sets the light track. Long Hush possession is one lost round and then a point of chill, and a warding lantern blocks it.
 
 Not used, because this game has neither: guns, cars, or a driving model.
+
+## Wafer ascent
+
+`node tools/wafer-stress.js` runs 10,000 sessions on the thirteen wheel climb. `node tools/stress-swarm.js --wafer` runs the original eight mode swarm, then the wafer sessions. The eight mode seed map is unchanged. Guided climbs must finish. A strike the client names, including 999 or a negative blow, is replaced by the wheel's own roll and cannot empty the wisp. Glint does not mint after the year closes.
