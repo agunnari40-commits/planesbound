@@ -316,7 +316,7 @@
       return "loops/" + entry.id + ".ogg";
     }
 
-    function loadBuffer(id, entry) {
+    function loadBuffer(id, entry, alive) {
       var file = fileFor(entry);
       if (cache.has(file)) return Promise.resolve(cache.get(file));
       var started = root.performance ? root.performance.now() : Date.now();
@@ -324,6 +324,11 @@
         if (!res.ok) throw new Error("audio " + file + " " + res.status);
         return res.arrayBuffer();
       }).then(function (bytes) {
+        if (alive && !alive()) {
+          var cancelled = new Error("cancelled");
+          cancelled.cancelled = true;
+          throw cancelled;
+        }
         loadedBytes[id] = bytes.byteLength;
         var copy = bytes.slice(0);
         var decodedIn = ensure();
@@ -335,6 +340,7 @@
         if (ctx === decoded.context) cache.set(file, decoded.audio);
         return decoded.audio;
       }).catch(function (err) {
+        if (err && err.cancelled) throw err;
         errors.push(String(err.message || err));
         throw err;
       });
@@ -368,8 +374,8 @@
           emitChange();
           return snapshot();
         }
-        return loadBuffer(id, entry).then(function (buffer) {
-          if (gen !== requestGen) return snapshot();
+        return loadBuffer(id, entry, function () { return gen === requestGen && playing; }).then(function (buffer) {
+          if (gen !== requestGen || !playing) return snapshot();
           var c = ensure();
           if (c.state === "suspended" && c.resume) c.resume().catch(function () {});
           var slot = c.createGain();
@@ -409,6 +415,9 @@
           }
           emitChange();
           return snapshot();
+        }).catch(function (err) {
+          if (err && err.cancelled) return snapshot();
+          throw err;
         });
       });
     }
@@ -435,6 +444,9 @@
       var gen = ++stingerGen;
       claimedPriority = priority;
       playing = true;
+      function releaseClaim() {
+        if (gen === stingerGen && claimedPriority === priority) claimedPriority = 0;
+      }
       return loadManifest().then(function (data) {
         if (gen !== stingerGen) return snapshot();
         var entry = null;
@@ -442,8 +454,8 @@
           if (row.id === id) entry = row;
         });
         if (!entry) throw new Error("missing stinger " + id);
-        return loadBuffer(id, entry).then(function (buffer) {
-          if (gen !== stingerGen || priority < claimedPriority) return snapshot();
+        return loadBuffer(id, entry, function () { return gen === stingerGen && playing; }).then(function (buffer) {
+          if (gen !== stingerGen || priority < claimedPriority || !playing) return snapshot();
           if (stingerNode) {
             try { stingerNode.source.stop(); } catch (_) { /* already ended */ }
             try { stingerNode.gain.disconnect(); } catch (_) { /* already gone */ }
@@ -475,6 +487,10 @@
           }, Math.ceil(dur * 1000) + 40);
           return snapshot();
         });
+      }).catch(function (err) {
+        releaseClaim();
+        if (err && err.cancelled) return snapshot();
+        throw err;
       });
     }
 

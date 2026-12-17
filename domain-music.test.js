@@ -125,6 +125,49 @@ describe("domain request order", () => {
     assert.equal(snap.domain, "dragon");
     engine.stop();
   });
+
+  it("does not rebuild the audio context when a fetch finishes after stop", async () => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let contexts = 0;
+    function CountingContext() {
+      contexts += 1;
+      FakeAudioContext.call(this);
+    }
+    const engine = music.create({
+      manifest,
+      AudioContext: CountingContext,
+      fetch() {
+        return gate.then(() => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
+      },
+    });
+    const pending = engine.setDomain("dragon");
+    await Promise.resolve();
+    engine.stop();
+    const afterStop = contexts;
+    release();
+    await pending;
+    assert.equal(engine.snapshot().domain, null);
+    assert.equal(contexts, afterStop);
+  });
+
+  it("lets a lower stinger play after a higher one fails to load", async () => {
+    const engine = music.create({
+      manifest,
+      AudioContext: FakeAudioContext,
+      fetch(url) {
+        if (String(url).includes("ascend")) return Promise.resolve({ ok: false, status: 404 });
+        return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) });
+      },
+    });
+    try {
+      await assert.rejects(() => engine.playStinger("ascend"));
+      const snap = await engine.playStinger("shift");
+      assert.equal(snap.stinger, true);
+    } finally {
+      engine.stop();
+    }
+  });
 });
 
 describe("ducking and priority", () => {
