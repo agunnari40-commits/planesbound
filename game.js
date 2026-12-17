@@ -2559,6 +2559,8 @@
     save();
     showStart(false);
     render();
+    // Mode select stops the bed and forgets the place. The new voyage has to start its own.
+    AudioCues.syncMusicForLocation?.(state.location || "hub");
   }
 
   function newVoyage() {
