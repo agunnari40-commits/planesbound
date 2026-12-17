@@ -15,12 +15,10 @@
     const realm = modeState && modeState.meta && modeState.meta.realmId;
     if (!realm || realm === lastRealm) return;
     lastRealm = realm;
-    const music = window.PlanesboundDomainMusic;
-    if (!music) return;
-    Promise.resolve(music.syncLocation(realm)).then(function () {
-      document.dispatchEvent(new CustomEvent("planesbound-domain-music"));
-    });
-    music.playStinger("shift");
+    const audio = window.PlanesboundAudio;
+    if (audio && audio.syncMusicForLocation) audio.syncMusicForLocation(realm);
+    else window.PlanesboundDomainMusic?.syncLocation?.(realm);
+    window.PlanesboundDomainMusic?.playStinger?.("shift");
   }
 
   function el(id) {
@@ -502,6 +500,7 @@
     }
     active = false;
     lastRealm = null;
+    window.PlanesboundAudio?.stopMusic?.(true);
   }
 
   function onStartSubmitIntercept(ev) {
@@ -561,6 +560,7 @@
   function api() {
     return {
       isActive: () => active,
+      currentPlace: () => (active && modeState && modeState.meta && modeState.meta.realmId) || null,
       deactivate,
       getModeState: () => (modeState ? { ...modeState, resources: { ...modeState.resources } } : null),
       getSelectedMode: () => selectedMode,

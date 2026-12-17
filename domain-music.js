@@ -169,6 +169,7 @@
     var duck = null;
     var tremolo = null;
     var lfo = null;
+    var lfoDepth = null;
     var pulse = null;
     var pulseGain = null;
     var muted = false;
@@ -218,7 +219,7 @@
       tremolo.gain.value = 1;
       tremolo.connect(duck);
       lfo = ctx.createOscillator();
-      var lfoDepth = ctx.createGain();
+      lfoDepth = ctx.createGain();
       lfo.frequency.value = clock().pulseHz;
       lfoDepth.gain.value = 0.12;
       lfo.connect(lfoDepth);
@@ -371,6 +372,7 @@
           throw missing;
         }
         if (active && active.id === id) {
+          if (ctx && ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
           emitChange();
           return snapshot();
         }
@@ -409,10 +411,7 @@
           }
           src.start(now);
           active = { id: id, name: entry.name, voice: voice, source: src, gain: slot, bedGain: entry.bedGain };
-          if (voice === "silence") {
-            var depthNow = c.currentTime;
-            tremolo.gain.setValueAtTime(1, depthNow);
-          }
+          if (lfoDepth) lfoDepth.gain.setValueAtTime(voice === "silence" ? 0 : 0.12, c.currentTime);
           emitChange();
           return snapshot();
         }).catch(function (err) {
@@ -564,6 +563,7 @@
         /* already stopped */
       }
       lfo = null;
+      lfoDepth = null;
       pulse = null;
       pulseGain = null;
       if (ctx && ctx.close) ctx.close();

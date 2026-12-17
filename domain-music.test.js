@@ -151,6 +151,36 @@ describe("domain request order", () => {
     assert.equal(contexts, afterStop);
   });
 
+  it("resumes a suspended context when the same domain is requested again", async () => {
+    let state = "suspended";
+    let resumes = 0;
+    function Ctx() {
+      FakeAudioContext.call(this);
+      Object.defineProperty(this, "state", {
+        get: () => state,
+        set: (next) => { state = next; },
+      });
+      this.resume = async () => {
+        resumes += 1;
+        state = "running";
+      };
+    }
+    const engine = music.create({
+      manifest,
+      AudioContext: Ctx,
+      fetch: () => Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }),
+    });
+    try {
+      await engine.setDomain("dragon");
+      state = "suspended";
+      await engine.setDomain("dragon");
+      assert.equal(resumes, 2);
+      assert.equal(engine.snapshot().domain, "dragon");
+    } finally {
+      engine.stop();
+    }
+  });
+
   it("lets a lower stinger play after a higher one fails to load", async () => {
     const engine = music.create({
       manifest,

@@ -51,7 +51,13 @@
       return root.PlanesboundDomainMusic || null;
     }
 
+    function mythosOwnsAudio() {
+      const mythos = root.PlanesboundMythosPlay;
+      return !!(mythos && typeof mythos.isActive === "function" && mythos.isActive());
+    }
+
     function resumeBed() {
+      if (mythosOwnsAudio()) return;
       const layer = domainLayer();
       if (layer && typeof layer.syncLocation === "function") {
         if (musicLoc && !muted && !musicMuted) layer.syncLocation(musicLoc);
@@ -294,6 +300,10 @@
     }
 
     function syncMusicForLocation(locationId) {
+      if (mythosOwnsAudio()) {
+        domainLayer()?.stop?.();
+        return;
+      }
       const layer = domainLayer();
       if (layer && typeof layer.syncLocation === "function") {
         musicLoc = locationId || musicLoc || "hub";

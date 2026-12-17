@@ -524,7 +524,7 @@
   }
 
   function markObjective(id) {
-    if (state.objectives[id]) return;
+    if (state.objectives[id]) return null;
     state.objectives[id] = true;
     const q1 = QUESTS["cross-astral-sea"];
     const q2 = QUESTS["inner-ring-shore"];
@@ -534,7 +534,7 @@
       id;
     pushJournal(`Objective complete: ${label}`);
     AudioCues.quest();
-    if (id === "discover") DomainMusic()?.playStinger?.("discover");
+    let cue = id === "discover" ? "discover" : null;
 
     if (!state.questComplete && q1.objectives.every((o) => state.objectives[o.id])) {
       state.questComplete = true;
@@ -543,7 +543,7 @@
         "Quest complete: Cross the Astral Sea. New charge: First Shore of the Inner Ring — seek a color pool."
       );
       grantMilestone();
-      DomainMusic()?.playStinger?.("ascend");
+      cue = "ascend";
     }
     if (
       state.shoreQuestActive &&
@@ -561,6 +561,7 @@
       }
     }
     save();
+    return cue;
   }
 
   function pickTravelEvent() {
@@ -1920,9 +1921,13 @@
     const tip = LOCATIONS[loc]?.companion;
     if (tip && from !== loc) companionSay(tip);
 
-    if (loc === "astral-sea") markObjective("embark");
+    let travelCue = null;
+    const noteCue = (next) => {
+      if (next === "ascend" || (next && travelCue !== "ascend")) travelCue = next;
+    };
+    if (loc === "astral-sea") noteCue(markObjective("embark"));
     if (loc === "memory-isle") {
-      markObjective("discover");
+      noteCue(markObjective("discover"));
       if (!hasItem("memory-shard")) {
         addItem({
           id: "memory-shard",
@@ -1932,9 +1937,9 @@
         pushJournal("Discovery: claimed a Memory Shard on the isle.");
       }
     }
-    if (loc === "lighthouse-bearing") markObjective("bearing");
-    if (loc === "color-pool") markObjective("pool");
-    if (loc === "mineral-shore") markObjective("shore");
+    if (loc === "lighthouse-bearing") noteCue(markObjective("bearing"));
+    if (loc === "color-pool") noteCue(markObjective("pool"));
+    if (loc === "mineral-shore") noteCue(markObjective("shore"));
 
     save();
     render();
@@ -1943,7 +1948,7 @@
       showTravelToast(LOCATIONS[loc]?.title || loc, nextObjectiveHint());
       AudioCues.travel();
       AudioCues.syncMusicForLocation?.(loc);
-      DomainMusic()?.playStinger?.("shift");
+      DomainMusic()?.playStinger?.(travelCue || "shift");
     }
 
     const wantsIsle = loc === "memory-isle" && !state.isleChecked;
@@ -2219,7 +2224,10 @@
     if (open) {
       document.getElementById("companionDialog")?.setAttribute("data-game-mode", "1");
       AudioCues.ensure?.();
-      AudioCues.syncMusicForLocation?.(state.location || "hub");
+      if (!window.PlanesboundMythosPlay?.isActive?.()) {
+        const realm = window.PlanesboundMorrowrootPlay?.currentPlace?.();
+        AudioCues.syncMusicForLocation?.(realm || state.location || "hub");
+      }
       syncMuteButton();
     } else {
       AudioCues.stopMusic?.(true);
@@ -2684,10 +2692,7 @@
       AudioCues.toggleMute?.();
       AudioCues.ui?.();
       syncMuteButton();
-      if (!AudioCues.isMuted?.() && playOpen) {
-        AudioCues.syncMusicForLocation?.(state.location || "hub");
-      }
-    });
+      });
     syncMuteButton();
     paintDomain();
     document.addEventListener("planesbound-domain-music", paintDomain);
