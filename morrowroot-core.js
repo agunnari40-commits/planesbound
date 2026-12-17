@@ -1258,6 +1258,13 @@ function assignRaiders(state, n) {
       { id: "expedition", name: "Planar Expedition", blurb: "Spend a Lightshard; folio turns 2–4.", v1: true, filler: false },
       { id: "cards", name: "Card & Item", blurb: "Mana, attunement, starter cards.", v1: true, filler: false },
       { id: "wisp_race", name: "Will-o'-Wisp Race", blurb: "Lighthouse Race or Inner Ring. [FILLER rules]", v1: true, filler: true },
+      {
+        id: "handcrafted_mythos",
+        name: "Handcrafted Mythos",
+        blurb: "Thirteen domains dreamt apart. Shift, discover, ascend. Ani walks the lip of the silence. The calendar decides which secret is awake.",
+        v1: true,
+        filler: false,
+      },
     ],
   };
 

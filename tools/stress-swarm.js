@@ -15,6 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const { loadCore } = require("./load-morrowroot");
 const Voyage = require("../voyage-rules");
+const { runMythosSwarm } = require("./mythos-stress");
 
 const MODES = [
   "astral_voyage",
@@ -611,10 +612,13 @@ function main() {
       );
     }
   }
+  const mythos = runMythosSwarm(limit);
+  if (mythos.failures) process.exitCode = 1;
   const summary = {
     label: legacy ? "baseline" : "final",
     elapsedMs: Date.now() - t0,
     ...tally(rows),
+    mythos,
   };
   const out = outIdx >= 0 ? args[outIdx + 1] : "";
   if (out) {

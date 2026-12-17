@@ -47,7 +47,7 @@
   }
 
   function isMorrowrootMode(id) {
-    return id && id !== "astral_voyage";
+    return id && id !== "astral_voyage" && id !== "handcrafted_mythos";
   }
 
   function fillModeSelect() {
