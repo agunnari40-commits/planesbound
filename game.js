@@ -2194,6 +2194,10 @@
     } else {
       AudioCues.stopMusic?.(true);
     }
+    if (window.PlanesboundMythosPlay?.isActive?.()) {
+      window.PlanesboundMythosPlay.sync?.();
+      return;
+    }
     if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
       window.PlanesboundMorrowrootPlay.render?.();
       return;
@@ -2212,6 +2216,11 @@
   }
 
   function render() {
+    if (window.PlanesboundMythosPlay?.isActive?.()) {
+      window.PlanesboundMythosPlay.sync?.();
+      window.PlanesboundGame = api();
+      return;
+    }
     if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
       window.PlanesboundMorrowrootPlay.render?.();
       window.PlanesboundGame = api();
@@ -2534,6 +2543,11 @@
     clearStageFlourishTimer();
     teardownEncounterStage();
     renderEncounter();
+    try {
+      window.PlanesboundMythosPlay?.deactivate?.();
+    } catch (_) {
+      /* ignore */
+    }
     try {
       window.PlanesboundMorrowrootPlay?.deactivate?.();
     } catch (_) {
