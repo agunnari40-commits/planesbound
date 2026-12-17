@@ -77,7 +77,8 @@
     const rise = rootEl.querySelector("#mythosRise");
     if (kicker) {
       const who = row.guide ? row.guide.name : "Ani, on the lip";
-      kicker.textContent = state.calendar.phrase + "  ·  " + row.name + "  ·  " + who;
+      const domainLabel = state.calendar.silent ? "Giant" : row.canon || row.name;
+      kicker.textContent = state.calendar.phrase + "  ·  " + domainLabel + "  ·  " + who;
     }
     if (voice) {
       const q = questionLine(state);

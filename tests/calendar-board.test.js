@@ -198,6 +198,26 @@ describe("March and the mute gate", () => {
   });
 });
 
+describe("domain labels", () => {
+  it("matches the locked months and names the cross Giant", () => {
+    assert.equal(Cal.MONTHS[0], "Umactilis");
+    assert.equal(Cal.MONTHS[12], "June");
+    assert.equal(Cal.domainName(0), "Custom");
+    assert.equal(Cal.domainName(1), "Archfey");
+    assert.equal(Cal.domainName(3), "Celestial");
+    assert.equal(Cal.domainName(6), "Elemental");
+    assert.equal(Cal.domainName(8), "Dragon");
+    assert.equal(Cal.domainName(9), "Giant");
+    assert.equal(Cal.domainName(12), "Alien");
+    assert.equal(Cal.CROSS.domain, "Giant");
+    assert.equal(Cal.CROSS.silent, true);
+    assert.equal(Cal.chaosRays, 8);
+    const view = fs.readFileSync(path.join(__dirname, "..", "calendar-board-view.js"), "utf8");
+    assert.match(view, /chaosRays/);
+    assert.equal(/six[ -]?point|hexagram/i.test(view), false);
+  });
+});
+
 describe("forbidden marks", () => {
   it("does not ship the retired number, a six-point sigil, or the excluded word", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "calendar-board.js"), "utf8");
