@@ -13,12 +13,15 @@ import {
   POOL,
   PROPS,
   SPAWN,
+  COAST_STACKS,
+  LIMESTONE_ARCH,
   SHELF,
   STAIR,
   STRATA,
   VENTS,
   WHITE_ROOM,
   WISPS,
+  archFeet,
   pathDistance,
   shelfPiers,
   deckTop,
@@ -280,6 +283,26 @@ test('shale spurs and the stone shelf stay off the chart routes', () => {
     assert.ok(pathDistance(pier.x, pier.z) > 4);
     assert.ok(Math.hypot(pier.x - SHELF.x, pier.z - SHELF.z) > 1.5);
   }
+});
+
+test('limestone stacks and the natural arch stay off the chart routes', () => {
+  assert.equal(COAST_STACKS.length, 5);
+  for (const stack of COAST_STACKS) {
+    assert.ok(pathDistance(stack.x, stack.z) > 10, `stack on a route at ${stack.x}, ${stack.z}`);
+    assert.ok(heightAt(stack.x, stack.z) < MIN_WALK_Y, `stack is on walkable ground at ${stack.x}, ${stack.z}`);
+    assert.ok(Math.hypot(stack.x - POOL.x, stack.z - POOL.z) > POOL.radius + 8);
+  }
+  assert.ok(pathDistance(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z) > 8);
+  assert.ok(heightAt(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z) > 1);
+  assert.equal(
+    movementAllowed(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z, LIMESTONE_ARCH.x + 0.3, LIMESTONE_ARCH.z),
+    true,
+  );
+  for (const foot of archFeet()) {
+    assert.ok(pathDistance(foot.x, foot.z) > 6);
+    assert.ok(Math.hypot(foot.x - LIMESTONE_ARCH.x, foot.z - LIMESTONE_ARCH.z) > 2);
+  }
+  assert.ok(Math.hypot(LIMESTONE_ARCH.x - SHELF.x, LIMESTONE_ARCH.z - SHELF.z) > 12);
 });
 
 test('salt vents warn before they burst', () => {

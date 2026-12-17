@@ -6,6 +6,8 @@ All shapes are built in code. Stone, salt, glass, bronze, cloth, water, and the 
 
 Shale spurs on the steeper ground, and the stone shelf beside the orchard, adapt mesh-building from the [BaroviAstra](https://github.com/LazyLuigi/BaroviAstra) flight engine (MIT; see `licenses/baroviastra-engine.txt`). The Barovia setting, map, names, routes, and textures were not brought in. The shelf is a ruin you can walk through. It is not a fourth place to chart.
 
+Limestone stacks in the shallows, and a natural arch east of the spire path, adapt the coast shapes and the bedding shader from [Bottle Sea](https://github.com/StarKnightt/bottle-sea) (MIT; see `licenses/bottle-sea.txt`). The bottle, the island, the village, and the soundtrack were not brought in.
+
 ## Install and play
 
 From the repository root:

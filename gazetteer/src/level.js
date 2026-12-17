@@ -57,6 +57,25 @@ export const SHELF = {
   pierR: 0.48,
 };
 
+/** Limestone stacks in the shallows. They stand where the surveyor cannot walk. */
+export const COAST_STACKS = [
+  { x: -58, z: -26, radius: 1.7, height: 3.6, seed: 2 },
+  { x: -64, z: 10, radius: 2.1, height: 4.4, seed: 5 },
+  { x: 48, z: -36, radius: 1.5, height: 3.2, seed: 9 },
+  { x: 58, z: 8, radius: 1.9, height: 4.0, seed: 13 },
+  { x: -20, z: 58, radius: 1.4, height: 2.8, seed: 17 },
+];
+
+/** A natural arch east of the spire path. The opening is clear; the feet block. */
+export const LIMESTONE_ARCH = {
+  x: 16,
+  z: -30,
+  yaw: Math.atan2(30, 16),
+  half: 4.2,
+  foot: 3.05,
+  footR: 0.55,
+};
+
 export const PLINTHS = {
   orchard: {
     id: 'orchard',
@@ -474,6 +493,7 @@ function scatterStrata() {
     if (pathDistance(x, z) < 6.4) continue;
     if (!farFromImportant(x, z, 6.5)) continue;
     if (Math.hypot(x - SHELF.x, z - SHELF.z) < 8) continue;
+    if (Math.hypot(x - LIMESTONE_ARCH.x, z - LIMESTONE_ARCH.z) < 7) continue;
     if (Math.abs(x - WHITE_ROOM.x) < WHITE_ROOM.halfX + 2 && Math.abs(z - WHITE_ROOM.z) < WHITE_ROOM.halfZ + 2) continue;
     const slope = Math.hypot(
       heightAt(x + 1.2, z) - heightAt(x - 1.2, z),
@@ -512,6 +532,16 @@ function scatterStrata() {
 
 export const STRATA = scatterStrata();
 
+export function archFeet() {
+  const { yaw, foot, footR, x, z } = LIMESTONE_ARCH;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return [-1, 1].map((side) => {
+    const lz = side * foot;
+    return { x: x + lz * s, z: z + lz * c, r: footR };
+  });
+}
+
 export function shelfPiers() {
   const c = Math.cos(SHELF.yaw);
   const s = Math.sin(SHELF.yaw);
@@ -530,6 +560,7 @@ export function staticColliders() {
     { x: ARCH.x + 2.2, z: ARCH.z, r: 0.75 },
     { x: TOWER.x, z: TOWER.z, r: 1.2 },
     ...shelfPiers(),
+    ...archFeet(),
   ];
 }
 

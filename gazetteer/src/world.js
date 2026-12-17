@@ -18,6 +18,7 @@ import {
   stairBottomY,
   stairFloorAt,
 } from './level.js';
+import { buildCoast } from './coast.js';
 import { buildStrata } from './strata.js';
 import {
   barkMaterial,
@@ -120,6 +121,7 @@ export function createWorld(scene, renderer, particles) {
   buildWhiteRoom(scene);
   scene.add(buildPool());
   buildStrata(scene);
+  buildCoast(scene);
 
   const hemi = new THREE.HemisphereLight(0xfff1e4, 0x6e5344, 0.92);
   scene.add(hemi);
