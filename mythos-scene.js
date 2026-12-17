@@ -703,6 +703,9 @@ function createView(canvas) {
       wisp.position.x += Math.sign(dir) * Math.min(0.4, Math.abs(dir) * 0.05);
     }
     renderer.render(scene, camera);
+    if (window.PlanesboundMythosPlay && window.PlanesboundMythosPlay.followAudio) {
+      window.PlanesboundMythosPlay.followAudio();
+    }
     requestAnimationFrame(frame);
   }
 

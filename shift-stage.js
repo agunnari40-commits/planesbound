@@ -604,7 +604,7 @@
   function calendarRing(w, h, ink) {
     const cx = 64;
     const cy = h - 78;
-    const months = Shift().metronome({ year: 2026, month: 12, day: 17 });
+    const months = state && state.metronome ? state.metronome : Shift().metronome(Shift().civilDate());
     ctx.save();
     ctx.translate(cx, cy);
     ctx.strokeStyle = ink;
@@ -907,10 +907,14 @@
     canvas.addEventListener("pointermove", (ev) => {
       if (pointer) pointer = { x: ev.clientX, y: ev.clientY };
     });
-    canvas.addEventListener("pointerup", () => {
-      pointer = null;
-      keys.Space = false;
-    });
+    canvas.addEventListener("pointerup", releasePointer);
+    canvas.addEventListener("pointercancel", releasePointer);
+    canvas.addEventListener("lostpointercapture", releasePointer);
+  }
+
+  function releasePointer() {
+    pointer = null;
+    keys.Space = false;
   }
 
   function startLoop() {
@@ -933,7 +937,7 @@
     if (!canvas || !Shift()) return;
     ctx = canvas.getContext("2d", { alpha: false });
     auto = !!o.auto || /(?:\?|&)auto=1/.test(location.search);
-    state = Shift().createState({ seed: o.seed || 1, date: { year: 2026, month: 12, day: 17 } });
+    state = Shift().createState({ seed: o.seed || 1, date: Shift().civilDate(o.date) });
     if (o.name) state.bearer = o.name;
     resize();
     bind();
@@ -1016,6 +1020,12 @@
       onKey({ code: code, preventDefault: function () {} }, down !== false);
     },
     audioNodes: function () { return audio; },
+    holdSteer: function () {
+      pointer = { x: 1, y: 1 };
+      keys.Space = true;
+    },
+    releasePointer: releasePointer,
+    steerHeld: function () { return !!(pointer || keys.Space); },
   };
   window.__shift = {
     stats: stats,

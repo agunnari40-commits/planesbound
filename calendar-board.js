@@ -239,6 +239,12 @@
     return true;
   }
 
+  function slotGate(last, id, muted) {
+    if (muted) return { play: false, last: "" };
+    if (id === last) return { play: false, last: last };
+    return { play: true, last: id };
+  }
+
   function spill(state) {
     var c = state.meta.cal;
     c.spills += 1;
@@ -251,6 +257,7 @@
     c.silence = c.monthIndex === 0;
     c.audioSlot = c.monthIndex === 0 ? "silence" : SLOTS[c.monthIndex];
     c.d = freshScratch(c.monthIndex);
+    state.resources.stamina = state.resources.staminaMax || 4;
     harmWarmth(state, 1);
     c.sunk += 1;
     say(state, "The month spills. The domain is dreamt again from its first bone. Pity resets.");
@@ -871,11 +878,12 @@
       return true;
     }
     if (action.type === "shift") {
-      if ((state.resources.stamina || 0) < 1 && c.form !== "stone") {
+      var saving = d.crush && c.coyote > 0 && c.form !== "stone";
+      if (!saving && (state.resources.stamina || 0) < 1 && c.form !== "stone") {
         block(state, "stone costs stamina that will not return until you leave the deep");
         return false;
       }
-      if (c.form !== "stone") {
+      if (c.form !== "stone" && !saving) {
         state.resources.stamina -= 1;
         c.sunk += 1;
       }
@@ -1486,6 +1494,7 @@
     verbs: verbs,
     noteIdle: noteIdle,
     chaosRays: 8,
+    slotGate: slotGate,
   };
 
   root.PlanesboundCalendarBoard = api;

@@ -67,11 +67,19 @@
   }
 
   function playSlot(id) {
-    if (id === lastSlot) return;
-    lastSlot = id;
-    stopHeart();
     var bed = audio();
-    if (!bed || bed.isMuted?.()) return;
+    var gate = root.PlanesboundCalendarBoard && root.PlanesboundCalendarBoard.slotGate
+      ? root.PlanesboundCalendarBoard.slotGate(lastSlot, id, !bed || !!bed.isMuted?.())
+      : { play: !( !bed || bed.isMuted?.() ) && id !== lastSlot, last: id };
+    if (!gate.play) {
+      if (gate.last !== lastSlot) {
+        lastSlot = gate.last;
+        stopHeart();
+      }
+      return;
+    }
+    lastSlot = gate.last;
+    stopHeart();
     if (id === "silence") {
       bed.stopMusic?.(false);
       return;

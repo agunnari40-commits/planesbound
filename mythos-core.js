@@ -53,7 +53,7 @@
 
   function fresh(opts) {
     const o = opts || {};
-    const now = o.now instanceof Date ? o.now : new Date(o.now || Date.UTC(2026, 11, 17));
+    const now = o.now instanceof Date ? o.now : new Date(o.now || Date.now());
     const calendar = Calendar.reckon(now);
     const domainId = o.domainId || "umactilis";
     const state = {
@@ -94,6 +94,10 @@
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
     for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
     return true;
+  }
+
+  function bufferStillLive(active, stamp, epoch) {
+    return !!active && stamp === epoch;
   }
 
   function formReady(state) {
@@ -389,6 +393,7 @@
     step,
     nextGuided,
     playGuided,
+    bufferStillLive,
     solution: Domains.solution,
     ORDER: Domains.ORDER,
   };

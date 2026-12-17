@@ -46,9 +46,9 @@
   function parts(date) {
     const d = date instanceof Date ? date : new Date(date);
     return {
-      y: d.getUTCFullYear(),
-      m: d.getUTCMonth(),
-      day: d.getUTCDate(),
+      y: d.getFullYear(),
+      m: d.getMonth(),
+      day: d.getDate(),
     };
   }
 

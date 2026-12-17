@@ -9,6 +9,7 @@
   let view = null;
   let audio = null;
   let buf = null;
+  let epoch = 0;
   let rootEl = null;
   let draft = [];
   let gears = [0, 0, 0];
@@ -87,6 +88,7 @@
     if (rise) rise.hidden = state.phase !== "discovered";
     if (view) view.setState(state);
     const nextSlot = slotFor(state);
+    if (audio && audio.followMute) audio.followMute();
     if (audio && nextSlot !== slotNow) {
       slotNow = nextSlot;
       audio.startSlot(nextSlot);
@@ -119,7 +121,11 @@
     buf = pushed.buf;
     if (!pushed.run) return;
     apply(pushed.run);
+    const stamp = epoch;
     window.setTimeout(() => {
+      const Core = window.PlanesboundMythosCore;
+      const live = Core && Core.bufferStillLive ? Core.bufferStillLive(active, stamp, epoch) : active && stamp === epoch;
+      if (!live || !buf) return;
       const rel = B.release(buf);
       buf = rel.buf;
       if (rel.run) act(rel.run);
@@ -180,6 +186,8 @@
 
   function deactivate() {
     active = false;
+    epoch += 1;
+    buf = null;
     if (audio) audio.stop();
     slotNow = "";
     if (rootEl) rootEl.hidden = true;
@@ -192,7 +200,8 @@
     if (!hit) return;
     e.preventDefault();
     if (hit.type === "shift") {
-      act({ type: "shift", form: hit.form });
+      const spoken = hit.form === "quiet" ? domains().membraneAction(state) : null;
+      act(spoken || { type: "shift", form: hit.form });
       return;
     }
     if (hit.type === "travel") {
@@ -212,7 +221,7 @@
       return;
     }
     if (hit.type === "gear") {
-      gears[hit.index] = ((gears[hit.index] || 0) + 1) % 14;
+      gears[hit.index] = domains().turnGear(hit.index, gears[hit.index]);
       const voice = rootEl.querySelector("#mythosVoice");
       if (voice) voice.textContent = "The wheels read " + gears.join(", ") + ". The axle will take them.";
       return;
@@ -274,6 +283,10 @@
       getState: () => state,
       fps: () => (view && view.fps ? view.fps() : 0),
       firstFrameAt: () => (view && view.firstFrameAt ? view.firstFrameAt() : 0),
+      followAudio() {
+        if (!active || !audio || !audio.followMute) return;
+        audio.followMute();
+      },
     };
   }
 

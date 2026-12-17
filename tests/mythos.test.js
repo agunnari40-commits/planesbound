@@ -8,7 +8,14 @@ const Calendar = require("../mythos-calendar");
 const Domains = require("../mythos-domains");
 const Core = require("../mythos-core");
 
-const TODAY = new Date(Date.UTC(2026, 11, 17));
+function localDate(year, monthIndex, day) {
+  const date = new Date(0);
+  date.setFullYear(year, monthIndex, day);
+  date.setHours(12, 0, 0, 0);
+  return date;
+}
+
+const TODAY = localDate(2026, 11, 17);
 
 function fresh(opts) {
   return Core.fresh(Object.assign({ now: TODAY, seed: 1 }, opts));
@@ -27,9 +34,7 @@ describe("the calendar is the metronome", () => {
   });
 
   it("opens on Umactilis 1 of year 1", () => {
-    const opening = new Date(0);
-    opening.setUTCFullYear(33, 6, 1);
-    opening.setUTCHours(0, 0, 0, 0);
+    const opening = localDate(33, 6, 1);
     const r = Calendar.reckon(opening);
     assert.equal(r.year, 1);
     assert.equal(r.monthId, "umactilis");
@@ -38,8 +43,9 @@ describe("the calendar is the metronome", () => {
   });
 
   it("gives the day after the thirteenth month to Zero", () => {
-    const open = Date.UTC(2026, 6, 1);
-    const r = Calendar.reckon(new Date(open + 364 * 86400000));
+    const open = localDate(2026, 6, 1);
+    open.setDate(open.getDate() + 364);
+    const r = Calendar.reckon(open);
     assert.equal(r.monthId, "zero");
     assert.equal(r.silent, true);
     assert.equal(r.domainId, "umactilis");
@@ -73,7 +79,7 @@ describe("thirteen domains, none of them a template", () => {
 
   it("changes Vera's seventh question on the December door", () => {
     const today = Domains.questionSet(Calendar.reckon(TODAY));
-    const other = Domains.questionSet(Calendar.reckon(new Date(Date.UTC(2026, 6, 1))));
+    const other = Domains.questionSet(Calendar.reckon(localDate(2026, 6, 1)));
     assert.equal(today.length, 7);
     assert.notEqual(today[6].prompt, other[6].prompt);
     assert.match(today[6].choices[0], /Year 1994, December 2/);
@@ -96,6 +102,84 @@ describe("thirteen domains, none of them a template", () => {
       const text = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
       for (const re of banned) assert.doesNotMatch(text, re, file + " " + re);
     }
+  });
+});
+
+describe("the browser can finish what the core already can", () => {
+  it("the peeled membrane speaks the Umactilis truth", () => {
+    const s = fresh();
+    Core.step(s, { type: "shift", form: "quiet" });
+    const spoken = Domains.membraneAction(s);
+    assert.equal(spoken.type, "discover");
+    assert.equal(spoken.truth, "i am a light that was inside a skin");
+    Core.step(s, spoken);
+    assert.equal(s.phase, "discovered");
+  });
+
+  it("the day gear reaches every day of a 28-day month", () => {
+    let value = 0;
+    const seen = new Set();
+    for (let i = 0; i < 40; i += 1) {
+      value = Domains.turnGear(1, value);
+      seen.add(value);
+    }
+    assert.equal(seen.has(14), true);
+    assert.equal(seen.has(28), true);
+    assert.equal(Domains.turnGear(0, 13), 0);
+    const late = Calendar.reckon(localDate(2026, 6, 28));
+    const seq = Domains.solution("ixcore", { calendar: late }).seq;
+    assert.equal(seq[1], 28);
+    assert.equal(seen.has(seq[0]), true);
+    assert.equal(seen.has(seq[1]), true);
+    assert.equal(seen.has(seq[2]), true);
+  });
+
+  it("a buffered mythos action dies when the stage closes", () => {
+    assert.equal(Core.bufferStillLive(true, 1, 1), true);
+    assert.equal(Core.bufferStillLive(false, 1, 2), false);
+    assert.equal(Core.bufferStillLive(true, 1, 2), false);
+  });
+
+  it("mythos audio keeps the slot across a mute and plays it again after", () => {
+    let muted = true;
+    let started = 0;
+    const previous = global.AudioContext;
+    global.PlanesboundAudio = { isMuted: () => muted };
+    global.AudioContext = function AudioContext() {
+      this.currentTime = 0;
+      this.state = "running";
+      this.createGain = () => ({
+        gain: {
+          value: 1,
+          setTargetAtTime() {},
+          cancelScheduledValues() {},
+          setValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect() {},
+      });
+      this.createOscillator = () => ({
+        type: "sine",
+        frequency: { setValueAtTime() {}, value: 0 },
+        connect() {},
+        start() { started += 1; },
+        stop() {},
+      });
+      this.createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+      this.createBufferSource = () => ({ connect() {}, start() { started += 1; } });
+      this.createBiquadFilter = () => ({ connect() {}, frequency: { value: 0 } });
+      this.sampleRate = 8000;
+    };
+    const audio = require("../mythos-audio").createAudio();
+    assert.equal(audio.startSlot("heartbeat"), "heartbeat");
+    assert.equal(started, 0);
+    muted = false;
+    audio.followMute();
+    assert.ok(started > 0);
+    audio.stop();
+    if (previous) global.AudioContext = previous;
+    else delete global.AudioContext;
+    delete global.PlanesboundAudio;
   });
 });
 

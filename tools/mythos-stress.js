@@ -44,7 +44,10 @@ function griefAction(profile, rng, state, i) {
 function runMythosSession(seed) {
   const profile = PROFILES[seed % PROFILES.length];
   const rng = mulberry32(seed);
-  let state = Core.fresh({ seed, now: new Date(Date.UTC(2026, 11, 17)) });
+  const now = new Date(0);
+  now.setFullYear(2026, 11, 17);
+  now.setHours(12, 0, 0, 0);
+  let state = Core.fresh({ seed, now });
   try {
     if (profile === "guided") {
       Core.playGuided(state);

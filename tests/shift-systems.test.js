@@ -31,6 +31,18 @@ function place(state, index, form) {
 }
 
 describe("calendar metronome", () => {
+  it("reads a missing date as the local civil day", () => {
+    const now = new Date();
+    const civil = Shift.civilDate();
+    assert.equal(civil.year, now.getFullYear());
+    assert.equal(civil.month, now.getMonth() + 1);
+    assert.equal(civil.day, now.getDate());
+    const kept = Shift.civilDate({ year: 2026, month: 12, day: 17 });
+    assert.equal(kept.day, 17);
+    const state = Shift.createState({ date: civil });
+    assert.equal(state.metronome.gregorianYear, now.getFullYear());
+  });
+
   it("reads 17 Dec 2026 as Year 1994, December 2, choir on the dragon", () => {
     const m = Shift.metronome({ year: 2026, month: 12, day: 17 });
     assert.equal(m.year, 1994);

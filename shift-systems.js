@@ -40,6 +40,12 @@
     return root.PlanesboundBlitzCalendar;
   }
 
+  function civilDate(input) {
+    if (input && typeof input.year === "number") return input;
+    const now = input instanceof Date ? input : new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+  }
+
   function metronome(date) {
     const Cal = calendarApi();
     const g = Cal.toGameDate(date || { year: 2026, month: 12, day: 17 });
@@ -1271,6 +1277,7 @@
     LIGHT_FLOOR,
     LIGHT_MAX,
     metronome,
+    civilDate,
     createState,
     step,
     guided,

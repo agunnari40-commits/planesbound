@@ -451,6 +451,17 @@
     return VERA_BASE.concat([last]);
   }
 
+  function turnGear(index, value) {
+    const span = index === 1 ? 29 : 14;
+    return ((value || 0) + 1) % span;
+  }
+
+  function membraneAction(state) {
+    if (!state || state.domainId !== "umactilis" || state.form !== "quiet") return null;
+    if (state.phase === "discovered" || state.phase === "ascended") return null;
+    return { type: "discover", truth: solution("umactilis", state).truth };
+  }
+
   function solution(domainId, state) {
     const cal = (state && state.calendar) || { monthIndex: 6, day: 2, monthId: "vera" };
     switch (domainId) {
@@ -530,6 +541,8 @@
     questionSet,
     solution,
     secretFor,
+    turnGear,
+    membraneAction,
   };
 
   root.PlanesboundMythosDomains = api;

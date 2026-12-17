@@ -129,6 +129,16 @@ describe("shapeshift stage lifecycle", { concurrency: 1 }, () => {
     assert.equal(global.__shiftCancelled, undefined);
   });
 
+  it("a cancelled pointer drops steer and act", () => {
+    stage.holdSteer();
+    assert.equal(stage.steerHeld(), true);
+    stage.releasePointer();
+    assert.equal(stage.steerHeld(), false);
+    const src = require("node:fs").readFileSync(path.join(__dirname, "..", "shift-stage.js"), "utf8");
+    assert.match(src, /pointercancel", releasePointer/);
+    assert.match(src, /lostpointercapture", releasePointer/);
+  });
+
   it("closing the stage stops the bed and pulse oscillators", () => {
     global.__shiftClasses.delete("shift-page");
     stage.pressKey("KeyE", true);

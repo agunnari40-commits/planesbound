@@ -163,6 +163,41 @@ describe("thirteen domains", () => {
   });
 });
 
+describe("March and the mute gate", () => {
+  it("a spilled month gives stamina back", () => {
+    const s = open(4);
+    s.meta.cal.monthIndex = 9;
+    s.meta.cal.monthName = "March";
+    s.meta.cal.beat = 28;
+    s.meta.cal.phase = "discover";
+    s.resources.stamina = 0;
+    core.step(s, { type: "risk" });
+    assert.equal(s.resources.stamina, s.resources.staminaMax);
+    assert.ok(s.meta.cal.spills >= 1);
+  });
+
+  it("the crush can still be seated when stamina is already gone", () => {
+    const s = open(4);
+    s.meta.cal.monthIndex = 9;
+    s.meta.cal.monthName = "March";
+    s.meta.cal.beat = 4;
+    s.meta.cal.phase = "discover";
+    s.meta.cal.coyote = 1;
+    s.meta.cal.d.sentence = true;
+    s.meta.cal.d.crush = true;
+    s.resources.stamina = 0;
+    core.step(s, { type: "shift" });
+    assert.equal(s.meta.cal.form, "stone");
+    assert.equal(s.resources.stamina, 0);
+  });
+
+  it("a muted slot is not treated as already played", () => {
+    assert.deepEqual(Cal.slotGate("dragon-heart", "dragon-heart", true), { play: false, last: "" });
+    assert.deepEqual(Cal.slotGate("", "dragon-heart", false), { play: true, last: "dragon-heart" });
+    assert.deepEqual(Cal.slotGate("dragon-heart", "dragon-heart", false), { play: false, last: "dragon-heart" });
+  });
+});
+
 describe("forbidden marks", () => {
   it("does not ship the retired number, a six-point sigil, or the excluded word", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "calendar-board.js"), "utf8");

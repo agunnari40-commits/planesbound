@@ -28,6 +28,7 @@
     let bed = null;
     let timer = 0;
     let slotId = "silence";
+    let wanted = "silence";
     let heart = null;
 
     function ac() {
@@ -109,24 +110,30 @@
       return !!(bed && typeof bed.isMuted === "function" && bed.isMuted());
     }
 
-    function startSlot(id) {
+    function hush() {
+      stopHeart();
+      slotId = "silence";
+      if (master && ctx) master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+    }
+
+    function realize() {
       if (sharedMuted()) {
-        slotId = "silence";
-        stopHeart();
-        return slotId;
+        hush();
+        return wanted;
       }
-      slotId = SLOTS[id] ? id : "silence";
+      slotId = wanted;
       const spec = SLOTS[slotId];
       stopHeart();
       ac();
-      if (slotId === "silence") {
-        envGain(5);
-        if (master && ctx) master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
-        return slotId;
+      if (!spec || slotId === "silence") {
+        hush();
+        slotId = "silence";
+        return wanted;
       }
       if (master && ctx) master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.08);
       if (spec.kind === "heart") {
         const pulse = () => {
+          if (sharedMuted()) return;
           tone(spec.freq, "sine", spec.gain, 0.18, 0);
           tone(spec.freq * 1.5, "triangle", spec.gain * 0.4, 0.09, 0.16);
           envGain(0);
@@ -141,8 +148,23 @@
       if (spec.kind === "box") {
         spec.notes.forEach((n, i) => tone(n, "triangle", spec.gain, 0.25, i * 0.22));
       }
-      envGain(spec.kind === "heart" ? 0 : 3);
+      envGain(3);
       return slotId;
+    }
+
+    function startSlot(id) {
+      wanted = SLOTS[id] ? id : "silence";
+      slotId = "silence";
+      return realize();
+    }
+
+    function followMute() {
+      if (sharedMuted()) {
+        if (slotId !== "silence") hush();
+        return wanted;
+      }
+      if (wanted && slotId !== wanted) return realize();
+      return wanted;
     }
 
     function tick(dt) {
@@ -157,12 +179,11 @@
     }
 
     function stop() {
-      stopHeart();
-      slotId = "silence";
-      if (master && ctx) master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+      wanted = "silence";
+      hush();
     }
 
-    return { startSlot, tick, stop, slots: Object.keys(SLOTS) };
+    return { startSlot, followMute, tick, stop, slots: Object.keys(SLOTS) };
   }
 
   const api = { createAudio, SLOTS };
