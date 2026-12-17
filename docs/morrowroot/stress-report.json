@@ -1,6 +1,7 @@
 {
   "sessions": 10000,
-  "modes": 8,
+  "modes": 9,
+  "note": "Combined tree. Historical baseline and the rat table are from the eight-mode swarm. final, byMode, mythos, and wafer are from node tools/stress-swarm.js --wafer on this unification.",
   "baseline": {
     "passes": 1594,
     "failures": 8406,
@@ -14,12 +15,41 @@
   "final": {
     "passes": 10000,
     "failures": 0,
-    "elapsedMs": 11102,
+    "elapsedMs": 18214,
     "categories": {
       "crash": 0,
       "out_of_bounds": 0,
       "duplicate": 0,
       "softlock": 0
+    }
+  },
+  "byMode": {
+    "astral_voyage": { "pass": 1112, "fail": 0 },
+    "campaign": { "pass": 1111, "fail": 0 },
+    "hearth_night": { "pass": 1111, "fail": 0 },
+    "homestead": { "pass": 1111, "fail": 0 },
+    "raid": { "pass": 1111, "fail": 0 },
+    "expedition": { "pass": 1111, "fail": 0 },
+    "cards": { "pass": 1111, "fail": 0 },
+    "wisp_race": { "pass": 1111, "fail": 0 },
+    "calendar_board": { "pass": 1111, "fail": 0 }
+  },
+  "mythos": {
+    "sessions": 10000,
+    "passes": 10000,
+    "failures": 0,
+    "guidedWins": 1250,
+    "elapsedMs": 121
+  },
+  "wafer": {
+    "sessions": 10000,
+    "passes": 10000,
+    "failures": 0,
+    "elapsedMs": 5684,
+    "byProfile": {
+      "guided": { "pass": 3334, "fail": 0, "won": 3334 },
+      "adversarial": { "pass": 3333, "fail": 0, "won": 0 },
+      "boundary": { "pass": 3333, "fail": 0, "won": 0 }
     }
   },
   "rats": {

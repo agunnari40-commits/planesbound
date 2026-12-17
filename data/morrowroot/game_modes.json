@@ -83,6 +83,46 @@
     "S2",
     "S3"
    ]
+  },
+  {
+   "id": "wafer_ascent",
+   "name": "Wafer Ascent",
+   "standalone_preset": "wafer_climb",
+   "in_campaign": false,
+   "v1": true,
+   "_src": [
+    "FILLER"
+   ]
+  },
+  {
+   "id": "calendar_board",
+   "name": "Calendar Board Party",
+   "standalone_preset": "calendar_metronome",
+   "in_campaign": false,
+   "v1": true,
+   "_src": [
+    "FILLER"
+   ]
+  },
+  {
+   "id": "handcrafted_mythos",
+   "name": "Handcrafted Mythos",
+   "standalone_preset": "mythos_domains",
+   "in_campaign": false,
+   "v1": true,
+   "_src": [
+    "FILLER"
+   ]
+  },
+  {
+   "id": "wisp_shift",
+   "name": "Shapeshift",
+   "standalone_preset": "shift_wheel",
+   "in_campaign": false,
+   "v1": true,
+   "_src": [
+    "FILLER"
+   ]
   }
  ],
  "presets": [

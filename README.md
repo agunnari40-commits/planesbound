@@ -27,11 +27,11 @@ Then open `http://localhost:5173/` (hub: `index.html`, players gazetteer: `playe
 
 Single-player browser slice — no network AI required:
 
-1. Open the hub. **Climb the wafers** starts the vertical ascent (`ascent.html`). **Play · Cross the Astral Sea** opens the mode picker.
-2. Choose a **play mode** (Astral Sea Voyage is the original chapter; Campaign, Hearth Night, Homestead, Raid, Expedition, Cards, and Will-o'-Wisp Race inlay Morrowroot rules). Wafer Ascent leaves for the climb.
+1. Open the hub. **Climb the wafers** starts the vertical ascent (`ascent.html`). **Vistas** opens the exploration stage (`vistas.html`). **Play · Cross the Astral Sea** opens the mode picker.
+2. Choose a **play mode**. Astral Sea Voyage is the original chapter. Campaign, Hearth Night, Homestead, Raid, Expedition, Cards, and Will-o'-Wisp Race inlay Morrowroot rules. Calendar Board Party, Handcrafted Mythos, and Shapeshift sit in the same picker. Wafer Ascent leaves for the climb. One mute flag (`planesbound-audio-mute-v1`) is shared by the voyage, the soundtrack, the climb, and the shift stage.
 3. Name your traveler, keep/pick a player being (Human default), pick a companion being → **Begin**.
-4. For Astral Sea Voyage: from the hub scene, **Cast off into the Astral Sea**. **Seek a memory isle** and commit a reading. The Lighthouse pulse stays shut until you do. **Hold the name** locks a clean bearing. **Let the memory go** locks a bent bearing and costs 1 extra fatigue. Then take the bearing (quest completes; keep exploring). Mid-voyage, **Other play modes** returns to the mode picker without wiping the atlas.
-5. Ask the **Companion** anytime — counsel uses your location + party (Esc exits play / closes dialogs).
+4. For Astral Sea Voyage: from the hub scene, **Cast off into the Astral Sea**. **Seek a memory isle** and commit a reading. The Lighthouse pulse stays shut until you do. **Hold the name** locks a clean bearing. **Let the memory go** locks a bent bearing and costs 1 extra fatigue. Then take the bearing (quest completes; keep exploring). The domain soundtrack takes its discover cue from that reading, and its calendar pulse keeps the month. Mid-voyage, **Other play modes** returns to the mode picker without wiping the atlas.
+5. Ask the **Companion** anytime — counsel uses your location + party (Esc exits play / closes dialogs). On the standalone shift page, Esc leaves the wheel running.
 
 Save keys: `localStorage` `planesbound-game-v1` (voyage) and `planesbound-morrowroot-v1` (mode session). Files: `game.js`, `game.css`, `morrowroot-*.js`, `data/morrowroot/`.
 

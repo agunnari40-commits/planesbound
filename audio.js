@@ -47,13 +47,33 @@
       return ctx;
     }
 
+    function domainLayer() {
+      return root.PlanesboundDomainMusic || null;
+    }
+
+    function mythosOwnsAudio() {
+      const mythos = root.PlanesboundMythosPlay;
+      return !!(mythos && typeof mythos.isActive === "function" && mythos.isActive());
+    }
+
+    function resumeBed() {
+      if (mythosOwnsAudio()) return;
+      const layer = domainLayer();
+      if (layer && typeof layer.syncLocation === "function") {
+        if (musicLoc && !muted && !musicMuted) layer.syncLocation(musicLoc);
+        return;
+      }
+      if (musicLoc) startMusic(musicLoc);
+    }
+
     function setMuted(on) {
       muted = !!on;
       writeFlag(MUTE_KEY, muted);
       if (master) master.gain.setTargetAtTime(muted ? 0 : 1, (ctx && ctx.currentTime) || 0, 0.02);
-      // Keep musicLoc so unmute / setMusicMuted(false) can resume the bed.
+      domainLayer()?.setMuted?.(muted);
+      // Keep musicLoc so unmute can resume the bed. The domain layer owns that bed.
       if (muted) stopMusic(false);
-      else if (musicLoc && !musicMuted) startMusic(musicLoc);
+      else if (musicLoc && !musicMuted) resumeBed();
       return muted;
     }
 
@@ -68,8 +88,9 @@
     function setMusicMuted(on) {
       musicMuted = !!on;
       writeFlag(MUSIC_KEY, musicMuted);
+      domainLayer()?.setMusicMuted?.(musicMuted);
       if (musicMuted) stopMusic(false);
-      else if (musicLoc && !muted) startMusic(musicLoc);
+      else if (musicLoc && !muted) resumeBed();
       return musicMuted;
     }
 
@@ -247,6 +268,7 @@
     }
 
     function stopMusic(clearLoc) {
+      if (clearLoc) domainLayer()?.stop?.();
       if (clearLoc) musicLoc = null;
       if (!musicNodes || !ctx) {
         musicNodes = null;
@@ -278,6 +300,20 @@
     }
 
     function syncMusicForLocation(locationId) {
+      if (mythosOwnsAudio()) {
+        domainLayer()?.stop?.();
+        return;
+      }
+      const layer = domainLayer();
+      if (layer && typeof layer.syncLocation === "function") {
+        musicLoc = locationId || musicLoc || "hub";
+        layer.setMuted?.(muted);
+        layer.setMusicMuted?.(musicMuted);
+        if (!muted && !musicMuted) {
+          Promise.resolve(layer.syncLocation(musicLoc)).catch(() => {});
+        }
+        return;
+      }
       const astral =
         locationId === "astral-sea" ||
         locationId === "memory-isle" ||

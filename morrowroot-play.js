@@ -9,6 +9,17 @@
   let selectedMode = "astral_voyage";
   let selectedCourse = "race_lighthouse";
   let active = false;
+  let lastRealm = null;
+
+  function syncRealmBed() {
+    const realm = modeState && modeState.meta && modeState.meta.realmId;
+    if (!realm || realm === lastRealm) return;
+    lastRealm = realm;
+    const audio = window.PlanesboundAudio;
+    if (audio && audio.syncMusicForLocation) audio.syncMusicForLocation(realm);
+    else window.PlanesboundDomainMusic?.syncLocation?.(realm);
+    window.PlanesboundDomainMusic?.playStinger?.("shift");
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -47,7 +58,7 @@
   }
 
   function isMorrowrootMode(id) {
-    return id && id !== "astral_voyage";
+    return id && id !== "astral_voyage" && id !== "handcrafted_mythos" && id !== "wafer_ascent" && id !== "wisp_shift";
   }
 
   function fillModeSelect() {
@@ -104,6 +115,14 @@
       .join("");
   }
 
+  function stageLine(cal) {
+    if (cal.silence) return "The cross is silence.";
+    if (cal.audioSlot === "dragon-heart") return "A heartbeat in the teeth.";
+    if (cal.dim) return "The months after Geodehall open dim.";
+    if (cal.weenie) return "Something ahead is already visible.";
+    return "Shift, discover, ascend.";
+  }
+
   function renderModeScene() {
     if (!modeState || !active) return;
     const title = el("gameSceneTitle");
@@ -119,12 +138,24 @@
     const stageName =
       Data()?.items("clock_stages")?.[modeState.clockStage]?.name ||
       `Clock ${modeState.clockStage}`;
-    blurb.textContent = modeState.done
-      ? modeState.won
-        ? "Shared win — the household holds."
-        : "Shared loss — the winter took the round."
-      : `${stageName}. Season ${modeState.season || 1}. ${modeState.filler ? "[FILLER rules in play.]" : ""}`;
+    if (modeState.modeId === "calendar_board" && modeState.meta?.cal) {
+      const cal = modeState.meta.cal;
+      blurb.textContent = modeState.done
+        ? "Thirteen domains kept. The cross is silence."
+        : `Year ${cal.year} · ${cal.monthName} ${cal.beat} · ${cal.powers}. ${stageLine(cal)}`;
+    } else {
+      blurb.textContent = modeState.done
+        ? modeState.won
+          ? "Shared win — the household holds."
+          : "Shared loss — the winter took the round."
+        : `${stageName}. Season ${modeState.season || 1}. ${modeState.filler ? "[FILLER rules in play.]" : ""}`;
+    }
     paintHearth(scene, modeState.resources?.warmth ?? 0);
+    if (modeState.modeId === "calendar_board" && window.PlanesboundCalendarView) {
+      window.PlanesboundCalendarView.sync(scene, modeState);
+    } else {
+      window.PlanesboundCalendarView?.unmount(scene);
+    }
 
     const buttons = [];
     if (!modeState.done) {
@@ -209,6 +240,18 @@
           );
         }
         break;
+      case "calendar_board": {
+        const Cal = window.PlanesboundCalendarBoard;
+        const verbs = Cal ? Cal.verbs(s) : [];
+        for (const v of verbs) {
+          const shape = v.shape ? ` data-shape="${escapeHtml(v.shape)}"` : "";
+          const lean = v.lean ? " game-btn--astral" : "";
+          out.push(
+            `<button type="button" class="game-btn${lean}" data-mr="cal" data-verb="${escapeHtml(v.type)}"${shape}>${escapeHtml(v.label)}</button>`
+          );
+        }
+        break;
+      }
       case "wisp_race":
         out.push(`<button type="button" class="game-btn game-btn--astral" data-mr="leg">Run next leg</button>`);
         out.push(`<button type="button" class="game-btn" data-mr="leg-shard">Burn Lightshard (+1)</button>`);
@@ -232,15 +275,29 @@
 
     if (status) {
       status.innerHTML = `
-        <p class="game-meta-line">Mode: <strong>${escapeHtml(modeState.modeId)}</strong>${
+        <p class="game-meta-line">Mode: <strong>${escapeHtml(
+          modeState.modeId === "calendar_board" ? "Calendar Board Party" : modeState.modeId
+        )}</strong>${
           modeState.filler ? ' <span class="mr-filler">FILLER</span>' : ""
         }</p>
         <p class="game-meta-line">${escapeHtml(towns)} · BEYOND stays beyond the shores</p>
         <div class="mr-resources">${resourcesHtml(modeState.resources)}</div>
-        <p class="game-meta-line">Clock stage ${modeState.clockStage} · Holds ${modeState.holds}</p>
+        <p class="game-meta-line">${
+          modeState.modeId === "calendar_board" && modeState.meta?.cal
+            ? `Beat ${modeState.meta.cal.beat}/28 · ${escapeHtml(modeState.meta.cal.powers)} · sunk ${modeState.meta.cal.sunk}`
+            : `Clock stage ${modeState.clockStage} · Holds ${modeState.holds}`
+        }</p>
       `;
     }
     if (inv) {
+      if (modeState.modeId === "calendar_board" && modeState.meta?.cal) {
+        const purse = modeState.meta.cal.purse || {};
+        inv.innerHTML = `
+          <p class="game-meta-line">Purse ${purse.common || 0} common · ${purse.uncommon || 0} uncommon · ${purse.rare || 0} rare</p>
+          <p class="game-meta-line">Stored light ${modeState.meta.cal.storedLight} · slot ${escapeHtml(modeState.meta.cal.audioSlot)}</p>
+          <p class="game-meta-line">Boasts ${modeState.meta.cal.boast} · cosmetic only</p>
+        `;
+      } else {
       const structs = (modeState.structures || [])
         .map((id) => Data()?.byId("structures", id)?.name || id)
         .join(", ");
@@ -248,6 +305,7 @@
         <p class="game-meta-line">Hand: ${(modeState.hand || []).map(escapeHtml).join(", ") || "—"}</p>
         <p class="game-meta-line">Structures: ${escapeHtml(structs || "none")}</p>
       `;
+      }
     }
     if (journal) {
       const lines = (modeState.log || []).slice(-12).reverse();
@@ -305,6 +363,12 @@
   }
 
   function beginMorrowroot(name) {
+    if (selectedMode === "wisp_shift") {
+      active = false;
+      const stage = window.PlanesboundShiftStage;
+      if (stage) stage.open({ name: name || "Wisp" });
+      return;
+    }
     const start = () => {
       if (!Core()) return;
       const opts = {};
@@ -345,6 +409,8 @@
 
   function deactivate() {
     document.querySelector(".mr-hearth")?.remove();
+    lastRealm = null;
+    window.PlanesboundCalendarView?.unmount(document.getElementById("gameScene"));
     active = false;
     // Keep modeState in localStorage via save(); clear live flag only
     save();
@@ -369,6 +435,7 @@
     }
     if (act === "hub") {
       active = false;
+      lastRealm = null;
       modeState = null;
       save();
       showStartForModes();
@@ -393,10 +460,12 @@
     else if (act === "leg") action = {};
     else if (act === "leg-shard") action = { burnShard: true };
     else if (act === "leg-breath") action = { motherBreath: true };
+    else if (act === "cal") action = { type: btn.dataset.verb, shape: btn.dataset.shape || undefined };
     else action = {};
 
     modeState = Core().step(modeState, action);
     save();
+    syncRealmBed();
     renderModeScene();
   }
 
@@ -430,6 +499,8 @@
       shell.dataset.open = "false";
     }
     active = false;
+    lastRealm = null;
+    window.PlanesboundAudio?.stopMusic?.(true);
   }
 
   function onStartSubmitIntercept(ev) {
@@ -446,6 +517,17 @@
       }
       const q = new URLSearchParams({ name });
       location.href = "ascent.html?" + q.toString();
+      return;
+    }
+    if (selectedMode === "wisp_shift") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const name = (el("gamePlayerName")?.value || "").trim();
+      if (!name) {
+        el("gamePlayerName")?.focus();
+        return;
+      }
+      beginMorrowroot(name);
       return;
     }
     if (!isMorrowrootMode(selectedMode)) {
@@ -501,6 +583,7 @@
   function api() {
     return {
       isActive: () => active,
+      currentPlace: () => (active && modeState && modeState.meta && modeState.meta.realmId) || null,
       deactivate,
       getModeState: () => (modeState ? { ...modeState, resources: { ...modeState.resources } } : null),
       getSelectedMode: () => selectedMode,

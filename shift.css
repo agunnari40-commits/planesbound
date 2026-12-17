@@ -1,0 +1,41 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #07060c;
+  color: #f4efe2;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+body.shift-page {
+  overflow: hidden;
+}
+
+#shiftRoot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #07060c;
+}
+
+#shiftRoot[hidden] {
+  display: none;
+}
+
+#shiftCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
