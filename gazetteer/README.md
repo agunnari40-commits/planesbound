@@ -4,6 +4,8 @@ A short third-person journey. You are the last surveyor of a dissolved office, s
 
 All shapes are built in code. Stone, salt, glass, bronze, cloth, water, and the dusk sky are procedural surfaces on the same coast — nothing here is a copied texture, character, brand, or recorded asset. All music and sound are synthesized in the browser.
 
+Shale spurs on the steeper ground, and the stone shelf beside the orchard, adapt mesh-building from the [BaroviAstra](https://github.com/LazyLuigi/BaroviAstra) flight engine (MIT; see `licenses/baroviastra-engine.txt`). The Barovia setting, map, names, routes, and textures were not brought in. The shelf is a ruin you can walk through. It is not a fourth place to chart.
+
 ## Install and play
 
 From the repository root:

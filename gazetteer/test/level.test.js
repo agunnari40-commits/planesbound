@@ -13,10 +13,14 @@ import {
   POOL,
   PROPS,
   SPAWN,
+  SHELF,
   STAIR,
+  STRATA,
   VENTS,
   WHITE_ROOM,
   WISPS,
+  pathDistance,
+  shelfPiers,
   deckTop,
   heightAt,
   inChartRange,
@@ -258,6 +262,24 @@ test('the staff only lands in front of the surveyor', () => {
   assert.equal(behind, false);
   assert.equal(wide, false);
   assert.ok(STAFF.range > 2);
+});
+
+test('shale spurs and the stone shelf stay off the chart routes', () => {
+  assert.ok(STRATA.length >= 6, `only ${STRATA.length} spurs placed`);
+  for (const spur of STRATA) {
+    assert.ok(pathDistance(spur.x, spur.z) > 5, `spur on a route at ${spur.x.toFixed(1)}, ${spur.z.toFixed(1)}`);
+    assert.ok(heightAt(spur.x, spur.z) > 0.7);
+    for (const wisp of WISPS) {
+      assert.ok(Math.hypot(spur.x - wisp.x, spur.z - wisp.z) > 4.5, `${wisp.id} wisp crowded by a spur`);
+    }
+  }
+  assert.ok(pathDistance(SHELF.x, SHELF.z) > 6);
+  assert.ok(heightAt(SHELF.x, SHELF.z) > 0.8);
+  assert.equal(movementAllowed(SHELF.x, SHELF.z, SHELF.x + 0.2, SHELF.z), true);
+  for (const pier of shelfPiers()) {
+    assert.ok(pathDistance(pier.x, pier.z) > 4);
+    assert.ok(Math.hypot(pier.x - SHELF.x, pier.z - SHELF.z) > 1.5);
+  }
 });
 
 test('salt vents warn before they burst', () => {
