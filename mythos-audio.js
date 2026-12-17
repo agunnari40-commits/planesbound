@@ -29,6 +29,7 @@
     let timer = 0;
     let slotId = "silence";
     let heart = null;
+    let heartFrame = null;
 
     function ac() {
       const AC = root.AudioContext || root.webkitAudioContext;
@@ -62,7 +63,7 @@
 
     function tone(freq, type, gain, dur, delay) {
       const c = ac();
-      if (!c || slotId === "silence") return;
+      if (!c || slotId === "silence" || gameMuted()) return;
       const t0 = c.currentTime + (delay || 0);
       const o = c.createOscillator();
       const g = c.createGain();
@@ -79,7 +80,7 @@
 
     function noise(gain, dur) {
       const c = ac();
-      if (!c || slotId === "silence") return;
+      if (!c || slotId === "silence" || gameMuted()) return;
       const n = Math.floor(c.sampleRate * dur);
       const buf = c.createBuffer(1, n, c.sampleRate);
       const data = buf.getChannelData(0);
@@ -97,10 +98,34 @@
       src.start();
     }
 
+    function gameMuted() {
+      const audio = root.PlanesboundAudio;
+      return !!(audio && typeof audio.isMuted === "function" && audio.isMuted());
+    }
+
     function stopHeart() {
       if (heart) {
         clearInterval(heart);
         heart = null;
+      }
+      if (heartFrame) {
+        cancelAnimationFrame(heartFrame);
+        heartFrame = null;
+      }
+    }
+
+    function playSpec(spec) {
+      if (!spec || gameMuted() || slotId === "silence") return;
+      if (spec.kind === "tone") tone(spec.freq, spec.type, spec.gain, spec.dur, spec.delay || 0);
+      if (spec.kind === "noise") noise(spec.gain, spec.dur);
+      if (spec.kind === "tick") tone(spec.freq, "square", spec.gain, spec.dur, 0);
+      if (spec.kind === "box") {
+        spec.notes.forEach((n, i) => tone(n, "triangle", spec.gain, 0.25, i * 0.22));
+      }
+      if (spec.kind === "heart") {
+        tone(spec.freq, "sine", spec.gain, 0.18, 0);
+        tone(spec.freq * 1.5, "triangle", spec.gain * 0.4, 0.09, 0.16);
+        envGain(0);
       }
     }
 
@@ -109,29 +134,29 @@
       const spec = SLOTS[slotId];
       stopHeart();
       ac();
-      if (slotId === "silence") {
+      if (slotId === "silence" || gameMuted()) {
         envGain(5);
         if (master && ctx) master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
         return slotId;
       }
       if (master && ctx) master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.08);
       if (spec.kind === "heart") {
-        const pulse = () => {
-          tone(spec.freq, "sine", spec.gain, 0.18, 0);
-          tone(spec.freq * 1.5, "triangle", spec.gain * 0.4, 0.09, 0.16);
-          envGain(0);
+        let prev = 0;
+        const loop = () => {
+          if (slotId !== "heartbeat") return;
+          const phase = ((performance.now() / 1000) % 0.72) / 0.72;
+          if (prev < 0.5 && phase >= 0.5) playSpec(spec);
+          prev = phase;
+          heartFrame = requestAnimationFrame(loop);
         };
-        pulse();
-        heart = setInterval(pulse, 720);
+        heartFrame = requestAnimationFrame(loop);
         return slotId;
       }
-      if (spec.kind === "tone") tone(spec.freq, spec.type, spec.gain, spec.dur, spec.delay || 0);
-      if (spec.kind === "noise") noise(spec.gain, spec.dur);
-      if (spec.kind === "tick") tone(spec.freq, "square", spec.gain, spec.dur, 0);
-      if (spec.kind === "box") {
-        spec.notes.forEach((n, i) => tone(n, "triangle", spec.gain, 0.25, i * 0.22));
+      playSpec(spec);
+      if (spec.every) {
+        heart = setInterval(() => playSpec(spec), spec.every * 1000);
       }
-      envGain(spec.kind === "heart" ? 0 : 3);
+      envGain(3);
       return slotId;
     }
 

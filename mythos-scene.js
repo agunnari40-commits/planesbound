@@ -122,13 +122,31 @@ function buildUmactilis(state, hits) {
   membrane.name = "membrane";
   tag(membrane, { type: "shift", form: "quiet" }, hits);
   g.add(membrane);
+  const truth = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), mat("#f6e7b2", "#fff6e0", 1.4));
+  truth.position.set(0, 1.15, -1.4);
+  truth.visible = false;
+  tag(truth, { type: "truth" }, hits);
+  g.add(truth);
   g.add(starOfChaos(1.2, mat("#8a93a3", "#d9d3c6", 0.2)));
+  let peelAt = null;
   return {
     group: g,
     update(t, s) {
       const peeled = s.form === "quiet" || s.phase !== "arrive";
-      membrane.scale.setScalar(peeled ? 1 + Math.min(2.2, t * 0.15) : 1);
-      membrane.material.opacity = peeled ? Math.max(0, 0.22 - (s.phase === "arrive" ? 0 : 0.2)) : 0.28;
+      if (!peeled) {
+        peelAt = null;
+        membrane.visible = true;
+        membrane.scale.setScalar(1);
+        membrane.material.opacity = 0.28;
+        truth.visible = false;
+      } else {
+        if (peelAt == null) peelAt = t;
+        const k = Math.min(1, (t - peelAt) / 0.8);
+        membrane.scale.setScalar(1 + k * 0.45);
+        membrane.material.opacity = 0.28 * (1 - k);
+        membrane.visible = k < 1;
+        truth.visible = k >= 1 && s.phase !== "discovered" && s.phase !== "ascended";
+      }
       ring.rotation.y = REDUCED ? 0 : t * 0.05;
     },
     place(camera, t, s) {
@@ -167,8 +185,10 @@ function buildSolmaris(state, hits) {
     group: g,
     update(t) {
       sun.rotation.y = t * 0.15;
-      reliefs.forEach((box, i) => {
-        const speed = 0.6 + i * 0.35;
+      const melody = ["coldharrow", "kettlecross", "owlgate", "drumrest"];
+      reliefs.forEach((box) => {
+        const rank = melody.indexOf(box.userData.hit.token);
+        const speed = rank >= 0 ? 0.4 + rank * 0.45 : 2.6;
         box.material.emissiveIntensity = 0.15 + Math.abs(Math.sin(t * speed)) * 0.9;
       });
       vestra.position.y = 0.15 + Math.sin(t * 2) * 0.05;
@@ -567,7 +587,7 @@ function buildVyrn(hits) {
   return {
     group: g,
     update(t, s) {
-      const phase = (t % 0.72) / 0.72;
+      const phase = beatPhaseOf(t);
       const crest = Math.pow(Math.max(0, Math.sin(phase * Math.PI)), 1.4);
       heart.scale.setScalar(1 + crest * 0.55);
       eye.visible = s.phase === "discovered" || s.phase === "ascended";
@@ -577,6 +597,13 @@ function buildVyrn(hits) {
       camera.lookAt(0, 0.3, 0);
     },
   };
+}
+
+const BEAT_SEC = 0.72;
+
+function beatPhaseOf(t) {
+  const wrapped = ((t % BEAT_SEC) + BEAT_SEC) % BEAT_SEC;
+  return wrapped / BEAT_SEC;
 }
 
 function createView(canvas) {
@@ -716,8 +743,7 @@ function createView(canvas) {
     },
     pick,
     beatPhase() {
-      const t = performance.now() / 1000;
-      return (t % 0.72) / 0.72;
+      return beatPhaseOf(performance.now() / 1000);
     },
     fps() {
       return fps;

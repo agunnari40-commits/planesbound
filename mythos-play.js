@@ -32,6 +32,7 @@
       '<canvas id="mythosCanvas" aria-label="Mythos roads"></canvas>' +
       '<p class="mythos-kicker" id="mythosKicker"></p>' +
       '<p class="mythos-voice" id="mythosVoice" aria-live="polite"></p>' +
+      '<button type="button" class="mythos-road" id="mythosRoad" hidden>The lip</button>' +
       '<button type="button" class="mythos-rise" id="mythosRise" hidden>Rise</button>' +
       '<button type="button" class="mythos-leave" id="mythosLeave">Leave</button>';
     layer.appendChild(rootEl);
@@ -39,7 +40,17 @@
     rootEl.querySelector("#mythosRise").addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (!state) return;
+      if (state.phase === "ascended" && state.domainId !== "umactilis") {
+        act({ type: "travel", domainId: "umactilis" });
+        return;
+      }
       act({ type: "ascend" });
+    });
+    rootEl.querySelector("#mythosRoad").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      act({ type: "travel", domainId: "umactilis" });
     });
     rootEl.querySelector("#mythosLeave").addEventListener("click", (e) => {
       e.preventDefault();
@@ -80,11 +91,27 @@
     }
     if (voice) {
       const q = questionLine(state);
-      const last = state.log[state.log.length - 1] || row.ani.arrive;
+      const inscribed =
+        state.domainId === "umactilis" && state.phase === "shifted"
+          ? "The near stone reads: i am a light that was inside a skin."
+          : "";
+      const last = inscribed || state.log[state.log.length - 1] || row.ani.arrive;
       const hint = state.hint ? " The room leans toward " + state.hint + "." : "";
       voice.textContent = (q || last) + hint;
     }
-    if (rise) rise.hidden = state.phase !== "discovered";
+    if (rise) {
+      if (state.phase === "discovered") {
+        rise.hidden = false;
+        rise.textContent = "Rise";
+      } else if (state.phase === "ascended" && state.domainId !== "umactilis") {
+        rise.hidden = false;
+        rise.textContent = "The lip";
+      } else {
+        rise.hidden = true;
+      }
+    }
+    const road = rootEl.querySelector("#mythosRoad");
+    if (road) road.hidden = state.domainId === "umactilis";
     if (view) view.setState(state);
     const nextSlot = slotFor(state);
     if (audio && nextSlot !== slotNow) {
@@ -160,6 +187,11 @@
     }
     if (!audio && window.PlanesboundMythosAudio) audio = window.PlanesboundMythosAudio.createAudio();
     window.PlanesboundGame?.setPlayOpen?.(true);
+    try {
+      window.PlanesboundAudio?.stopMusic?.(true);
+    } catch (_) {
+      /* the open path can restart a location bed */
+    }
     const start = document.getElementById("gameStart");
     const shell = document.getElementById("gameShell");
     if (start) {
@@ -203,16 +235,23 @@
       act({ type: "discover", choice: hit.choice });
       return;
     }
+    if (hit.type === "truth") {
+      const sol = domains().solution("umactilis", state);
+      act({ type: "discover", truth: sol.truth });
+      return;
+    }
     if (hit.type === "beat") {
       const phase = view.beatPhase();
       const wide = (state.pity || 0) >= 2 ? 0.18 : 0.1;
-      const onBeat = phase < wide || phase > 1 - wide;
-      const late = !onBeat && (phase < wide + 0.08 || phase > 1 - (wide + 0.08));
+      const dist = Math.abs(phase - 0.5);
+      const onBeat = dist <= wide;
+      const late = !onBeat && dist <= wide + 0.08;
       act({ type: "beat", onBeat, late });
       return;
     }
     if (hit.type === "gear") {
-      gears[hit.index] = ((gears[hit.index] || 0) + 1) % 14;
+      const spans = [14, 29, 9];
+      gears[hit.index] = ((gears[hit.index] || 0) + 1) % spans[hit.index];
       const voice = rootEl.querySelector("#mythosVoice");
       if (voice) voice.textContent = "The wheels read " + gears.join(", ") + ". The axle will take them.";
       return;
@@ -241,10 +280,18 @@
     if (e.key === "q" || e.key === "Q") {
       e.preventDefault();
       const row = domains().byId(state.domainId);
-      act({ type: "shift", form: row.form });
-    } else if ((e.key === "r" || e.key === "R") && state.phase === "discovered") {
-      e.preventDefault();
-      act({ type: "ascend" });
+      const sol = domains().solution(state.domainId, state);
+      const form =
+        sol.kind === "shifts" ? sol.seq[Math.min(state.progress, sol.seq.length - 1)] : row.form;
+      act({ type: "shift", form });
+    } else if (e.key === "r" || e.key === "R") {
+      if (state.phase === "discovered") {
+        e.preventDefault();
+        act({ type: "ascend" });
+      } else if (state.phase === "ascended" && state.domainId !== "umactilis") {
+        e.preventDefault();
+        act({ type: "travel", domainId: "umactilis" });
+      }
     }
   }
 
@@ -271,6 +318,11 @@
       start: begin,
       act,
       step: apply,
+      applyMute() {
+        if (!audio || !state) return;
+        slotNow = "";
+        sync();
+      },
       getState: () => state,
       fps: () => (view && view.fps ? view.fps() : 0),
       firstFrameAt: () => (view && view.firstFrameAt ? view.firstFrameAt() : 0),

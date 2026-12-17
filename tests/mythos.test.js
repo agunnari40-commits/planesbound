@@ -77,6 +77,10 @@ describe("thirteen domains, none of them a template", () => {
     assert.equal(today.length, 7);
     assert.notEqual(today[6].prompt, other[6].prompt);
     assert.match(today[6].choices[0], /Year 1994, December 2/);
+    const later = Calendar.reckon(new Date(Date.UTC(2027, 11, 17)));
+    assert.equal(later.year, 1995);
+    assert.equal(later.phrase, "Year 1995, December 2");
+    assert.equal(Domains.questionSet(later)[6].choices[0], later.phrase);
     assert.equal(Domains.secretFor("vera", Calendar.reckon(TODAY)).id, "december-door");
     assert.equal(Domains.secretFor("solmaris", Calendar.reckon(TODAY)), null);
   });

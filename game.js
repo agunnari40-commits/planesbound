@@ -2189,7 +2189,8 @@
     if (open) {
       document.getElementById("companionDialog")?.setAttribute("data-game-mode", "1");
       AudioCues.ensure?.();
-      AudioCues.syncMusicForLocation?.(state.location || "hub");
+      if (window.PlanesboundMythosPlay?.isActive?.()) AudioCues.stopMusic?.(true);
+      else AudioCues.syncMusicForLocation?.(state.location || "hub");
       syncMuteButton();
     } else {
       AudioCues.stopMusic?.(true);
@@ -2653,9 +2654,10 @@
       AudioCues.toggleMute?.();
       AudioCues.ui?.();
       syncMuteButton();
-      if (!AudioCues.isMuted?.() && playOpen) {
+      if (!AudioCues.isMuted?.() && playOpen && !window.PlanesboundMythosPlay?.isActive?.()) {
         AudioCues.syncMusicForLocation?.(state.location || "hub");
       }
+      window.PlanesboundMythosPlay?.applyMute?.();
     });
     syncMuteButton();
     el("gameSceneActions")?.addEventListener("click", onSceneClick);

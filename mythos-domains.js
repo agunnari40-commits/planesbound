@@ -45,11 +45,13 @@
     choices: ["The cost you paid", "A new town", "A gear"],
     answer: 0,
   };
-  const VERA_DECEMBER = {
-    prompt: "What morning is this?",
-    choices: ["Year 1994, December 2", "The first morning of the womb", "A morning with no number"],
-    answer: 0,
-  };
+  function decemberQuestion(cal) {
+    return {
+      prompt: "What morning is this?",
+      choices: [cal.phrase, "The first morning of the womb", "A morning with no number"],
+      answer: 0,
+    };
+  }
 
   const DOMAINS = [
     {
@@ -447,7 +449,7 @@
   for (const d of DOMAINS) BY_ID[d.id] = d;
 
   function questionSet(cal) {
-    const last = cal && cal.monthId === "vera" && cal.day === 2 ? VERA_DECEMBER : VERA_ORDINARY;
+    const last = cal && cal.monthId === "vera" && cal.day === 2 ? decemberQuestion(cal) : VERA_ORDINARY;
     return VERA_BASE.concat([last]);
   }
 

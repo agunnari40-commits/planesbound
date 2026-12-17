@@ -46,6 +46,7 @@
   max-width: 46rem;
 }
 .mythos-rise,
+.mythos-road,
 .mythos-leave {
   position: absolute;
   appearance: none;
@@ -59,12 +60,17 @@
   cursor: pointer;
   text-shadow: 0 0 12px rgba(255, 200, 120, 0.95);
 }
-.mythos-rise {
+.mythos-rise,
+.mythos-road {
   right: 6%;
   bottom: 10%;
   font-size: 0.95rem;
 }
-.mythos-rise[hidden] {
+.mythos-road {
+  bottom: 16%;
+}
+.mythos-rise[hidden],
+.mythos-road[hidden] {
   display: none !important;
 }
 .mythos-leave {
