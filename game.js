@@ -39,6 +39,22 @@
   }
 
   let travelToastTimer = 0;
+  let dialogueDuckTimer = 0;
+
+  function DomainMusic() {
+    return window.PlanesboundDomainMusic || null;
+  }
+
+  function paintDomain() {
+    const node = el("gameDomainReadout");
+    const music = DomainMusic();
+    if (!node || !music) return;
+    const snap = music.snapshot();
+    const cal = snap.calendar;
+    const name = snap.domainName || "Quiet";
+    const when = cal.kind === "reset" ? "Reset day" : cal.kind === "leap" ? "Leap day" : `${cal.monthName} ${cal.day}`;
+    node.textContent = `${name} · ${when} · ${cal.bpm}`;
+  }
   let combatFloatSeq = 0;
 
   const LOCATIONS = {
@@ -351,6 +367,16 @@
 
   function companionSay(line) {
     pushJournal(`Companion: ${line}`);
+    const music = DomainMusic();
+    if (!music) return;
+    music.setDialogue(true);
+    if (dialogueDuckTimer) clearTimeout(dialogueDuckTimer);
+    dialogueDuckTimer = setTimeout(() => {
+      const dialog = document.getElementById("companionDialog");
+      if (dialog && dialog.dataset.open === "true") return;
+      music.setDialogue(false);
+      dialogueDuckTimer = 0;
+    }, 2200);
   }
 
   function nextObjectiveHint() {
@@ -497,13 +523,14 @@
     state.chapterComplete = true;
     state.flags.chapterReady = true;
     pushJournal("Chapter complete: First Crossing of the Astral Sea — shore secured.");
+    DomainMusic()?.playStinger?.("ascend");
     companionSay("Chapter closed. Continue exploring, or begin a new voyage from the hub.");
     save();
     showChapterComplete(true);
   }
 
   function markObjective(id) {
-    if (state.objectives[id]) return;
+    if (state.objectives[id]) return null;
     state.objectives[id] = true;
     const q1 = QUESTS["cross-astral-sea"];
     const q2 = QUESTS["inner-ring-shore"];
@@ -513,6 +540,7 @@
       id;
     pushJournal(`Objective complete: ${label}`);
     AudioCues.quest();
+    let cue = id === "discover" ? "discover" : null;
 
     if (!state.questComplete && q1.objectives.every((o) => state.objectives[o.id])) {
       state.questComplete = true;
@@ -521,6 +549,7 @@
         "Quest complete: Cross the Astral Sea. New charge: First Shore of the Inner Ring — seek a color pool."
       );
       grantMilestone();
+      cue = "ascend";
     }
     if (
       state.shoreQuestActive &&
@@ -538,6 +567,7 @@
       }
     }
     save();
+    return cue;
   }
 
   function pickTravelEvent() {
@@ -636,7 +666,8 @@
     state.isleChecked = true;
     pushJournal(reading.journal);
     companionSay(reading.companion);
-    markObjective("discover");
+    const cue = markObjective("discover");
+    DomainMusic()?.playStinger?.(cue || "discover");
     return true;
   }
 
@@ -1911,7 +1942,11 @@
       }
     }
 
-    if (loc === "astral-sea") markObjective("embark");
+    let travelCue = null;
+    const noteCue = (next) => {
+      if (next === "ascend" || (next && travelCue !== "ascend")) travelCue = next;
+    };
+    if (loc === "astral-sea") noteCue(markObjective("embark"));
     if (loc === "memory-isle") {
       if (!hasItem("memory-shard")) {
         addItem({
@@ -1922,9 +1957,9 @@
         pushJournal("Discovery: claimed a Memory Shard on the isle.");
       }
     }
-    if (loc === "lighthouse-bearing") markObjective("bearing");
-    if (loc === "color-pool") markObjective("pool");
-    if (loc === "mineral-shore") markObjective("shore");
+    if (loc === "lighthouse-bearing") noteCue(markObjective("bearing"));
+    if (loc === "color-pool") noteCue(markObjective("pool"));
+    if (loc === "mineral-shore") noteCue(markObjective("shore"));
 
     save();
     render();
@@ -1933,6 +1968,7 @@
       showTravelToast(LOCATIONS[loc]?.title || loc, nextObjectiveHint());
       AudioCues.travel();
       AudioCues.syncMusicForLocation?.(loc);
+      DomainMusic()?.playStinger?.(travelCue || "shift");
     }
 
     const wantsIsle = loc === "memory-isle" && !state.isleChecked;
@@ -2210,10 +2246,17 @@
     if (open) {
       document.getElementById("companionDialog")?.setAttribute("data-game-mode", "1");
       AudioCues.ensure?.();
-      AudioCues.syncMusicForLocation?.(state.location || "hub");
+      if (!window.PlanesboundMythosPlay?.isActive?.()) {
+        const realm = window.PlanesboundMorrowrootPlay?.currentPlace?.();
+        AudioCues.syncMusicForLocation?.(realm || state.location || "hub");
+      }
       syncMuteButton();
     } else {
       AudioCues.stopMusic?.(true);
+    }
+    if (window.PlanesboundMythosPlay?.isActive?.()) {
+      window.PlanesboundMythosPlay.sync?.();
+      return;
     }
     if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
       window.PlanesboundMorrowrootPlay.render?.();
@@ -2233,6 +2276,12 @@
   }
 
   function render() {
+    paintDomain();
+    if (window.PlanesboundMythosPlay?.isActive?.()) {
+      window.PlanesboundMythosPlay.sync?.();
+      window.PlanesboundGame = api();
+      return;
+    }
     if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
       window.PlanesboundMorrowrootPlay.render?.();
       window.PlanesboundGame = api();
@@ -2541,6 +2590,8 @@
     save();
     showStart(false);
     render();
+    // Mode select stops the bed and forgets the place. The new voyage has to start its own.
+    AudioCues.syncMusicForLocation?.(state.location || "hub");
   }
 
   function newVoyage() {
@@ -2564,6 +2615,11 @@
     clearStageFlourishTimer();
     teardownEncounterStage();
     renderEncounter();
+    try {
+      window.PlanesboundMythosPlay?.deactivate?.();
+    } catch (_) {
+      /* ignore */
+    }
     try {
       window.PlanesboundMorrowrootPlay?.deactivate?.();
     } catch (_) {
@@ -2674,11 +2730,17 @@
       AudioCues.toggleMute?.();
       AudioCues.ui?.();
       syncMuteButton();
-      if (!AudioCues.isMuted?.() && playOpen) {
-        AudioCues.syncMusicForLocation?.(state.location || "hub");
-      }
-    });
+      });
     syncMuteButton();
+    paintDomain();
+    document.addEventListener("planesbound-domain-music", paintDomain);
+    const companionDialog = document.getElementById("companionDialog");
+    if (companionDialog && typeof MutationObserver === "function") {
+      const watchDialogue = new MutationObserver(() => {
+        DomainMusic()?.setDialogue?.(companionDialog.dataset.open === "true");
+      });
+      watchDialogue.observe(companionDialog, { attributes: true, attributeFilter: ["data-open"] });
+    }
     el("gameSceneActions")?.addEventListener("click", onSceneClick);
     el("gameSide")?.addEventListener("click", onSceneClick);
     el("gameContinueExplore")?.addEventListener("click", () => {

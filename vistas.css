@@ -1,0 +1,72 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #07080c;
+  color: #f3ecdf;
+  font-family: "Source Serif 4", "Palatino Linotype", Palatino, serif;
+}
+
+#vistas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#vistasRead {
+  position: fixed;
+  left: 50%;
+  bottom: 7vh;
+  transform: translateX(-50%);
+  width: min(38rem, 88vw);
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.72);
+}
+
+#vistasName {
+  margin: 0;
+  font-family: Cinzel, "Palatino Linotype", serif;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+
+#vistasLine {
+  margin: 0.45rem 0 0;
+  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  line-height: 1.45;
+  color: #f7f1e6;
+}
+
+#vistasWhen {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: #e7d7b0;
+}
+
+#vistasLeave {
+  position: fixed;
+  left: 1.1rem;
+  bottom: 1rem;
+  color: rgba(243, 236, 223, 0.55);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+
+#vistasLeave:hover,
+#vistasLeave:focus {
+  color: #f3ecdf;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}

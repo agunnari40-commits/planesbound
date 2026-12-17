@@ -20,7 +20,9 @@ The era in this setting is 47600. The towns are the Ten Towns. The sigil, where 
 
 7. **A finished session is sticky.** Another step does not mint lightshards, food, or inventory. Proof: `step` returns immediately when `done` is set. The old race and expedition were counterexamples: stepping after a win added another lightshard or kept changing chill and the win flag.
 
-8. **Guided play of every mode reaches a win or a loss.** Caps: voyage 16, campaign 220, hearth 48, homestead 80, raid 48, expedition 10, cards 12, race 18. Proof: the guided third of the 10,000 sessions all finished. Old counterexamples: homestead never ended, cards never ended, astral `step` was a no-op.
+8. **Guided play of every mode reaches a win or a loss.** Caps: voyage 16, campaign 220, hearth 48, homestead 80, raid 48, expedition 10, cards 12, race 18, calendar board 220. Proof: the guided third of the 10,000 sessions all finished. Old counterexamples: homestead never ended, cards never ended, astral `step` was a no-op.
+
+8b. **Calendar Board Party.** Nine modes share the 10,000 sessions: the original eight, plus the calendar board. Wafer seeds stay in their own loop. A guided calendar run clears all 13 month-domains and then mints nothing. Shift changes that month's power. The cross (the seam into Umactilis) pays no loot and the slot is silence. December opens on the dragon-heart slot. 17 Dec 2026 reckons as Year 1994, December 2. Era 47600. Junk input stays finite and non-negative. Proof: `tests/calendar-board.test.js` and the calendar rows of `tools/stress-swarm.js`. Mythos sessions run in the same command and do not change those seeds.
 
 9. **Strike damage is the hearth's roll, 1..3, and it never raises raider HP inside one wave.** A client value of 999, −40, NaN, or Infinity is logged as a claimed blow and then rolled. Proof: two raids with the same seed and those payloads end on the same HP line, all between 0 and 3. Old counterexample: negative damage left a raider at HP 503.
 
@@ -65,4 +67,10 @@ Not used, because this game has neither: guns, cars, or a driving model.
 
 ## Wafer ascent
 
-`node tools/wafer-stress.js` runs 10,000 sessions on the thirteen wheel climb. `node tools/stress-swarm.js --wafer` runs the original eight mode swarm, then the wafer sessions. The eight mode seed map is unchanged. Guided climbs must finish. A strike the client names, including 999 or a negative blow, is replaced by the wheel's own roll and cannot empty the wisp. Glint does not mint after the year closes.
+`node tools/wafer-stress.js` runs 10,000 sessions on the thirteen wheel climb. `node tools/stress-swarm.js --wafer` runs the mode swarm, then the wafer sessions. Wafer seeds are a separate loop, so they do not reshuffle the mode seeds. Guided climbs must finish. A strike the client names, including 999 or a negative blow, is replaced by the wheel's own roll and cannot empty the wisp. Glint does not mint after the year closes.
+
+## Shapeshift wheel
+
+Checked by `node tools/stress-shift.js` (10,000 seeded sessions: guided ascent, random mash, garbage input) and `node --test tests/shift-systems.test.js`.
+
+The wisp wears three forms (lantern spark, courier mote, guide flame). The Hunter never shapeshifts. Momentum is kept across a peel. The first form pressed during a resolving peel is the one that lands. Light cannot fall through 1. A finished wheel ignores further input. Ascending spends lumen, and later domains pay a larger discovery. Each of the 13 domains answers the same press with a different world. The gale domain drops a walking spark and carries a fast mote. A flame lays its bridge ahead of itself so the road spans the gale. A spark repair sticks on the cell it enters. The cross, the peel between domains, is silence. The dragon ducks the bed under a heartbeat. Year 1 opens 1 July AD 33, so 17 Dec 2026 is Year 1994, December 2, and December choirs the dragon. The era is 47600. The sigil is an eight-ray Star of Chaos. Closing the stage stops its oscillators. On the standalone page, Escape leaves the wheel running.
