@@ -330,13 +330,20 @@
       return true;
     }
     if (action.type === "vent") {
-      if (!pay(state, "ember", 1)) {
-        block(state, "no ember-glass to vent the kiln");
+      var hot = d.lit > 0 && d.heat[d.lit - 1] >= 4;
+      if (!d.cracked && !hot) {
+        block(state, "nothing is overflowing");
         return false;
+      }
+      if (pay(state, "ember", 1)) {
+        say(state, "Ember-glass drinks the overflow. The crack closes.");
+      } else {
+        harmWarmth(state, 1);
+        c.sunk += 1;
+        say(state, "No ember-glass left. The overflow leaves through your warmth, and the crack closes.");
       }
       if (d.lit > 0) d.heat[d.lit - 1] = Math.max(0, d.heat[d.lit - 1] - 3);
       d.cracked = false;
-      say(state, "Ember-glass drinks the overflow. The crack closes.");
       return true;
     }
     if (action.type === "seek") {
@@ -450,16 +457,20 @@
       return true;
     }
     if (action.type === "dissolve") {
+      if (d.clog && !d.needle) {
+        d.clog = false;
+        say(state, "The named card was not the needle. It falls, and the sieve opens.");
+      }
       if (d.clog) {
         block(state, "a named card cannot dissolve. It clogs the sieve.");
         return false;
       }
       d.dissolved += 1;
       c.beat = Math.min(28, c.beat + 1);
-      if (d.dissolved >= 3 && d.names === 0) {
+      if (d.dissolved >= 3) {
         d.needle = true;
         c.weenie = true;
-        say(state, "Three unnamed cards are gone. The absence is the Needlesphere.");
+        say(state, d.names === 0 ? "Three unnamed cards are gone. The absence is the Needlesphere." : "Three cards are gone. The absence is the Needlesphere.");
       } else {
         say(state, "The bottom card becomes grit and is gone.");
       }
@@ -471,14 +482,18 @@
         return false;
       }
       d.names += 1;
-      d.clog = true;
       if (c.purse.common > 0) {
         c.purse.common -= 1;
         c.sunk += 1;
       } else {
         c.pity += 1;
       }
-      say(state, "Your name is on the card. A memory blanks to pay for it. The sieve clogs.");
+      if (d.needle) {
+        d.clog = true;
+        say(state, "Your name is on the card around the needle. A memory blanks to pay for it. The sieve clogs.");
+      } else {
+        say(state, "You named a card that was still going to fall. The sieve stays open.");
+      }
       return true;
     }
     if (action.type === "thread") {
@@ -591,8 +606,9 @@
         return false;
       }
       if (!pay(state, "food", 1)) {
-        block(state, "nothing left to lose at the ford");
-        return false;
+        harmWarmth(state, 1);
+        c.sunk += 1;
+        say(state, "The ford takes warmth. The painted price was never the food.");
       }
       d.losses += 1;
       if (d.losses >= 2) d.known = true;
@@ -632,10 +648,12 @@
   }
 
   function nextDownbeat(beat) {
-    if (beat < 8) return 8;
-    if (beat < 15) return 15;
-    if (beat < 22) return 22;
-    return Math.min(28, beat + 1);
+    var marks = [1, 8, 15, 22];
+    var i;
+    for (i = 0; i < marks.length; i++) {
+      if (beat <= marks[i]) return marks[i];
+    }
+    return beat;
   }
 
   function actDecember(state, action) {
@@ -676,7 +694,8 @@
     }
     if (action.type === "still") {
       var down = c.beat === 1 || c.beat === 8 || c.beat === 15 || c.beat === 22;
-      if (d.pulsed && d.ribs >= 1 && (down || c.pity >= 2)) {
+      var late = c.beat > 22;
+      if (d.pulsed && d.ribs >= 1 && (down || late || c.pity >= 2)) {
         d.gap = true;
         c.phase = "gap";
         c.weenie = true;
@@ -695,7 +714,7 @@
         return false;
       }
       d.jaw += 1;
-      c.beat = Math.min(28, c.beat + 1);
+      if (c.beat < 24) c.beat += 1;
       c.phase = "jaw";
       c.momentum = 0;
       say(state, "The jaw holds for beat " + c.beat + ". Do not become anything else.");
@@ -871,13 +890,17 @@
       return true;
     }
     if (action.type === "shift") {
-      if ((state.resources.stamina || 0) < 1 && c.form !== "stone") {
-        block(state, "stone costs stamina that will not return until you leave the deep");
-        return false;
-      }
       if (c.form !== "stone") {
-        state.resources.stamina -= 1;
-        c.sunk += 1;
+        if ((state.resources.stamina || 0) >= 1) {
+          state.resources.stamina -= 1;
+          c.sunk += 1;
+        } else if (d.crush) {
+          harmWarmth(state, 1);
+          c.sunk += 1;
+        } else {
+          block(state, "stone costs stamina that will not return until you leave the deep");
+          return false;
+        }
       }
       c.form = "stone";
       c.shifted = true;
@@ -1067,8 +1090,9 @@
       } else if (pay(state, "food", 1)) {
         d.sunkWeek = true;
       } else {
-        block(state, "the spiral will not turn unless you sink something");
-        return false;
+        harmWarmth(state, 1);
+        c.sunk += 1;
+        d.sunkWeek = true;
       }
       c.beat = Math.min(28, c.beat + 4);
       say(state, "A week tightens. What you refused to spend is eaten. What you sank is safe.");
@@ -1166,13 +1190,16 @@
     var d = c.d;
     if (!c.shifted) return { type: "shift" };
     if (d.losses < 2) return { type: "loss" };
-    if (d.fair < 3 && !(c.momentum > 0)) return { type: "walk" };
+    var shut = c.beat % 2 === 0;
+    var canCarry = c.momentum > 0 && (shut || c.coyote > 0);
+    if (d.fair < 3 && !canCarry) return { type: "walk" };
     if (d.fair < 3) return { type: "carry" };
     return { type: "ascend" };
   }
   function guideDecember(state) {
-    var d = state.meta.cal.d;
-    if (!d.pulsed) return { type: "shift" };
+    var c = state.meta.cal;
+    var d = c.d;
+    if (!c.shifted || !d.pulsed) return { type: "shift" };
     if (d.ribs < 1) return { type: "approach" };
     if (!d.gap) return { type: "still" };
     if (d.jaw < 4) return { type: "jaw" };
@@ -1403,7 +1430,7 @@
       shifted: false,
       powers: "wisp",
       form: "wisp",
-      phase: "shift",
+      phase: date.month === 1 ? "silence" : "shift",
       cleared: [false, false, false, false, false, false, false, false, false, false, false, false, false],
       pity: 0,
       purse: { common: 0, uncommon: 0, rare: 0 },
@@ -1411,8 +1438,8 @@
       sunk: 0,
       storedLight: 8,
       dim: false,
-      audioSlot: SLOTS[date.month - 1],
-      silence: false,
+      audioSlot: date.month === 1 ? "silence" : SLOTS[date.month - 1],
+      silence: date.month === 1,
       weenie: date.month - 1 === 4,
       leaning: false,
       boast: 0,

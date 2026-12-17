@@ -416,6 +416,7 @@
       return;
     }
     if (act === "hub") {
+      window.PlanesboundCalendarView?.unmount(el("gameScene"));
       active = false;
       modeState = null;
       save();

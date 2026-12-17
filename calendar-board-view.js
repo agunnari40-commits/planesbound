@@ -67,11 +67,15 @@
   }
 
   function playSlot(id) {
+    var bed = audio();
+    if (!bed || (typeof bed.isMuted === "function" && bed.isMuted())) {
+      stopHeart();
+      lastSlot = "";
+      return;
+    }
     if (id === lastSlot) return;
     lastSlot = id;
     stopHeart();
-    var bed = audio();
-    if (!bed || bed.isMuted?.()) return;
     if (id === "silence") {
       bed.stopMusic?.(false);
       return;

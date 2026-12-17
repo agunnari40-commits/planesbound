@@ -42,11 +42,15 @@ describe("living calendar", () => {
     assert.equal(s.meta.cal.powers, "wisp");
   });
 
-  it("anchors game day 1 on 1 July AD 33 as Umactilis 1 of Year 1", () => {
+  it("anchors game day 1 on 1 July AD 33 as Umactilis 1 of Year 1, in silence", () => {
     const d = Cal.reckon({ year: 33, month: 7, day: 1 });
     assert.equal(d.year, 1);
     assert.equal(d.monthName, "Umactilis");
     assert.equal(d.day, 1);
+    const s = open(1, { year: 33, month: 7, day: 1 });
+    assert.equal(s.meta.cal.silence, true);
+    assert.equal(s.meta.cal.audioSlot, "silence");
+    assert.equal(s.meta.cal.phase, "silence");
   });
 
   it("shift changes December's board power", () => {
@@ -160,6 +164,116 @@ describe("thirteen domains", () => {
       assert.ok(s.resources.stamina <= s.resources.staminaMax);
       assert.ok(s.resources.warmth <= 20);
     }
+  });
+});
+
+function playUntilCleared(state, monthIndex) {
+  let guard = 0;
+  while (!state.meta.cal.cleared[monthIndex] && !state.done && guard < 60) {
+    const action = Cal.guided(state);
+    const turn = state.meta.turn;
+    state = core.step(state, action);
+    if (!state.done && state.meta.turn === turn && !state.meta.cal.cleared[monthIndex]) {
+      return { state, stuck: action };
+    }
+    guard += 1;
+  }
+  return { state, stuck: null };
+}
+
+function enterMonth(seed, monthIndex, beat, food) {
+  const s = open(seed);
+  s.meta.cal.monthIndex = monthIndex;
+  s.meta.cal.monthName = Cal.MONTHS[monthIndex];
+  s.meta.cal.beat = beat;
+  s.meta.cal.phase = monthIndex === 0 ? "silence" : "shift";
+  s.meta.cal.silence = monthIndex === 0;
+  s.meta.cal.audioSlot = monthIndex === 0 ? "silence" : Cal.SLOTS[monthIndex];
+  s.meta.cal.shifted = false;
+  s.meta.cal.form = "wisp";
+  s.meta.cal.powers = "wisp";
+  s.meta.cal.coyote = 0;
+  s.meta.cal.momentum = 0;
+  s.meta.cal.d = {
+    0: { peels: 0, wound: false, silenceHeard: false, underlight: 0 },
+    1: { lit: 0, heat: [0, 0, 0, 0], cool: -1, cracked: false },
+    3: { dissolved: 0, names: 0, clog: false, needle: false, threaded: false },
+    5: { losses: 0, known: false, fair: 0 },
+    6: { pulsed: false, ribs: 0, gap: false, jaw: 0 },
+    9: { sentence: false, crush: false, refusedHunt: false },
+  }[monthIndex];
+  if (food != null) s.resources.food = food;
+  return s;
+}
+
+describe("grief that used to stall a month", () => {
+  it("clears November when the month opens on an even beat", () => {
+    const s = enterMonth(11, 5, 2, 4);
+    const { state, stuck } = playUntilCleared(s, 5);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[5], true);
+  });
+
+  it("learns the Glasswater price with an empty pantry", () => {
+    const s = enterMonth(12, 5, 1, 0);
+    const { state, stuck } = playUntilCleared(s, 5);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.d.known || state.meta.cal.cleared[5], true);
+  });
+
+  it("vents a cracked July kiln after the ember is gone", () => {
+    const s = enterMonth(13, 1, 3, 4);
+    core.step(s, { type: "shift" });
+    core.step(s, { type: "chamber" });
+    s.resources.ember = 0;
+    core.step(s, { type: "stoke" });
+    assert.equal(s.meta.cal.d.cracked, true);
+    const { state, stuck } = playUntilCleared(s, 1);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[1], true);
+  });
+
+  it("still finds the Needlesphere after an early reading", () => {
+    const s = enterMonth(14, 3, 2, 4);
+    core.step(s, { type: "shift" });
+    core.step(s, { type: "read" });
+    assert.equal(s.meta.cal.d.clog, false);
+    const { state, stuck } = playUntilCleared(s, 3);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[3], true);
+  });
+
+  it("seats the tooth when December opens after the last downbeat", () => {
+    const s = enterMonth(15, 6, 26, 4);
+    const { state, stuck } = playUntilCleared(s, 6);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[6], true);
+  });
+
+  it("returns to the pulse after the tooth rejects a shift", () => {
+    const s = enterMonth(16, 6, 2, 4);
+    core.step(s, Cal.guided(s));
+    core.step(s, Cal.guided(s));
+    core.step(s, Cal.guided(s));
+    core.step(s, { type: "jaw" });
+    core.step(s, { type: "shift" });
+    assert.equal(s.meta.cal.shifted, false);
+    const { state, stuck } = playUntilCleared(s, 6);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[6], true);
+  });
+
+  it("becomes stone for the crush after stamina is gone", () => {
+    const s = enterMonth(17, 9, 1, 4);
+    s.resources.stamina = 0;
+    core.step(s, { type: "risk" });
+    assert.equal(s.meta.cal.d.crush, true);
+    core.step(s, { type: "shift" });
+    assert.equal(s.meta.cal.d.crush, false);
+    assert.equal(s.meta.cal.form, "stone");
+    const { state, stuck } = playUntilCleared(s, 9);
+    assert.equal(stuck, null, JSON.stringify(stuck));
+    assert.equal(state.meta.cal.cleared[9], true);
   });
 });
 
