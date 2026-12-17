@@ -66,9 +66,10 @@
     document.getElementById("act-discover").textContent = d.verb;
     document.getElementById("act-ascend").textContent = state.done ? "The year is complete" : d.climbWord;
     var hint = document.getElementById("hint");
-    if (state.director.hint) {
+    var named = state.director.hint && d.forms.find(function (f) { return f.id === state.director.hint; });
+    if (named) {
       hint.hidden = false;
-      hint.textContent = "The glass names a skin: " + labelFor(d, state.director.hint);
+      hint.textContent = "The glass names a skin: " + named.label;
     } else {
       hint.hidden = true;
       hint.textContent = "";

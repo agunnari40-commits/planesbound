@@ -147,6 +147,14 @@ describe("domain laws", () => {
     assert.equal(s.offered, true);
     assert.equal(s.glint, 3);
     assert.equal(s.ready, true);
+    const pitied = Core.fresh({ seed: 6, date });
+    Core.enter(pitied, "void");
+    pitied.glint = 0;
+    Core.step(pitied, { type: "discover" });
+    Core.step(pitied, { type: "discover" });
+    Core.step(pitied, { type: "discover" });
+    assert.equal(pitied.glint, 0);
+    assert.match(logText(pitied), /Pity/);
   });
 
   it("the dragon ignores a gesture between beats", () => {
@@ -178,6 +186,17 @@ describe("domain laws", () => {
     Core.step(s, { type: "ascend" });
     assert.ok(s.momentum >= 1);
     assert.equal(s.index, 8);
+    const glassed = Core.fresh({ seed: 8, date });
+    Core.enter(glassed, "freeze");
+    Core.step(glassed, { type: "shift", form: "filament" });
+    Core.step(glassed, { type: "discover" });
+    assert.equal(glassed.ready, true);
+    Core.step(glassed, { type: "rest" });
+    assert.equal(glassed.momentum, 0);
+    assert.equal(glassed.ready, false);
+    Core.step(glassed, { type: "ascend" });
+    assert.equal(glassed.index, 7);
+    assert.match(logText(glassed), /freezes the peel/);
   });
 
   it("Ani's facet needs two peels", () => {
@@ -220,6 +239,18 @@ describe("domain laws", () => {
     Core.step(fair, { type: "discover" });
     assert.equal(fair.director.toll, 1);
     assert.equal(fair.director.rubber, "tighten");
+    Core.step(fair, { type: "ascend" });
+    assert.equal(fair.index, 11);
+    assert.equal(fair.braced, 1);
+    Core.step(fair, { type: "shift", form: "rumor" });
+    Core.step(fair, { type: "discover" });
+    Core.step(fair, { type: "rest" });
+    Core.step(fair, { type: "discover" });
+    assert.equal(fair.ready, false);
+    assert.equal(fair.braced, 0);
+    assert.match(logText(fair), /braces against the gift/);
+    Core.step(fair, { type: "discover" });
+    assert.equal(fair.ready, true);
   });
 
   it("the fog's first look is the bright lure", () => {
@@ -235,6 +266,19 @@ describe("domain laws", () => {
     Core.step(s, { type: "discover" });
     assert.equal(s.ready, true);
     assert.match(logText(s), /faint gate/);
+  });
+
+  it("a crown mistake drops a single wheel", () => {
+    const s = Core.fresh({ seed: 21, date });
+    Core.enter(s, "crown");
+    const lumen = s.lumen;
+    Core.step(s, { type: "shift", form: "schism" });
+    Core.step(s, { type: "discover" });
+    assert.equal(s.index, 11);
+    assert.equal(s.won, false);
+    assert.ok(s.lumen >= 1);
+    assert.ok(s.lumen <= lumen);
+    assert.match(logText(s), /One wheel drops/);
   });
 
   it("a finished crown does not mint another glint", () => {
@@ -261,7 +305,15 @@ describe("director, pity, oneshot", () => {
     assert.equal(s.director.hint, "ember");
     Core.step(s, { type: "discover" });
     assert.equal(s.ready, true);
+    assert.equal(s.director.hint, null);
     assert.match(logText(s), /Pity/);
+    const leaked = Core.fresh({ seed: 15, date: TODAY });
+    Core.enter(leaked, "flame");
+    Core.step(leaked, { type: "discover" });
+    Core.step(leaked, { type: "discover" });
+    assert.equal(leaked.director.hint, "ember");
+    Core.enter(leaked, "blue");
+    assert.equal(leaked.director.hint, null);
   });
 
   it("a claimed killing blow matches a negative blow and cannot empty the wisp", () => {

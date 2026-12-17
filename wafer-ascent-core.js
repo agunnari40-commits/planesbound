@@ -29,6 +29,8 @@
     "The hub wears the eight arrow Star of Chaos.",
     "The keepers date this crown to the year 47600.",
     "The Ten Towns keep ten lamps on the rim.",
+    "A mistake. One wheel drops.",
+    "The stack braces against the gift.",
   ];
 
   function phaseOf(d) {
@@ -542,6 +544,9 @@
           state.director.rubber = "tighten";
         });
       },
+      onLeave: function (state) {
+        state.braced = state.director.toll;
+      },
       guide: function (state) {
         if (state.form !== "seed") return { type: "shift", form: "seed" };
         if (!state.discovered) return { type: "discover" };
@@ -631,7 +636,8 @@
         return tick(state, null);
       },
       discover: function (state) {
-        return resolveDiscover(state, state.form === "crown", function () {});
+        if (state.form !== "crown") return dropOneWheel(state);
+        return resolveDiscover(state, true, function () {});
       },
       guide: function (state) {
         if (state.form !== "crown") return { type: "shift", form: "crown" };
@@ -703,6 +709,7 @@
     state.successStreak += 1;
     state.failStreak = 0;
     state.pity = 0;
+    state.director.hint = null;
     touchDirector(state, "wonder");
   }
 
@@ -729,10 +736,14 @@
       pitied = true;
     }
     if (!legal) return fail(state, domain(state).miss);
+    if (state.braced > 0) {
+      state.braced -= 1;
+      return fail(state, "The stack braces against the gift.");
+    }
     if (apply) apply();
     if (pitied) {
       log(state, "Pity. A seam opens.");
-      state.glint += 1;
+      if (!domain(state).sink) state.glint += 1;
       state.pity = 0;
       state.failStreak = 0;
     }
@@ -772,6 +783,19 @@
     state.quiet = 0;
     state.unasked = false;
     state.beastEcho = "unskinned";
+    if (state.director) state.director.hint = null;
+  }
+
+  function dropOneWheel(state) {
+    log(state, "A mistake. One wheel drops.");
+    state.lumen = Math.max(1, state.lumen);
+    if (state.index > 0) state.index -= 1;
+    resetFlags(state);
+    state.quiet = 0;
+    var arrived = domain(state);
+    if (arrived.onArrive) arrived.onArrive(state);
+    touchDirector(state, "tension");
+    return tick(state, null);
   }
 
   function climb(state) {
@@ -798,7 +822,8 @@
     var d = domain(state);
     if (d.id === "dragon" && !onBeat(state)) return missBeat(state);
     if (d.id === "silence" && !state.still) return blocked(state, "Stillness is the only door here.");
-    if (d.id === "freeze" && state.momentum <= 0) return blocked(state, "Stillness freezes the peel.");
+    if (d.id === "freeze" && (state.still || state.momentum <= 0)) return blocked(state, "Stillness freezes the peel.");
+    if (d.id === "crown" && !state.ready) return dropOneWheel(state);
     if (d.canAscend && !d.canAscend(state)) return blocked(state, "The wheel has not peeled.");
     if (!state.ready) return blocked(state, "The wheel has not peeled.");
     return climb(state);
@@ -807,7 +832,11 @@
   function rest(state) {
     state.still = true;
     state.quiet += 1;
-    if (domain(state).id === "silence") state.momentum = 0;
+    if (domain(state).id === "silence" || domain(state).id === "freeze") state.momentum = 0;
+    if (domain(state).id === "freeze") {
+      state.ready = false;
+      state.discovered = false;
+    }
     if (domain(state).id === "fog") state.lookedAway = true;
     log(state, domain(state).restLine);
     if (state.quiet >= 3 && !state.unasked) {
@@ -879,6 +908,7 @@
       failStreak: 0,
       quiet: 0,
       unasked: false,
+      braced: 0,
       beat: 0,
       tutorial: false,
       oneshot: false,
