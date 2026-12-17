@@ -358,6 +358,7 @@ function metronome(ctx, w, h, beat, t) {
   function ensure(scene) {
     var rootEl = scene.querySelector(".cal-root");
     if (rootEl && canvas) return rootEl;
+    plateHtml = "";
     rootEl = document.createElement("div");
     rootEl.className = "cal-root";
     canvas = document.createElement("canvas");
@@ -410,7 +411,7 @@ function metronome(ctx, w, h, beat, t) {
       " " +
       c.beat +
       " · " +
-      (root.PlanesboundCalendarBoard.domainName ? root.PlanesboundCalendarBoard.domainName(c.monthIndex) : "") +
+      (root.PlanesboundCalendarBoard.shownDomain ? root.PlanesboundCalendarBoard.shownDomain(c) : "") +
       "</h3><p>" +
       c.powers +
       " · " +
@@ -484,6 +485,7 @@ function metronome(ctx, w, h, beat, t) {
     ctx2 = null;
     live = null;
     sceneEl = null;
+    plateHtml = "";
   }
 
   function stats() {

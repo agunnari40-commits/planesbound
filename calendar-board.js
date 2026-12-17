@@ -45,6 +45,12 @@
     return DOMAIN_NAMES[monthIndex];
   }
 
+  function shownDomain(cal) {
+    if (cal && cal.silence) return CROSS.domain;
+    var index = cal && typeof cal.monthIndex === "number" ? cal.monthIndex : cal;
+    return domainName(index);
+  }
+
   var SLOTS = [
     "umactilis-glass",
     "july-kiln",
@@ -1509,6 +1515,7 @@
     DOMAIN_NAMES: DOMAIN_NAMES,
     CROSS: CROSS,
     domainName: domainName,
+    shownDomain: shownDomain,
     SLOTS: SLOTS,
     EPOCH_SHIFT: EPOCH_SHIFT,
     reckon: reckon,

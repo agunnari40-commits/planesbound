@@ -211,10 +211,132 @@ describe("domain labels", () => {
     assert.equal(Cal.domainName(12), "Alien");
     assert.equal(Cal.CROSS.domain, "Giant");
     assert.equal(Cal.CROSS.silent, true);
+    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 0 }), "Giant");
+    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 12 }), "Giant");
+    assert.equal(Cal.shownDomain({ silence: false, monthIndex: 0 }), "Custom");
+    assert.equal(Cal.shownDomain({ silence: false, monthIndex: 6 }), "Elemental");
     assert.equal(Cal.chaosRays, 8);
     const view = fs.readFileSync(path.join(__dirname, "..", "calendar-board-view.js"), "utf8");
     assert.match(view, /chaosRays/);
     assert.equal(/six[ -]?point|hexagram/i.test(view), false);
+  });
+
+  it("rewrites the plate after the board is unmounted and opened again", () => {
+    function makeCtx() {
+      const ctx = { fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", globalAlpha: 1 };
+      ["clearRect", "beginPath", "moveTo", "lineTo", "stroke", "fill", "arc", "save", "restore", "translate", "rotate", "fillText", "ellipse", "closePath", "setTransform", "fillRect"].forEach((name) => {
+        ctx[name] = () => {};
+      });
+      ctx.measureText = () => ({ width: 0 });
+      ctx.createLinearGradient = () => ({ addColorStop() {} });
+      return ctx;
+    }
+    function find(node, cls) {
+      if (!node) return null;
+      if (node.className === cls) return node;
+      const kids = node.children || [];
+      for (let i = 0; i < kids.length; i += 1) {
+        const hit = find(kids[i], cls);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    function scene() {
+      const node = {
+        className: "scene",
+        children: [],
+        getBoundingClientRect() {
+          return { width: 640, height: 480 };
+        },
+        querySelector(sel) {
+          return find(node, sel.slice(1));
+        },
+        insertBefore(child) {
+          child.parent = node;
+          node.children.unshift(child);
+        },
+      };
+      return node;
+    }
+    const prev = {
+      document: global.document,
+      matchMedia: global.matchMedia,
+      requestAnimationFrame: global.requestAnimationFrame,
+      cancelAnimationFrame: global.cancelAnimationFrame,
+      performance: global.performance,
+    };
+    let frame = null;
+    global.document = {
+      createElement() {
+        const el = {
+          className: "",
+          children: [],
+          innerHTML: "",
+          style: {},
+          appendChild(child) {
+            child.parent = el;
+            el.children.push(child);
+          },
+          remove() {
+            if (!el.parent) return;
+            el.parent.children = el.parent.children.filter((child) => child !== el);
+          },
+          setAttribute() {},
+          getContext() {
+            const ctx = makeCtx();
+            ctx.canvas = el;
+            return ctx;
+          },
+        };
+        return el;
+      },
+    };
+    global.matchMedia = () => ({ matches: true });
+    global.requestAnimationFrame = (fn) => {
+      frame = fn;
+      return 1;
+    };
+    global.cancelAnimationFrame = () => {};
+    global.performance = { now: () => 0 };
+    require("../calendar-board-view");
+    const View = global.PlanesboundCalendarView;
+    const board = scene();
+    const state = {
+      meta: {
+        cal: {
+          era: 47600,
+          year: 1994,
+          monthName: "June",
+          monthIndex: 12,
+          beat: 28,
+          party: ["Ani"],
+          powers: "wisp",
+          cleared: Array(13).fill(true),
+          purse: { common: 0, uncommon: 0, rare: 0 },
+          silence: true,
+          audioSlot: "silence",
+          d: {},
+        },
+      },
+    };
+    View.sync(board, state);
+    frame(16);
+    const first = find(board, "cal-plate").innerHTML;
+    assert.match(first, /Giant/);
+    assert.doesNotMatch(first, /Alien/);
+    View.unmount(board);
+    const again = scene();
+    frame = null;
+    View.sync(again, state);
+    frame(32);
+    const second = find(again, "cal-plate").innerHTML;
+    assert.equal(second, first);
+    assert.match(second, /Giant/);
+    global.document = prev.document;
+    global.matchMedia = prev.matchMedia;
+    global.requestAnimationFrame = prev.requestAnimationFrame;
+    global.cancelAnimationFrame = prev.cancelAnimationFrame;
+    global.performance = prev.performance;
   });
 });
 
