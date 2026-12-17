@@ -48,6 +48,34 @@ export const POOL = { x: 30.5, z: -11.5, radius: 6.3 };
 export const TOWER = { x: 5, z: -54 };
 export const ORCHARD = { x: -44, z: -4 };
 
+/** Stone shelf beside the orchard, off the path. The opening stays clear; only the piers block. */
+export const SHELF = {
+  x: -35,
+  z: -11,
+  yaw: Math.atan2(ORCHARD.x + 35, ORCHARD.z + 11),
+  pierX: 2.3,
+  pierR: 0.4,
+};
+
+/** Limestone stacks in the shallows. They stand where the surveyor cannot walk. */
+export const COAST_STACKS = [
+  { x: -58, z: -26, radius: 1.7, height: 3.6, seed: 2 },
+  { x: -64, z: 10, radius: 2.1, height: 4.4, seed: 5 },
+  { x: 48, z: -36, radius: 1.5, height: 3.2, seed: 9 },
+  { x: 58, z: 8, radius: 1.9, height: 4.0, seed: 13 },
+  { x: -20, z: 58, radius: 1.4, height: 2.8, seed: 17 },
+];
+
+/** A natural arch east of the spire path. The opening is clear; the feet block. */
+export const LIMESTONE_ARCH = {
+  x: 16,
+  z: -30,
+  yaw: Math.atan2(30, 16),
+  half: 4.2,
+  foot: 3.05,
+  footR: 0.55,
+};
+
 export const PLINTHS = {
   orchard: {
     id: 'orchard',
@@ -451,6 +479,86 @@ export const WISPS = [
   { id: 'spire', x: 9.2, z: -36.5, offset: 2.3 },
 ];
 
+function scatterStrata() {
+  const rng = mulberry32(41);
+  const spurs = [];
+  let guard = 0;
+  while (spurs.length < 9 && guard < 6000) {
+    guard += 1;
+    const x = (rng() * 2 - 1) * 56;
+    const z = (rng() * 2 - 1) * 56;
+    if (Math.hypot(x, z) > 60) continue;
+    const y = heightAt(x, z);
+    if (y < 0.85 || y > 3.5) continue;
+    if (pathDistance(x, z) < 6.4) continue;
+    if (!farFromImportant(x, z, 6.5)) continue;
+    if (Math.hypot(x - SHELF.x, z - SHELF.z) < 8) continue;
+    if (Math.hypot(x - LIMESTONE_ARCH.x, z - LIMESTONE_ARCH.z) < 7) continue;
+    if (Math.abs(x - WHITE_ROOM.x) < WHITE_ROOM.halfX + 2 && Math.abs(z - WHITE_ROOM.z) < WHITE_ROOM.halfZ + 2) continue;
+    const slope = Math.hypot(
+      heightAt(x + 1.2, z) - heightAt(x - 1.2, z),
+      heightAt(x, z + 1.2) - heightAt(x, z - 1.2),
+    );
+    if (slope < 0.55) continue;
+    let crowded = false;
+    for (const wisp of WISPS) {
+      if (Math.hypot(x - wisp.x, z - wisp.z) < 6.5) crowded = true;
+    }
+    for (const vent of VENTS) {
+      if (Math.hypot(x - vent.x, z - vent.z) < 8) crowded = true;
+    }
+    if (crowded) continue;
+    let close = false;
+    for (const spur of spurs) {
+      if (Math.hypot(x - spur.x, z - spur.z) < 5) close = true;
+    }
+    if (close) continue;
+    const s = 0.72 + rng() * 0.55;
+    const dx = heightAt(x + 1.4, z) - heightAt(x - 1.4, z);
+    const dz = heightAt(x, z + 1.4) - heightAt(x, z - 1.4);
+    spurs.push({
+      x,
+      z,
+      y,
+      s,
+      yaw: Math.atan2(-dz, dx) + (rng() - 0.5) * 0.4,
+      tilt: 0.08 + rng() * 0.12,
+      variant: Math.floor(rng() * 3),
+      r: s * 0.85,
+    });
+  }
+  return spurs;
+}
+
+export const STRATA = scatterStrata();
+
+export function archFeet() {
+  const { yaw, foot, footR, x, z } = LIMESTONE_ARCH;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return [-1, 1].map((side) => {
+    const lz = side * foot;
+    return { x: x + lz * s, z: z + lz * c, r: footR };
+  });
+}
+
+export function shelfPiers() {
+  const c = Math.cos(SHELF.yaw);
+  const s = Math.sin(SHELF.yaw);
+  const blocks = [];
+  for (const side of [-1, 1]) {
+    const lx = side * SHELF.pierX;
+    for (const lz of [-0.42, 0, 0.42]) {
+      blocks.push({
+        x: SHELF.x + lx * c + lz * s,
+        z: SHELF.z - lx * s + lz * c,
+        r: SHELF.pierR,
+      });
+    }
+  }
+  return blocks;
+}
+
 export function staticColliders() {
   return [
     { x: PLINTHS.orchard.x, z: PLINTHS.orchard.z, r: 0.7 },
@@ -459,6 +567,8 @@ export function staticColliders() {
     { x: ARCH.x - 2.2, z: ARCH.z, r: 0.75 },
     { x: ARCH.x + 2.2, z: ARCH.z, r: 0.75 },
     { x: TOWER.x, z: TOWER.z, r: 1.2 },
+    ...shelfPiers(),
+    ...archFeet(),
   ];
 }
 
@@ -467,6 +577,7 @@ export function colliders() {
     ...staticColliders(),
     ...PROPS.rocks.map((rock) => ({ x: rock.x, z: rock.z, r: rock.r })),
     ...PROPS.snags.map((snag) => ({ x: snag.x, z: snag.z, r: snag.r })),
+    ...STRATA.map((spur) => ({ x: spur.x, z: spur.z, r: spur.r })),
   ];
 }
 

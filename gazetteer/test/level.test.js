@@ -13,10 +13,17 @@ import {
   POOL,
   PROPS,
   SPAWN,
+  COAST_STACKS,
+  LIMESTONE_ARCH,
+  SHELF,
   STAIR,
+  STRATA,
   VENTS,
   WHITE_ROOM,
   WISPS,
+  archFeet,
+  pathDistance,
+  shelfPiers,
   deckTop,
   heightAt,
   inChartRange,
@@ -258,6 +265,50 @@ test('the staff only lands in front of the surveyor', () => {
   assert.equal(behind, false);
   assert.equal(wide, false);
   assert.ok(STAFF.range > 2);
+});
+
+test('shale spurs and the stone shelf stay off the chart routes', () => {
+  assert.ok(STRATA.length >= 6, `only ${STRATA.length} spurs placed`);
+  for (const spur of STRATA) {
+    assert.ok(pathDistance(spur.x, spur.z) > 5, `spur on a route at ${spur.x.toFixed(1)}, ${spur.z.toFixed(1)}`);
+    assert.ok(heightAt(spur.x, spur.z) > 0.7);
+    for (const wisp of WISPS) {
+      assert.ok(Math.hypot(spur.x - wisp.x, spur.z - wisp.z) > 4.5, `${wisp.id} wisp crowded by a spur`);
+    }
+  }
+  assert.ok(pathDistance(SHELF.x, SHELF.z) > 6);
+  assert.ok(heightAt(SHELF.x, SHELF.z) > 0.8);
+  assert.equal(movementAllowed(SHELF.x, SHELF.z, SHELF.x + 0.2, SHELF.z), true);
+  for (const pier of shelfPiers()) {
+    assert.ok(pathDistance(pier.x, pier.z) > 4);
+    assert.ok(Math.hypot(pier.x - SHELF.x, pier.z - SHELF.z) > 1.5);
+  }
+  const c = Math.cos(SHELF.yaw);
+  const s = Math.sin(SHELF.yaw);
+  const faceX = SHELF.x + SHELF.pierX * c + 0.7 * s;
+  const faceZ = SHELF.z - SHELF.pierX * s + 0.7 * c;
+  assert.equal(overlapsCollider(faceX, faceZ), true, 'the long face of a pier is solid');
+  assert.equal(overlapsCollider(SHELF.x, SHELF.z), false, 'the shelf opening stays clear');
+});
+
+test('limestone stacks and the natural arch stay off the chart routes', () => {
+  assert.equal(COAST_STACKS.length, 5);
+  for (const stack of COAST_STACKS) {
+    assert.ok(pathDistance(stack.x, stack.z) > 10, `stack on a route at ${stack.x}, ${stack.z}`);
+    assert.ok(heightAt(stack.x, stack.z) < MIN_WALK_Y, `stack is on walkable ground at ${stack.x}, ${stack.z}`);
+    assert.ok(Math.hypot(stack.x - POOL.x, stack.z - POOL.z) > POOL.radius + 8);
+  }
+  assert.ok(pathDistance(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z) > 8);
+  assert.ok(heightAt(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z) > 1);
+  assert.equal(
+    movementAllowed(LIMESTONE_ARCH.x, LIMESTONE_ARCH.z, LIMESTONE_ARCH.x + 0.3, LIMESTONE_ARCH.z),
+    true,
+  );
+  for (const foot of archFeet()) {
+    assert.ok(pathDistance(foot.x, foot.z) > 6);
+    assert.ok(Math.hypot(foot.x - LIMESTONE_ARCH.x, foot.z - LIMESTONE_ARCH.z) > 2);
+  }
+  assert.ok(Math.hypot(LIMESTONE_ARCH.x - SHELF.x, LIMESTONE_ARCH.z - SHELF.z) > 12);
 });
 
 test('salt vents warn before they burst', () => {
