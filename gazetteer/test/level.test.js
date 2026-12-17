@@ -283,6 +283,12 @@ test('shale spurs and the stone shelf stay off the chart routes', () => {
     assert.ok(pathDistance(pier.x, pier.z) > 4);
     assert.ok(Math.hypot(pier.x - SHELF.x, pier.z - SHELF.z) > 1.5);
   }
+  const c = Math.cos(SHELF.yaw);
+  const s = Math.sin(SHELF.yaw);
+  const faceX = SHELF.x + SHELF.pierX * c + 0.7 * s;
+  const faceZ = SHELF.z - SHELF.pierX * s + 0.7 * c;
+  assert.equal(overlapsCollider(faceX, faceZ), true, 'the long face of a pier is solid');
+  assert.equal(overlapsCollider(SHELF.x, SHELF.z), false, 'the shelf opening stays clear');
 });
 
 test('limestone stacks and the natural arch stay off the chart routes', () => {

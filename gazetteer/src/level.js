@@ -54,7 +54,7 @@ export const SHELF = {
   z: -11,
   yaw: Math.atan2(ORCHARD.x + 35, ORCHARD.z + 11),
   pierX: 2.3,
-  pierR: 0.48,
+  pierR: 0.4,
 };
 
 /** Limestone stacks in the shallows. They stand where the surveyor cannot walk. */
@@ -545,10 +545,18 @@ export function archFeet() {
 export function shelfPiers() {
   const c = Math.cos(SHELF.yaw);
   const s = Math.sin(SHELF.yaw);
-  return [-1, 1].map((side) => {
+  const blocks = [];
+  for (const side of [-1, 1]) {
     const lx = side * SHELF.pierX;
-    return { x: SHELF.x + lx * c, z: SHELF.z - lx * s, r: SHELF.pierR };
-  });
+    for (const lz of [-0.42, 0, 0.42]) {
+      blocks.push({
+        x: SHELF.x + lx * c + lz * s,
+        z: SHELF.z - lx * s + lz * c,
+        r: SHELF.pierR,
+      });
+    }
+  }
+  return blocks;
 }
 
 export function staticColliders() {

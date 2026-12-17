@@ -160,7 +160,9 @@ function shaleMaterial() {
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vStrataP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
-          vStrataN = mat3(modelMatrix) * mat3(instanceMatrix) * normal;
+          mat3 im = mat3(instanceMatrix);
+          vec3 spurN = normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]));
+          vStrataN = mat3(modelMatrix) * im * spurN;
         #else
           vStrataP = (modelMatrix * vec4(position, 1.0)).xyz;
           vStrataN = mat3(modelMatrix) * normal;
@@ -241,7 +243,8 @@ function buildShelf() {
   const bone = limestoneMaterial(0xf4efe4);
   const dusk = stoneMaterial(0xc4b5a4);
   const span = 2.15;
-  const rise = 1.65;
+  // Crown stays above the surveyor's hood (about 1.8 above the feet).
+  const rise = 2.5;
   const depth = 1.15;
   for (const side of [-1, 1]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(0.62, rise + 0.4, depth + 0.22), bone);
