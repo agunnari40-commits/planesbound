@@ -26,10 +26,19 @@ html, body {
   display: block;
 }
 
-#atlas-link,
-#ascent-telemetry {
+#ascent-tools {
   position: fixed;
-  z-index: 3;
+  z-index: 4;
+  top: 14px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+#atlas-link,
+#ascent-telemetry,
+#act-mute {
   margin: 0;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -38,29 +47,30 @@ html, body {
   text-decoration: none;
 }
 
-#atlas-link { top: 16px; left: 18px; }
 #atlas-link:hover, #atlas-link:focus-visible { color: var(--brass); }
 #act-mute {
-  position: fixed;
-  z-index: 3;
-  top: 12px;
-  left: 78px;
-  margin: 0;
+  position: static;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 0.68rem;
-  color: var(--muted);
 }
 #act-mute:hover, #act-mute:focus-visible, #act-mute[aria-pressed="true"] {
   color: var(--brass);
   background: transparent;
   border: 0;
 }
-#ascent-telemetry { top: 16px; right: 18px; }
+#ascent-telemetry {
+  position: fixed;
+  z-index: 3;
+  top: 16px;
+  right: 18px;
+  left: 150px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 #plaque {
   position: fixed;

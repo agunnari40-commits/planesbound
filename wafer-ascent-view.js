@@ -126,8 +126,10 @@
   function stopVoice() {
     stopNode(voice.heart);
     stopNode(voice.buzz);
+    stopNode(voice.tone);
     voice.heart = null;
     voice.buzz = null;
+    voice.tone = null;
   }
 
   function voice(domain) {
@@ -186,6 +188,7 @@
     tg.connect(voice.master);
     tone.start();
     tone.stop(c.currentTime + 0.75);
+    voice.tone = tone;
   }
 
   document.getElementById("forms").addEventListener("click", function (e) {
