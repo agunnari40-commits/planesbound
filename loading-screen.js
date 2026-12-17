@@ -1,6 +1,24 @@
 /* Planesbound — helical Astral Sea loading on Blitz's calendar astrolabe (brass/astral + Grokbot wisps) */
+(function (global) {
+  var AUTO_DISMISS_MS = 4000;
+  function shouldDismissLoading(opts) {
+    var o = opts || {};
+    if (o.holdOpen && !o.skip) return false;
+    if (o.skip) return true;
+    if (o.gatesPassed) return true;
+    if ((o.elapsedMs || 0) >= AUTO_DISMISS_MS) return true;
+    return false;
+  }
+  var policy = { AUTO_DISMISS_MS: AUTO_DISMISS_MS, shouldDismissLoading: shouldDismissLoading };
+  global.PlanesboundLoadingPolicy = policy;
+  if (typeof module === "object" && module.exports) module.exports = policy;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
 (function () {
+  if (typeof document === "undefined") return;
   const MIN_MS = 3200;
+  const AUTO_DISMISS_MS = window.PlanesboundLoadingPolicy.AUTO_DISMISS_MS;
+  const shouldDismissLoading = window.PlanesboundLoadingPolicy.shouldDismissLoading;
   const SKIP_AFTER_MS = 1400;
 
   /** Inner shores riding the Daystar helix — larger radii, slower orbital speeds. */
@@ -610,6 +628,17 @@
       setProgress(Math.max(progress, 0.9), "Locking bearing");
       maybeComplete();
     }, MIN_MS);
+
+    setTimeout(() => {
+      if (shouldDismissLoading({
+        holdOpen: holdOpen,
+        skip: false,
+        gatesPassed: ready(),
+        elapsedMs: performance.now() - startedAt,
+      })) {
+        dismiss();
+      }
+    }, AUTO_DISMISS_MS);
 
     setTimeout(() => {
       if (!skipBtn) return;
