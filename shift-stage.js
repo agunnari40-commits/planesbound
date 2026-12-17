@@ -382,14 +382,16 @@
         ctx.restore();
       }
     } else if (id === "void") {
-      for (let gy = 0; gy < 8; gy++) {
-        for (let gx = 0; gx < 8; gx++) {
+      const span = Shift().voidGrid();
+      for (let gy = span.min; gy <= span.max; gy++) {
+        for (let gx = span.min; gx <= span.max; gx++) {
           const key = gx + "," + gy;
           const solid = state.mem.solid && state.mem.solid[key];
           const corrupt = (gx === 4 && gy === 3) || (gx === 3 && gy === 6) || (gx === 6 && gy === 5) || (gx === 5 && gy === 7);
-          const p = project(cam, -3 + gx * 0.75, solid ? 0.35 : 0.05, 1.2 + gy * 0.45);
-          const s = 8 + (8 - gy);
-          ctx.fillStyle = solid ? "rgba(184,255,216,0.9)" : corrupt ? "rgba(255,80,80,0.35)" : "rgba(80,180,140,0.25)";
+          const goal = gx === span.goal.gx && gy === span.goal.gy;
+          const p = project(cam, -3 + gx * 0.75, solid || goal ? 0.35 : 0.05, 1.2 + gy * 0.45);
+          const s = 8 + Math.max(0, 8 - gy);
+          ctx.fillStyle = goal ? "rgba(184,255,216,0.95)" : solid ? "rgba(184,255,216,0.9)" : corrupt ? "rgba(255,80,80,0.35)" : "rgba(80,180,140,0.25)";
           ctx.fillRect(p.sx, p.sy, s, s * 0.65);
         }
       }
@@ -439,7 +441,11 @@
 
     const wnx = domain.weenieAt.x;
     const wny = domain.weenieAt.y;
-    const mark = project(cam, (wnx - 0.5) * 8, wny * 3 + 1.1, 6.6);
+    let mark = project(cam, (wnx - 0.5) * 8, wny * 3 + 1.1, 6.6);
+    if (id === "void") {
+      const span = Shift().voidGrid();
+      mark = project(cam, -3 + span.goal.gx * 0.75, 0.55, 1.2 + span.goal.gy * 0.45);
+    }
     const glow = ctx.createRadialGradient(mark.sx, mark.sy, 2, mark.sx, mark.sy, 36);
     glow.addColorStop(0, domain.accent);
     glow.addColorStop(1, "rgba(255,255,255,0)");
@@ -447,7 +453,7 @@
     ctx.beginPath();
     ctx.arc(mark.sx, mark.sy, 36, 0, Math.PI * 2);
     ctx.fill();
-    if (id === "mineral" || id === "void") rays(mark.sx, mark.sy, 10, domain.accent, 0);
+    if (id === "mineral" || id === "void" || domain.emblem === "star_of_chaos") rays(mark.sx, mark.sy, 10, domain.accent, 0);
     else if (id === "dragon") {
       /* the heart is the mark */
     } else {
@@ -568,7 +574,7 @@
     ctx.fillStyle = head;
     ctx.font = "600 13px Palatino, Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText(domain.name.toUpperCase(), w * 0.5, 36);
+    ctx.fillText(Shift().shownName(domain).toUpperCase(), w * 0.5, 36);
     ctx.font = "italic 14px Palatino, Georgia, serif";
     ctx.fillText(domain.epithet, w * 0.5, 56);
     const metro = state.metronome;
@@ -802,8 +808,9 @@
   function pumpAudio() {
     if (!audio || muted || state.domainId !== "dragon") return;
     const now = audio.ctx.currentTime;
-    if (state.beat < 0.08 && audio.lastLub !== state.domainTicks) {
-      audio.lastLub = state.domainTicks;
+    const pulse = Shift().heartbeatPulse(state.domainTicks, audio.lastLub);
+    if (pulse.fire) {
+      audio.lastLub = pulse.beatIndex;
       const g = audio.pulse;
       g.gain.cancelScheduledValues(now);
       g.gain.setValueAtTime(0.0001, now);

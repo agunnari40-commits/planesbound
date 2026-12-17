@@ -182,9 +182,117 @@ describe("shapeshift principles", () => {
     assert.ok(early > late);
   });
 
+  it("a held form key does not restart the busy window", () => {
+    const state = arrived();
+    Shift.step(state, { shift: "flame" });
+    assert.equal(state.form, "flame");
+    assert.equal(state.busy, 3);
+    const x0 = state.x;
+    for (let i = 0; i < 6; i++) Shift.step(state, { shift: "flame", x: 1 });
+    assert.equal(state.busy, 0);
+    assert.ok(state.x > x0, "held form key left x at " + state.x);
+  });
+
+  it("leftover spark speed does not block stillness", () => {
+    const state = place(arrived(), 6, "spark");
+    state.vx = 1.2;
+    const y0 = state.y;
+    for (let i = 0; i < 8; i++) Shift.step(state, {});
+    assert.ok((state.mem.bloom || 0) >= 1);
+    assert.ok(state.y > y0);
+  });
+
+  it("the water flame drops its lift when the steam ends", () => {
+    const state = place(arrived(), 4, "flame");
+    state.y = 0.4;
+    Shift.step(state, { act: true });
+    assert.ok(state.mem.steam > 0);
+    for (let i = 0; i < 40; i++) Shift.step(state, {});
+    assert.equal(state.mem.steam, 0);
+    assert.equal(state.vy, 0);
+    const y = state.y;
+    Shift.step(state, {});
+    assert.ok(Math.abs(state.y - y) < 0.001);
+  });
+
+  it("buffers ascend pressed during the short busy window", () => {
+    const state = arrived();
+    state.discovered = true;
+    Shift.step(state, { shift: "mote" });
+    assert.equal(state.busy, 3);
+    assert.equal(state.phase, "discover");
+    Shift.step(state, { ascend: true });
+    let guard = 0;
+    while (state.phase !== "peel" && guard < 8) {
+      Shift.step(state, {});
+      guard += 1;
+    }
+    assert.equal(state.phase, "peel");
+  });
+
+  it("the dust flame rises on its river and sinks after it leaves", () => {
+    const state = place(arrived(), 2, "flame");
+    state.x = 0.4;
+    state.y = 0.55;
+    Shift.step(state, { x: 1 });
+    const head = state.mem.river;
+    assert.ok(head > 0.4);
+    for (let i = 0; i < 8; i++) Shift.step(state, { x: -1 });
+    assert.ok(state.x < head - 0.02);
+    const y = state.y;
+    Shift.step(state, { x: -1 });
+    assert.ok(state.y < y);
+  });
+
+  it("the void goal sits on the drawn grid", () => {
+    const grid = Shift.voidGrid();
+    assert.ok(grid.goal.gx >= grid.min && grid.goal.gx <= grid.max);
+    assert.ok(grid.goal.gy >= grid.min && grid.goal.gy <= grid.max);
+    const src = fs.readFileSync(path.join(__dirname, "..", "shift-stage.js"), "utf8");
+    assert.match(src, /voidGrid\(\)/);
+  });
+
+  it("the dragon heartbeat fires once inside a beat", () => {
+    const first = Shift.heartbeatPulse(0, -1);
+    assert.equal(first.fire, true);
+    const mid = Shift.heartbeatPulse(1, first.beatIndex);
+    assert.equal(mid.fire, false);
+    const still = Shift.heartbeatPulse(2, mid.beatIndex);
+    assert.equal(still.fire, false);
+    const next = Shift.heartbeatPulse(28, still.beatIndex);
+    assert.equal(next.fire, true);
+    const mote = place(arrived(), 12, "mote");
+    mote.domainTicks = 10;
+    for (let i = 0; i < 6; i++) Shift.step(mote, { act: true });
+    assert.equal(mote.mem.sends, 1);
+  });
+
+  it("names the wheel with the canonical domains and keeps the cross silent", () => {
+    assert.deepEqual(Shift.CANON, [
+      "Custom",
+      "Archfey",
+      "Fiend",
+      "Celestial",
+      "Undead",
+      "Aberration",
+      "Elemental",
+      "Construct",
+      "Dragon",
+      "Giant",
+      "Monstrosity",
+      "Outsider",
+      "Alien",
+    ]);
+    assert.equal(Shift.shownName(Shift.DOMAINS[3]), "Celestial");
+    assert.equal(Shift.DOMAINS[3].emblem, "star_of_chaos");
+    assert.equal(Shift.CROSS.domain, "Giant");
+    assert.equal(Shift.CROSS.silent, true);
+  });
+
   it("cross is silence and the dragon ducks the bed", () => {
     const peel = Shift.mix({ phase: "peel", domainId: "shade", mem: { silence: true } });
     assert.equal(peel.slot, "cross");
+    assert.equal(peel.name, "Giant");
     assert.equal(peel.gain, 0);
     const heart = Shift.mix({ phase: "play", domainId: "dragon", mem: {} });
     assert.equal(heart.slot, "heartbeat");
