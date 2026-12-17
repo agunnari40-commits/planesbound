@@ -16,6 +16,7 @@ const path = require("path");
 const { loadCore } = require("./load-morrowroot");
 const Voyage = require("../voyage-rules");
 const { runMythosSwarm } = require("./mythos-stress");
+const Calendar = require("../calendar-board");
 
 const MODES = [
   "astral_voyage",
@@ -26,6 +27,7 @@ const MODES = [
   "expedition",
   "cards",
   "wisp_race",
+  "calendar_board",
 ];
 
 const CAP = {
@@ -37,6 +39,7 @@ const CAP = {
   expedition: 10,
   cards: 12,
   wisp_race: 18,
+  calendar_board: 220,
 };
 
 const FAIL_DIR = path.join(__dirname, "stress", "failures");
@@ -291,6 +294,7 @@ function nextVoyage(state) {
 function guided(state) {
   const mode = state.modeId;
   const r = state.resources || {};
+  if (mode === "calendar_board") return Calendar.guided(state);
   if (mode === "astral_voyage") return { to: nextVoyage(state) };
   if (mode === "hearth_night" || mode === "raid") return {};
   if (mode === "expedition") {

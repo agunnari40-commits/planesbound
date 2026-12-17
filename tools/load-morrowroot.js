@@ -57,6 +57,7 @@ function installData() {
 
 function loadCore() {
   installData();
+  require(path.join(ROOT, "calendar-board.js"));
   const resolved = require.resolve(path.join(ROOT, "morrowroot-core.js"));
   delete require.cache[resolved];
   const core = require(resolved);
