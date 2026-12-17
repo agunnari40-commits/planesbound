@@ -64,3 +64,9 @@ The era in this setting is 47600. The towns are the Ten Towns. The sigil, where 
 - **Systemic interactions.** Smokehouse stops spoil. A palisade raises raid defense and keeps cabin fright off the warmth. The forge is required before the seed and before a warding lantern, and it is what sets the light track. Long Hush possession is one lost round and then a point of chill, and a warding lantern blocks it.
 
 Not used, because this game has neither: guns, cars, or a driving model.
+
+## Shapeshift wheel
+
+Checked by `node tools/stress-shift.js` (10,000 seeded sessions: guided ascent, random mash, garbage input) and `node --test tests/shift-systems.test.js`.
+
+The wisp wears three forms (lantern spark, courier mote, guide flame). The Hunter never shapeshifts. Momentum is kept across a peel. A press during a resolving peel is buffered and applied on the next domain. Light cannot fall through 1. A finished wheel ignores further input. Ascending spends lumen, and later domains pay a larger discovery. Each of the 13 domains answers the same press with a different world. The gale domain drops a walking spark and carries a fast mote. The cross, the peel between domains, is silence. The dragon ducks the bed under a heartbeat. Year 1 opens 1 July AD 33, so 17 Dec 2026 is Year 1994, December 2, and December choirs the dragon. The era is 47600. The sigil is an eight-ray Star of Chaos.

@@ -83,6 +83,16 @@
     "S2",
     "S3"
    ]
+  },
+  {
+   "id": "wisp_shift",
+   "name": "Shapeshift",
+   "standalone_preset": "shift_wheel",
+   "in_campaign": false,
+   "v1": true,
+   "_src": [
+    "FILLER"
+   ]
   }
  ],
  "presets": [

@@ -192,6 +192,8 @@
     switch (modeId) {
       case "astral_voyage":
         return { ...base, meta: { ...base.meta, delegatesTo: "PlanesboundVoyage" } };
+      case "wisp_shift":
+        return { ...base, meta: { ...base.meta, delegatesTo: "PlanesboundShift" } };
       case "campaign":
         return {
           ...base,
@@ -1150,6 +1152,10 @@ function assignRaiders(state, n) {
     const rng = rngFrom(state, rngIn);
     const mode = state.modeId;
 
+    if (mode === "wisp_shift") {
+      pushLog(state, "The wheel is walked in its own skin.");
+      return state;
+    }
     if (mode === "hearth_night") {
       if (state.meta.phase === "raid" || state.meta.closingRaid) {
         if (!state.meta.raiders) assignRaiders(state, raiderCount(state, 6));
@@ -1292,6 +1298,7 @@ function assignRaiders(state, n) {
       { id: "expedition", name: "Planar Expedition", blurb: "Spend a Lightshard; folio turns 2–4.", v1: true, filler: false },
       { id: "cards", name: "Card & Item", blurb: "Mana, attunement, starter cards.", v1: true, filler: false },
       { id: "wisp_race", name: "Will-o'-Wisp Race", blurb: "Lighthouse Race or Inner Ring. [FILLER rules]", v1: true, filler: true },
+      { id: "wisp_shift", name: "Shapeshift", blurb: "Three forms. Thirteen domains. The world changes when you peel.", v1: true, filler: false },
     ],
   };
 
