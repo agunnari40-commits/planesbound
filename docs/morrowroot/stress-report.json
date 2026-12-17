@@ -1,0 +1,53 @@
+{
+  "sessions": 10000,
+  "modes": 8,
+  "baseline": {
+    "passes": 1594,
+    "failures": 8406,
+    "categories": {
+      "crash": 440,
+      "out_of_bounds": 5800,
+      "duplicate": 147,
+      "softlock": 2019
+    }
+  },
+  "final": {
+    "passes": 10000,
+    "failures": 0,
+    "elapsedMs": 11102,
+    "categories": {
+      "crash": 0,
+      "out_of_bounds": 0,
+      "duplicate": 0,
+      "softlock": 0
+    }
+  },
+  "rats": {
+    "matches": 1000,
+    "before": {
+      "always_hunt": { "winRate": 0, "stalls": 100 },
+      "always_hold": { "winRate": 0, "stalls": 0 },
+      "never_hold": { "winRate": 0, "stalls": 0 },
+      "oneshot_strike": { "winRate": 0.96, "stalls": 0 },
+      "negative_strike": { "winRate": 0, "stalls": 0, "maxRaiderHp": 503 },
+      "fair_strike": { "winRate": 0.14, "stalls": 0 },
+      "mana_stall": { "winRate": 0, "stalls": 100 },
+      "burn_shards": { "winRate": 0.04, "stalls": 0 },
+      "duplicate_build": { "winRate": 0, "stalls": 100, "maxSmokehouses": 1 },
+      "optimal_rite": { "winRate": 0, "stalls": 0 }
+    },
+    "after": {
+      "always_hunt": { "winRate": 0, "stalls": 0 },
+      "always_hold": { "winRate": 0, "stalls": 0 },
+      "never_hold": { "winRate": 0, "stalls": 0 },
+      "oneshot_strike": { "winRate": 0.37, "stalls": 0 },
+      "negative_strike": { "winRate": 0.37, "stalls": 0, "maxRaiderHp": 3 },
+      "fair_strike": { "winRate": 0.37, "stalls": 0 },
+      "mana_stall": { "winRate": 0, "stalls": 0 },
+      "burn_shards": { "winRate": 0.05, "stalls": 0 },
+      "duplicate_build": { "winRate": 0, "stalls": 0, "maxSmokehouses": 1 },
+      "optimal_rite": { "winRate": 0.42, "stalls": 0 }
+    }
+  },
+  "replay": "node tools/stress-swarm.js --replay tools/stress/failures/<file>.json"
+}

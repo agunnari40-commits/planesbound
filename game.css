@@ -1294,6 +1294,85 @@ body.game-active #companionDialog[data-open="true"] {
   z-index: 60;
 }
 
+/* Morrowroot mode inlay */
+.game-field-hint {
+  margin: .35rem 0 0;
+  font-size: .82rem;
+  line-height: 1.4;
+  color: #6a5638;
+}
+.mr-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: .55rem 0;
+}
+.mr-chip {
+  display: inline-flex;
+  gap: .3rem;
+  align-items: baseline;
+  padding: .2rem .45rem;
+  border: 1px solid color-mix(in oklab, #8a6a32 35%, transparent);
+  background: color-mix(in oklab, #fbf6ea 70%, #e8d9b0);
+  font-size: .78rem;
+  color: #3a2e1c;
+}
+.mr-chip em {
+  font-style: normal;
+  font-weight: 600;
+  color: #5a3f18;
+  text-transform: capitalize;
+}
+.mr-filler {
+  display: inline-block;
+  margin-left: .35rem;
+  padding: .05rem .35rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
+  color: #6a4010;
+  border: 1px solid #b8862a;
+  background: #f3e2b8;
+}
+.game-scene[data-loc="morrowroot"] {
+  background:
+    radial-gradient(ellipse at 30% 20%, color-mix(in oklab, #e7872b 18%, transparent), transparent 55%),
+    linear-gradient(165deg, #1a2430 0%, #2a3340 40%, #3d2e22 100%);
+}
+.game-scene[data-loc="morrowroot"] .game-scene-copy,
+.game-scene[data-loc="morrowroot"] #gameSceneTitle,
+.game-scene[data-loc="morrowroot"] #gameSceneBlurb {
+  color: #f3ebe0;
+}
+.game-scene[data-loc="morrowroot"] #gameSceneBlurb {
+  color: #d2c4ae;
+}
+.game-scene[data-loc="morrowroot"] #gameSceneTitle,
+.game-scene[data-loc="morrowroot"] .game-btn {
+  text-shadow: 0 1px 0 #140e09, 0 0 1px #140e09;
+}
+.mr-hearth {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: .35rem 0 .2rem;
+}
+.mr-chaos {
+  width: .9rem;
+  height: .9rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #e7c27a 0 7deg, transparent 7deg 45deg);
+  box-shadow: 0 0 8px color-mix(in oklab, #e7c27a 55%, transparent);
+  flex: 0 0 auto;
+}
+.mr-coals {
+  height: .45rem;
+  width: calc(var(--coals, 1) * 0.7rem);
+  min-width: .4rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6a2a12, #e07030 70%, #f3d7a1);
+  box-shadow: 0 0 10px color-mix(in oklab, #e07030 65%, transparent);
+}
+
 @media (max-width: 640px) {
   .game-hud { padding: .45rem .55rem; }
   .game-scene { min-height: 280px; }

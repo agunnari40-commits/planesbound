@@ -1293,6 +1293,7 @@
       <h1>INNER PLANES CAMPAIGN MAP</h1>
       <p class="lede">Fire, Water, Air, &amp; Earth still grind; the energy poles pulse; the Ethereal is the fog between. The <strong>Astral Sea</strong> is the silvery thought-ocean beyond; the Digital Void sits in the Astral–Ethereal schism. Dust is home to the pilots of the agentic body; Mineral shines with Ani. The active conflict is the <strong>Will-o’-Wisp Race</strong> along the leylines. From the Lighthouse you can take a true road inward.</p>
       <p class="nav-links" style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;margin:.85rem 0 0;align-items:center;">
+        <a class="game-play-cta" href="ascent.html">Climb the wafers</a>
         <button type="button" class="game-play-cta" id="openPlay" aria-haspopup="dialog" aria-controls="gameLayer">Play · Cross the Astral Sea</button>
         <a class="back" href="players.html" style="margin-top:0;">Player gazetteer →</a>
         <a class="back" href="https://planesbound.grok.me/" style="margin-top:0;">← Outer Lighthouse / Outer map</a>
@@ -1369,7 +1370,19 @@
       <form class="game-start-card" id="gameStartForm">
         <p class="eyebrow" style="color:#8a6a32;">Character start</p>
         <h2 id="gameStartTitle">Cross the Astral Sea</h2>
-        <p class="lede">Name your traveler, pick from the full race &amp; being roster (420), choose a companion the same way, then cast off. Progress saves in this browser.</p>
+        <p class="lede">Pick a play mode, name your traveler, pick from the full race &amp; being roster (420), choose a companion the same way, then begin. Astral Sea Voyage is the original chapter; other modes inlay Morrowroot systems. Progress saves in this browser.</p>
+        <div class="game-field">
+          <label for="gameModeSelect">Play mode</label>
+          <select id="gameModeSelect" name="playMode" aria-describedby="gameModeBlurb"></select>
+          <p class="game-field-hint" id="gameModeBlurb">Existing Planesbound chapter — Cross the Astral Sea.</p>
+        </div>
+        <div class="game-field" id="gameRaceCourseField" hidden>
+          <label for="gameRaceCourse">Race course</label>
+          <select id="gameRaceCourse" name="raceCourse">
+            <option value="race_lighthouse">Lighthouse Race (outer Slide Circuit)</option>
+            <option value="race_inner_ring">Inner Ring &amp; Will-o’-Wisp Race</option>
+          </select>
+        </div>
         <div class="game-field">
           <label for="gamePlayerName">Player name</label>
           <input id="gamePlayerName" name="name" maxlength="40" autocomplete="nickname" required placeholder="e.g. Ani of Mineral" />
@@ -1415,7 +1428,7 @@
           </div>
         </div>
         <div class="game-start-actions">
-          <button type="submit" class="game-btn game-btn--astral">Begin voyage</button>
+          <button type="submit" class="game-btn game-btn--astral">Begin</button>
           <button type="button" class="game-btn game-btn--ghost" id="gameCancelStart">Back to atlas</button>
         </div>
       </form>
@@ -2210,8 +2223,13 @@ const planes = [
   <script src="white-room.js" defer></script>
   <script src="audio.js?v=39" defer></script>
   <script src="combat-gates.js?v=33c" defer></script>
+  <script src="voyage-rules.js" defer></script>
+  <script src="input-buffer.js" defer></script>
+  <script src="morrowroot-data.js" defer></script>
+  <script src="morrowroot-core.js" defer></script>
+  <script src="morrowroot-play.js" defer></script>
   <script src="isle-reading.js?v=1" defer></script>
-  <script src="game.js?v=41" defer></script>
+  <script src="game.js?v=42" defer></script>
   <script>
     (function () {
       var Cal = window.PlanesboundBlitzCalendar;

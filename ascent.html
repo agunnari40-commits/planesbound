@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planesbound · Wafer Ascent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='2.2' fill='%23f6b84a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="wafer-ascent.css" />
+</head>
+<body>
+  <canvas id="wafer" aria-hidden="true"></canvas>
+  <nav id="ascent-tools">
+    <a id="atlas-link" href="index.html">Atlas</a>
+    <button type="button" id="act-mute" aria-pressed="false">Sound</button>
+  </nav>
+  <p id="ascent-telemetry" aria-live="polite">boot …</p>
+  <section id="plaque" aria-label="The wheel you are inside">
+    <p id="reckoning"></p>
+    <h1 id="wheel-name">Silence</h1>
+    <p id="epithet"></p>
+    <p id="line"></p>
+    <p id="last-log"></p>
+    <div id="forms"></div>
+    <div id="verbs">
+      <button type="button" id="act-discover">Listen</button>
+      <button type="button" id="act-ascend">Rise through nothing</button>
+      <button type="button" id="act-rest">Be still</button>
+    </div>
+    <p id="hint" hidden></p>
+  </section>
+  <script>
+    window.__ascentBoot = performance.now();
+    window.__ascentErrors = [];
+    window.addEventListener("error", function (e) {
+      window.__ascentErrors.push(String(e.message || e.error || "error"));
+    });
+  </script>
+  <script src="planesbound-calendar.js"></script>
+  <script src="input-buffer.js"></script>
+  <script src="audio.js"></script>
+  <script src="wafer-ascent-core.js"></script>
+  <script src="wafer-ascent-view.js"></script>
+</body>
+</html>

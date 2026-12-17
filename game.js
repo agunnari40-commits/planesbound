@@ -568,6 +568,10 @@
   }
 
   function applyFatigue(loc) {
+    if (window.PlanesboundVoyage?.applyFatigue) {
+      window.PlanesboundVoyage.applyFatigue(state, loc);
+      return;
+    }
     const cost = LOCATIONS[loc]?.fatigue || 0;
     let adj = cost;
     if (loc === "dust-lane" && (hasItem("star-salt") || state.equipped === "star-salt")) adj = Math.max(0, cost - 1);
@@ -1862,40 +1866,20 @@
 
   function travelTo(loc) {
     if (encounter || stage?.flourishing) return;
-    if (!LOCATIONS[loc]) return;
+    const voyage = window.PlanesboundVoyage;
+    if (voyage?.assessTravel) {
+      const gate = voyage.assessTravel(state, loc);
+      if (!gate.ok) {
+        pushJournal(gate.journal || "Blocked — no road there.");
+        save();
+        render();
+        return;
+      }
+    } else if (!LOCATIONS[loc]) return;
     const from = state.location;
-
-    if (loc === "lighthouse-bearing" && !hasItem("compass-orb")) {
-      pushJournal("Travel blocked: without a Compass Orb the Lighthouse pulse will not lock.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "color-pool" && !state.questComplete && !state.objectives.embark) {
-      pushJournal("Travel blocked: cast off into the Astral Sea before chasing color pools.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "mineral-shore" && !state.objectives.pool) {
-      pushJournal("Travel blocked: touch a color pool before forcing Mineral landfall.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "dust-lane" && !state.objectives.embark) {
-      pushJournal("Travel blocked: cast off before chasing the Dust Lane.");
-      save();
-      render();
-      return;
-    }
-    if (loc === "dust-lane" && !(hasItem("wisp-scrap") || hasItem("star-salt") || state.flags.wispCounsel || state.questComplete)) {
-      // Soft gate: still allow but companion warns — actually require a hint item OR quest1 done
-      pushJournal("Travel soft-blocked: Dust Lane wants a Wisp Scrap, Star Salt, or a finished first crossing.");
-      companionSay("Find a scrap or salt first — or finish the Lighthouse bearing.");
-      save();
-      render();
-      return;
+    if (!state.flags.voyageTutorial) {
+      state.flags.voyageTutorial = true;
+      pushJournal("The Sea has roads. Rest at the hub, the isle, or the shore.");
     }
     if (loc === "lighthouse-bearing" && !bearingAllowed()) {
       const block = Isle()?.bearingBlock?.() || {
@@ -2231,6 +2215,10 @@
     } else {
       AudioCues.stopMusic?.(true);
     }
+    if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
+      window.PlanesboundMorrowrootPlay.render?.();
+      return;
+    }
     render();
   }
 
@@ -2245,6 +2233,11 @@
   }
 
   function render() {
+    if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
+      window.PlanesboundMorrowrootPlay.render?.();
+      window.PlanesboundGame = api();
+      return;
+    }
     const loc = LOCATIONS[state.location] || LOCATIONS.hub;
     const hud = el("gameHud");
     const scene = el("gameScene");
@@ -2403,6 +2396,7 @@
         ${newVoyageBtn}
         ${restBtn}
         ${companionBtn}
+        <button type="button" class="game-btn" data-action="play-modes">Other play modes</button>
         <button type="button" class="game-btn game-btn--ghost" data-action="atlas">Browse atlas</button>`;
     }
     if (loc === "astral-sea") {
@@ -2570,6 +2564,11 @@
     clearStageFlourishTimer();
     teardownEncounterStage();
     renderEncounter();
+    try {
+      window.PlanesboundMorrowrootPlay?.deactivate?.();
+    } catch (_) {
+      /* ignore */
+    }
     AudioCues.stopMusic?.(true);
     setPlayOpen(false);
   }
@@ -2605,6 +2604,10 @@
       newVoyage();
       return;
     }
+    if (btn.dataset.action === "play-modes") {
+      showStart(true);
+      return;
+    }
     if (btn.dataset.action === "atlas") {
       exitPlay();
       document.getElementById("map")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2627,6 +2630,8 @@
       isChapterComplete: () => !!state.chapterComplete,
       open: beginPlay,
       castOff: castOffFromCreation,
+      showStart,
+      setPlayOpen,
       travelTo,
       /** PAS-39 audio surface for combat-gates / tests. */
       audio: () => window.PlanesboundAudio || AudioCues,
