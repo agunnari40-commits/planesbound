@@ -580,6 +580,7 @@ function createFrame(renderer, scene, camera, highlights) {
     multisampling: 4,
   });
   const normalPass = new NormalPass(scene, camera, { resolutionScale: 0.75 });
+  omitDepthlessSurfaces(normalPass, scene);
   const ssao = new SSAOEffect(camera, normalPass.texture, {
     samples: 9,
     rings: 7,
@@ -602,4 +603,32 @@ function createFrame(renderer, scene, camera, highlights) {
   composer.addPass(normalPass);
   composer.addPass(new EffectPass(camera, ssao, bloom));
   return composer;
+}
+
+/** The normal pass swaps in MeshNormalMaterial, which writes depth. Surfaces that do not write depth in the beauty pass would otherwise lend SSAO their normals while the depth still belongs to whatever is behind them. */
+function omitDepthlessSurfaces(normalPass, scene) {
+  const depthless = [];
+  scene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const listed = obj.material;
+    const materials = Array.isArray(listed) ? listed : [listed];
+    if (materials.some((material) => material && material.depthWrite === false)) {
+      depthless.push(obj);
+    }
+  });
+  const render = normalPass.render.bind(normalPass);
+  const hidden = [];
+  normalPass.render = (renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) => {
+    hidden.length = 0;
+    for (const obj of depthless) {
+      if (!obj.visible) continue;
+      obj.visible = false;
+      hidden.push(obj);
+    }
+    try {
+      render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest);
+    } finally {
+      for (const obj of hidden) obj.visible = true;
+    }
+  };
 }
