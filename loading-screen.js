@@ -1,6 +1,6 @@
-/* Planesbound PAS-41 — helical Astral Sea loading (brass/astral + Grokbot wisps) */
+/* Planesbound — helical Astral Sea loading on Blitz's calendar astrolabe (brass/astral + Grokbot wisps) */
 (function () {
-  const MIN_MS = 2600;
+  const MIN_MS = 3200;
   const SKIP_AFTER_MS = 1400;
 
   /** Inner shores riding the Daystar helix — larger radii, slower orbital speeds. */
@@ -23,13 +23,16 @@
     { label: "Schism wake", depth: 0.9, color: "#b8a078" },
   ];
 
-  /** Grokbot / Ani will-o’-wisp sprites (art-division race + quest still). */
-  const WISP_SRC = "art/races/will-o-wisp.png";
   const WISP_QUEST_SRC = "art/will-o-wisp-race-quest.png";
+  const Cal = window.PlanesboundBlitzCalendar;
+  const Art = window.PlanesboundBlitzArt;
+  const today = Cal ? Cal.toGameDate(new Date()) : null;
+  const todayText = today ? Cal.formatGameDate(today) : "";
 
   const root = document.getElementById("pbLoading");
   const canvas = document.getElementById("pbLoadingCanvas");
   const readoutEl = document.getElementById("pbLoadingReadout");
+  const dateEl = document.getElementById("pbLoadingDate");
   const barEl = document.getElementById("pbLoadingBarFill");
   const statusEl = document.getElementById("pbLoadingStatus");
   const skipBtn = document.getElementById("pbLoadingSkip");
@@ -52,8 +55,6 @@
   const TRAIL_MAX = 160;
   /** Free-floating Grokbot wisps drifting the envelope. */
   let wisps = [];
-  let wispImg = null;
-  let wispReady = false;
 
   const gates = {
     dom: document.readyState !== "loading",
@@ -63,16 +64,7 @@
   };
 
   function loadWispArt() {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      wispImg = img;
-      wispReady = true;
-    };
-    img.onerror = () => {
-      wispReady = false;
-    };
-    img.src = WISP_SRC;
+    if (Art) Art.loadWisp();
     // Warm quest art into HTTP cache for atlas (not drawn full-bleed).
     const warm = new Image();
     warm.src = WISP_QUEST_SRC;
@@ -104,15 +96,15 @@
   }
 
   function seedWisps() {
-    const n = Math.max(10, Math.floor((w * h) / 90000));
+    const n = Math.max(6, Math.min(12, Math.floor((w * h) / 150000)));
     // Seed behind the Daystar travel band so first-frame wrap does not fire.
     wisps = Array.from({ length: n }, () => ({
       ang: Math.random() * Math.PI * 2,
       rad: 40 + Math.random() * 150,
       z: -160 + Math.random() * 140,
-      speed: 0.08 + Math.random() * 0.12,
+      speed: 0.05 + Math.random() * 0.08,
       phase: Math.random() * Math.PI * 2,
-      size: 14 + Math.random() * 18,
+      size: 26 + Math.random() * 26,
     }));
   }
 
@@ -135,6 +127,7 @@
     const depth = displayProgress * 128.4;
     if (readoutEl) {
       readoutEl.innerHTML =
+        (todayText ? `Blitz reckons: <strong>${todayText}</strong><br>` : "") +
         `Elapsed crossing: <strong>${elapsed.toFixed(1)} ly-echo</strong><br>` +
         `Daystar bearing: <strong>${depth.toFixed(1)} planes</strong><br>` +
         `Manifest: <strong>${pct.toFixed(1)}%</strong>`;
@@ -161,7 +154,7 @@
   function maybeComplete() {
     if (done || !ready()) return;
     done = true;
-    setProgress(1, "Bearing locked");
+    setProgress(1, todayText ? `Bearing locked · ${todayText}` : "Bearing locked");
     setTimeout(dismiss, reduced ? 120 : 420);
   }
 
@@ -257,8 +250,8 @@
 
   function project(x, y, z, t) {
     // Slower dolly/yaw; larger focal scale so the whole wheel reads bigger.
-    const camZ = 200 + t * 3.2;
-    const yaw = t * 0.028;
+    const camZ = 200 + t * 2.4;
+    const yaw = t * 0.02;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     const rx = x * cos - z * sin;
@@ -304,26 +297,69 @@
     ctx.restore();
   }
 
-  function drawWispSprite(px, py, size, alpha) {
+  function drawWispSprite(px, py, size, alpha, t) {
     const s = Math.max(8, size);
+    if (Art) {
+      Art.drawWisp(ctx, px, py, s, alpha, t);
+      return;
+    }
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (wispReady && wispImg) {
-      ctx.shadowColor = "rgba(197,160,89,0.55)";
-      ctx.shadowBlur = s * 0.55;
-      ctx.drawImage(wispImg, px - s / 2, py - s / 2, s, s);
-      ctx.shadowBlur = 0;
-    } else {
-      const g = ctx.createRadialGradient(px, py, 0, px, py, s * 0.55);
-      g.addColorStop(0, "rgba(255,242,200,0.95)");
-      g.addColorStop(0.35, "rgba(197,160,89,0.7)");
-      g.addColorStop(1, "rgba(126,176,200,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(px, py, s * 0.55, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    const g = ctx.createRadialGradient(px, py, 0, px, py, s * 0.55);
+    g.addColorStop(0, "rgba(255,242,200,0.95)");
+    g.addColorStop(0.35, "rgba(197,160,89,0.7)");
+    g.addColorStop(1, "rgba(126,176,200,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, s * 0.55, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+  }
+
+  /** Plane bodies ride the helix as lit brass orbs tinted by their shore. */
+  function drawBodyOrb(px, py, size, color) {
+    const s = Math.max(3, size);
+    ctx.save();
+    const halo = ctx.createRadialGradient(px, py, 0, px, py, s * 2.4);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, "rgba(8,6,12,0)");
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(px, py, s * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    const orb = ctx.createRadialGradient(px - s * 0.35, py - s * 0.35, 0, px, py, s);
+    orb.addColorStop(0, "#fff6dc");
+    orb.addColorStop(0.45, color);
+    orb.addColorStop(1, "#1a140c");
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.arc(px, py, s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(197,160,89,0.85)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Blitz's calendar astrolabe frames the whole crossing; load progress walks the year to today. */
+  function drawReckoning(t) {
+    if (!Art || !today) return;
+    const small = Math.min(w, h);
+    const r = w < 640 ? small * 0.4 : small * 0.37;
+    Art.drawAstrolabe(ctx, {
+      cx: w * 0.5,
+      cy: h * 0.5,
+      r,
+      t,
+      gameDate: today,
+      walk: reduced ? 1 : Math.min(1, displayProgress / 0.92, (t * 1000) / MIN_MS),
+      labels: r < 150 ? "none" : "arc",
+      alpha: 0.92,
+      reduced,
+      wispSize: Math.max(54, r * 0.3),
+    });
   }
 
   function drawFrame(now) {
@@ -338,7 +374,7 @@
   function drawFrameInner(now) {
     const t = (now - startedAt) / 1000;
     // Much slower forward travel so coils read as a majestic wheel.
-    const travel = t * (5.5 + displayProgress * 8);
+    const travel = t * (4.2 + displayProgress * 6);
 
     ctx.fillStyle = "#08060c";
     ctx.fillRect(0, 0, w, h);
@@ -357,6 +393,8 @@
       ctx.fillStyle = s.warm ? `rgba(242,230,201,${tw})` : `rgba(220,230,245,${tw})`;
       ctx.fillRect(s.x, s.y, s.r, s.r);
     }
+
+    drawReckoning(t);
 
     const coreLocal = { x: 0, y: 0, z: travel };
     const core = project(coreLocal.x, coreLocal.y, coreLocal.z, t);
@@ -394,8 +432,8 @@
       const p = project(lx, ly, wp.z, t);
       const pulse = 0.55 + 0.35 * Math.sin(t * 0.7 + wp.phase);
       // Preserve seeded size × perspective (was *0.04 → always floor at 8px).
-      const spriteSize = Math.max(12, wp.size * Math.max(0.85, p.s * 0.75));
-      drawWispSprite(p.x, p.y, spriteSize, pulse * 0.85);
+      const spriteSize = Math.min(84, Math.max(20, wp.size * Math.max(0.85, p.s * 0.75)));
+      drawWispSprite(p.x, p.y, spriteSize, pulse * 0.55, t + wp.phase);
     });
 
     BODIES.forEach((b, i) => {
@@ -442,8 +480,8 @@
       const tip = hist[hist.length - 1];
       if (!tip) return;
       const p = project(tip.x, tip.y, tip.z, t);
-      const spriteSize = Math.max(18, b.size * p.s * 1.85);
-      drawWispSprite(p.x, p.y, spriteSize, 0.95);
+      const spriteSize = Math.max(14, b.size * p.s * 1.5);
+      drawBodyOrb(p.x, p.y, spriteSize * 0.32, b.color);
 
       // Brass serif-ish labels (canvas approximates Cinzel with serif stack)
       ctx.font = "600 13px Cinzel, 'Times New Roman', serif";
@@ -624,6 +662,7 @@
   resize();
   window.addEventListener("resize", resize);
   setStatus("Opening the Astral Sea…");
+  if (dateEl && todayText) dateEl.textContent = `Blitz walks the year to ${todayText}`;
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", armModalFocus, { once: true });
   } else {

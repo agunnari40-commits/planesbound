@@ -3,6 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    (function () {
+      try {
+        if (new URLSearchParams(window.location.search).get("view") === "stack") {
+          window.location.replace("stack.html");
+        }
+        if (new URLSearchParams(window.location.search).get("view") === "calendar") {
+          window.location.replace("calendar.html");
+        }
+      } catch (err) {
+        /* keep the atlas if the query cannot be read */
+      }
+    })();
+  </script>
   <title>PLANESBOUND · Inner Planes Campaign Map</title>
   <script type="importmap">
   {
@@ -16,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="game.css?v=30d" />
-  <link rel="stylesheet" href="loading-screen.css?v=41a" />
+  <link rel="stylesheet" href="loading-screen.css?v=42a" />
   <link rel="stylesheet" href="character-sheets.css" />
   <link rel="stylesheet" href="white-room.css" />
   <link rel="stylesheet" href="art-motion.css" />
@@ -279,6 +293,94 @@
     .panel { padding: 0 0 1rem; color: var(--ink-soft); font-size: .9rem; line-height: 1.55; }
     .panel ul { margin: 0; padding-left: 1.1rem; }
     .panel li { margin: .35rem 0; }
+    .hero-slot {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 42%),
+        linear-gradient(160deg, #1a1510, #0c0a09 70%);
+    }
+    .wheel-dark {
+      background: #0c0a09;
+      border: 1px solid var(--border);
+      border-radius: .9rem;
+      padding: .85rem .8rem 1rem;
+    }
+    .sigil-dark {
+      width: 2.4rem; height: 2.4rem; margin: 0 0 .45rem;
+      color: var(--brass-bright);
+    }
+    .sigil-dark .chaos-star { width: 100%; height: 100%; display: block; }
+    .sigil-dark .chaos-star path { stroke: var(--brass-bright); stroke-width: 1.4; fill: none; }
+    .wheel-kicker, .plot-kicker {
+      font-family: Cinzel, serif; font-size: .68rem; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--brass-bright); margin: 0 0 .35rem;
+    }
+    .wheel-dark h3, .story-title {
+      font-family: Cinzel, serif; font-size: 1.15rem; font-weight: 600;
+      letter-spacing: .04em; color: var(--bone); margin: 0;
+    }
+    .wheel-epithet { margin: .2rem 0 .55rem; font-style: italic; color: var(--ink-muted); }
+    .wheel-dark p { margin: 0 0 .7rem; }
+    .wheel-stage {
+      position: relative;
+      width: min(100%, 320px);
+      aspect-ratio: 1;
+      margin: .35rem auto .75rem;
+    }
+    .wheel-ring {
+      position: absolute; inset: 16%;
+      border: 1px solid color-mix(in oklab, var(--brass) 55%, transparent);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .wheel-trunk {
+      position: absolute; left: 50%; top: 10%; bottom: 10%;
+      width: 2px; transform: translateX(-50%);
+      background: linear-gradient(var(--brass-bright), #3a3228);
+      pointer-events: none;
+    }
+    .world-btn {
+      position: absolute; transform: translate(-50%, -50%);
+      max-width: 5.8rem;
+      border: 1px solid color-mix(in oklab, var(--brass) 50%, transparent);
+      border-radius: 999px;
+      background: #16120e;
+      color: var(--bone);
+      font-family: Cinzel, serif; font-size: .62rem; letter-spacing: .03em;
+      padding: .35rem .45rem; cursor: pointer; text-align: center;
+    }
+    .world-btn[data-place="center"] { background: color-mix(in oklab, var(--brass) 22%, #16120e); }
+    .world-btn[data-active="true"] {
+      background: var(--brass); color: var(--void); border-color: var(--brass-bright);
+    }
+    .hang-line { margin-top: .2rem; }
+    .hang-meta { display: block; margin-top: .25rem; color: var(--ink-muted); font-size: .82rem; }
+    .plot-list { list-style: none; margin: .2rem 0 0; padding: 0; }
+    .plot-list li { margin: .35rem 0; }
+    .plot-list button, .wheel-back {
+      background: transparent; border: 0; padding: 0;
+      color: var(--brass-bright); font: inherit; font-family: Cinzel, serif;
+      font-size: .92rem; cursor: pointer; text-align: left;
+    }
+    .plot-list button:hover, .wheel-back:hover, .plot-list button:focus-visible, .wheel-back:focus-visible {
+      color: var(--bone); outline: none;
+    }
+    .wheel-back {
+      display: inline-block; margin: 0 0 .75rem;
+      font-size: .78rem; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .story-title { margin: 0 0 .6rem; }
+    .rune-dark {
+      margin-top: .85rem;
+      background: #0c0a09;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      padding: .75rem .8rem;
+      letter-spacing: .35em;
+      font-size: 1.15rem;
+      color: var(--brass-bright);
+      text-align: center;
+    }
     .rail {
       display: flex; gap: .65rem; overflow-x: auto;
       padding: .75rem .15rem .45rem; margin-top: .65rem;
@@ -307,6 +409,13 @@
       border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
       background: #0a0806;
     }
+    .thumb-slot {
+      background:
+        radial-gradient(circle at 40% 35%, color-mix(in oklab, var(--brass) 45%, transparent), transparent 55%),
+        #0c0a09;
+    }
+    .touch-list { display: flex; flex-wrap: wrap; gap: .45rem .7rem; }
+    .touch-list button { font-size: .82rem; }
     .chip[data-active="true"] .thumb {
       border-color: color-mix(in oklab, var(--void) 40%, transparent);
     }
@@ -318,6 +427,18 @@
       margin-top: .35rem;
     }
     .back:hover { color: var(--bone); }
+    .blitz-chip {
+      display: inline-flex; align-items: center; gap: .55rem;
+      padding: .25rem .85rem .25rem .3rem; border-radius: 999px; text-decoration: none;
+      border: 1px solid color-mix(in oklab, var(--brass-bright) 45%, transparent);
+      background: color-mix(in oklab, #120e0a 78%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brass-bright) 12%, transparent), 0 0 18px color-mix(in oklab, var(--brass-bright) 18%, transparent);
+      color: var(--bone);
+    }
+    .blitz-chip img { border-radius: 50%; mix-blend-mode: screen; filter: drop-shadow(0 0 6px rgba(232,200,120,.5)); }
+    .blitz-chip small { font-family: Cinzel, serif; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--brass-bright); }
+    .blitz-chip strong { font-family: Cinzel, serif; font-size: .82rem; font-weight: 600; letter-spacing: .04em; }
+    .blitz-chip:hover, .blitz-chip:focus-visible { border-color: var(--brass-bright); outline: none; color: #fff; }
     .empty { padding: 0; }
     .empty .empty-copy { padding: 1.1rem 1rem 1.25rem; }
     .empty h2 { font-family: Cinzel, serif; margin: .35rem 0; color: var(--bone); }
@@ -1079,6 +1200,7 @@
         <div>
           <p class="pb-loading-brand" id="pbLoadingBrand">Planesbound</p>
           <p class="pb-loading-tag">Crossing the Astral Sea · Inner Planes bearing</p>
+          <p class="pb-loading-date" id="pbLoadingDate"></p>
         </div>
         <p class="pb-loading-status" id="pbLoadingStatus" aria-live="polite">Opening the Astral Sea…</p>
       </div>
@@ -1091,7 +1213,9 @@
       </div>
     </div>
   </div>
-  <script src="loading-screen.js?v=41b"></script>
+  <script src="blitz-calendar.js?v=42a"></script>
+  <script src="blitz-calendar-art.js?v=42a"></script>
+  <script src="loading-screen.js?v=42a"></script>
   <div class="veil" id="pageVeil" inert aria-hidden="true"></div>
   <div class="app-shell" inert aria-hidden="true">
   <aside class="races-dock" id="racesDock" aria-label="Race and being pickers">
@@ -1173,6 +1297,12 @@
         <button type="button" class="game-play-cta" id="openPlay" aria-haspopup="dialog" aria-controls="gameLayer">Play · Cross the Astral Sea</button>
         <a class="back" href="players.html" style="margin-top:0;">Player gazetteer →</a>
         <a class="back" href="https://planesbound.grok.me/" style="margin-top:0;">← Outer Lighthouse / Outer map</a>
+        <a class="back" href="?plane=ysgard" style="margin-top:0;">Ysgard</a>
+        <a class="back" href="stack.html" style="margin-top:0;">Wafer stack</a>
+        <a class="blitz-chip" id="blitzChip" href="calendar.html" aria-label="Blitz’s reckoning: today’s calendar date">
+          <img src="art/blitz/blitz-wisp.jpg" alt="" width="34" height="34" />
+          <span><small>Blitz reckons</small> <strong id="blitzChipDate">Umactilis opens July 1</strong></span>
+        </a>
         <button type="button" class="toolbar-btn" id="openCompanion" aria-haspopup="dialog" aria-controls="companionDialog">Companion handout</button>
       </p>
     </header>
@@ -1372,7 +1502,7 @@
       <div class="game-complete-body">
         <p class="eyebrow" style="color:#8a6a32;">Quest complete</p>
         <h2 id="gameCompleteTitle">You crossed the Astral Sea</h2>
-        <p>Embarked, discovered a memory isle, and locked a Lighthouse bearing. Next: seek a color pool toward the Mineral shore — or keep exploring the Sea and ask the companion.</p>
+        <p>You committed a memory on the isle, then locked a Lighthouse bearing. Holding the name locks a clean pulse. Letting it go locks a bent pulse and costs extra fatigue. Next: a color pool toward the Mineral shore.</p>
         <div class="game-start-actions">
           <button type="button" class="game-btn game-btn--astral" id="gameContinueExplore">Continue exploring</button>
           <button type="button" class="game-btn" id="gameNewVoyage" hidden>New voyage</button>
@@ -1419,6 +1549,12 @@
     </div>
   </div>
 
+  <script src="wafer-stack-model.js"></script>
+  <script src="ysgard-wheel.js"></script>
+  <script src="lore/catalog.js"></script>
+  <script src="lore/inner.js"></script>
+  <script src="lore/outer.js"></script>
+  <script src="lore/other.js"></script>
   <script>
 const planes = [
       {
@@ -1577,23 +1713,118 @@ const planes = [
       }
     ];
 
+    if (window.PlanesboundYsgard && window.PlanesboundYsgard.plane) {
+      planes.push(window.PlanesboundYsgard.plane);
+    }
+    if (window.PlanesboundLore && window.PlanesboundLore.apply) {
+      window.PlanesboundLore.apply(planes);
+    }
+
     const byId = Object.fromEntries(planes.map(p => [p.id, p]));
     const folioBody = document.getElementById("folioBody");
     const rail = document.getElementById("rail");
     let selected = null;
+    let openWorld = null;
+    let openPlot = null;
+
+    function syncEntryQuery() {
+      const url = new URL(window.location.href);
+      if (selected) url.searchParams.set("plane", selected);
+      else url.searchParams.delete("plane");
+      if (openWorld) url.searchParams.set("world", openWorld);
+      else url.searchParams.delete("world");
+      if (openPlot) url.searchParams.set("plot", openPlot);
+      else url.searchParams.delete("plot");
+      history.replaceState(null, "", url);
+    }
+
+    function chaosStarHtml() {
+      const draw = window.PlanesboundWaferStack && window.PlanesboundWaferStack.chaosStarSvg;
+      const svg = draw ? draw() : "";
+      return svg ? `<div class="sigil-dark">${svg}</div>` : "";
+    }
+
+    function folioChrome() {
+      if (window.PlanesboundLore && window.PlanesboundLore.chrome) return window.PlanesboundLore.chrome;
+      if (window.PlanesboundYsgard && window.PlanesboundYsgard.chrome) return window.PlanesboundYsgard.chrome;
+      return null;
+    }
+
+    function wheelsBlock(p) {
+      const chrome = folioChrome();
+      const wheel = p.wheels && p.wheels[0];
+      if (!chrome || !wheel) return "";
+      if (openPlot) {
+        const plot = wheel.plots.find((item) => item.id === openPlot);
+        if (plot) {
+          const runes = plot.runes
+            ? `<div class="rune-dark" aria-hidden="true">${escapeHtml(plot.runes)}</div>`
+            : "";
+          const paras = plot.paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join("");
+          return `
+            <details open>
+              <summary>${escapeHtml(chrome.section)}</summary>
+              <div class="panel">
+                <button type="button" class="wheel-back" data-wheel-back>${escapeHtml(chrome.back)}</button>
+                <h3 class="story-title">${escapeHtml(plot.title)}</h3>
+                ${paras}
+                ${runes}
+              </div>
+            </details>`;
+        }
+      }
+      const world = wheel.worlds.find((item) => item.id === openWorld);
+      const hang = world
+        ? `<p class="hang-line"><strong>${escapeHtml(world.name)}.</strong> <em>${escapeHtml(world.epithet)}</em></p><p>${escapeHtml(world.line)}</p><p class="hang-meta">${escapeHtml(world.hang)}</p>`
+        : `<p class="hang-line">${escapeHtml(chrome.prompt)}</p>`;
+      const worlds = wheel.worlds.map((item) => {
+        const place = item.place === "center" ? "center" : "rim";
+        const style = `style="left:${item.left}%;top:${item.top}%"`;
+        return `<button type="button" class="world-btn" data-world="${escapeHtml(item.id)}" data-place="${place}" data-active="${openWorld === item.id}" ${style}>${escapeHtml(item.name)}</button>`;
+      }).join("");
+      const plots = wheel.plots.map((plot) =>
+        `<li><button type="button" data-plot="${escapeHtml(plot.id)}">${escapeHtml(plot.title)}</button></li>`
+      ).join("");
+      return `
+        <details open>
+          <summary>${escapeHtml(chrome.section)}</summary>
+          <div class="panel">
+            <div class="wheel-dark">
+              ${chaosStarHtml()}
+              <p class="wheel-kicker">${escapeHtml(chrome.kicker)}</p>
+              <h3>${escapeHtml(wheel.name)}</h3>
+              <p class="wheel-epithet">${escapeHtml(wheel.epithet)}</p>
+              <p>${escapeHtml(wheel.overview)}</p>
+              <div class="wheel-stage">
+                <div class="wheel-ring" aria-hidden="true"></div>
+                <div class="wheel-trunk" aria-hidden="true"></div>
+                ${worlds}
+              </div>
+              ${hang}
+              <h3 class="plot-kicker">${escapeHtml(chrome.plots)}</h3>
+              <ul class="plot-list">${plots}</ul>
+            </div>
+          </div>
+        </details>`;
+    }
 
     function escapeHtml(s) {
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
     function renderRail() {
-      rail.innerHTML = planes.map(p => `
+      rail.innerHTML = planes.map(p => {
+        const thumb = p.art
+          ? `<img class="thumb" src="${escapeHtml(p.art)}" alt="" loading="lazy" />`
+          : `<span class="thumb thumb-slot" aria-hidden="true"></span>`;
+        return `
         <button class="chip" data-id="${p.id}" data-active="${selected===p.id}">
-          <img class="thumb" src="${escapeHtml(p.art)}" alt="" loading="lazy" />
+          ${thumb}
           <strong>${escapeHtml(p.name)}</strong>
           <span>${escapeHtml(p.kind)}</span>
         </button>
-      `).join("");
+      `;
+      }).join("");
       rail.querySelectorAll(".chip").forEach(btn => {
         btn.addEventListener("click", () => select(btn.dataset.id));
       });
@@ -1624,7 +1855,9 @@ const planes = [
       }
       const artBlock = p.art
         ? `<img class="hero-art" src="${escapeHtml(p.art)}" alt="${escapeHtml(p.name)}" />`
-        : `<div class="hero-swatch" style="background:
+        : p.artSlot
+          ? `<div class="hero-slot" data-art-slot="${escapeHtml(p.artSlot)}" role="img" aria-label="Art slot"></div>`
+          : `<div class="hero-swatch" style="background:
             radial-gradient(circle at 30% 40%, ${p.accent}cc, transparent 45%),
             linear-gradient(135deg, #1a1510, ${p.accent}55 70%, #0b0907);"></div>`;
       folioBody.innerHTML = `
@@ -1650,6 +1883,8 @@ const planes = [
             <p>${escapeHtml(p.inhabitants)}</p>
           </div>
         </div>
+        ${p.wheels ? wheelsBlock(p) : ""}
+        ${touchesBlock(p)}
         <details open>
           <summary>How it’s shaped</summary>
           <div class="panel">
@@ -1673,13 +1908,56 @@ const planes = [
     }
 
     function select(id) {
+      if (selected && id !== selected) {
+        openWorld = null;
+        openPlot = null;
+      }
       selected = id;
       document.querySelectorAll(".hotspot").forEach(h => {
         h.dataset.active = h.dataset.id === id ? "true" : "false";
       });
       renderRail();
       renderFolio(byId[id] || null);
+      syncEntryQuery();
     }
+
+    function touchesBlock(p) {
+      const chrome = folioChrome();
+      if (!chrome || !p.links || !p.links.length) return "";
+      const buttons = p.links.map((id) => {
+        const other = byId[id];
+        if (!other) return "";
+        return `<button type="button" data-link="${escapeHtml(id)}">${escapeHtml(other.name)}</button>`;
+      }).join("");
+      if (!buttons.trim()) return "";
+      return `
+        <details open>
+          <summary>${escapeHtml(chrome.touches)}</summary>
+          <div class="panel">
+            <div class="plot-list touch-list">${buttons}</div>
+          </div>
+        </details>`;
+    }
+
+    folioBody.addEventListener("click", (event) => {
+      const linkBtn = event.target.closest("[data-link]");
+      if (linkBtn) {
+        select(linkBtn.dataset.link);
+        return;
+      }
+      const plotBtn = event.target.closest("[data-plot]");
+      const worldBtn = event.target.closest("[data-world]");
+      const backBtn = event.target.closest("[data-wheel-back]");
+      if (!plotBtn && !worldBtn && !backBtn) return;
+      if (backBtn) openPlot = null;
+      if (worldBtn) {
+        openWorld = worldBtn.dataset.world;
+        openPlot = null;
+      }
+      if (plotBtn) openPlot = plotBtn.dataset.plot;
+      renderFolio(byId[selected] || null);
+      syncEntryQuery();
+    });
 
     document.querySelectorAll(".hotspot").forEach(h => {
       h.addEventListener("click", () => select(h.dataset.id));
@@ -1740,7 +2018,11 @@ const planes = [
             ? "Inner Ring shore secured. Chapter can close when you acknowledge the win."
             : gameCtx.questComplete
               ? "First crossing done. Dust Lane → color pool → Mineral shore closes the chapter."
-              : "Quest: embark, memory isle, Lighthouse bearing — then the shore chain.";
+              : gameCtx.isleReading === "release"
+                ? "You let the memory go. The Lighthouse pulse locks bent and costs extra fatigue."
+                : gameCtx.isleReading === "hold"
+                  ? "You held the name. The Lighthouse pulse locks clean."
+                  : "Quest: cast off, then read the isle. The Lighthouse bearing stays shut until you hold the name or let the memory go.";
         if (/\b(where am i|location|where are we)\b/.test(q)) {
           return `You stand in ${gameCtx.locationTitle}. ${gameCtx.blurb} ${gameCtx.companionHint || ""}${rollNote}`;
         }
@@ -1796,9 +2078,11 @@ const planes = [
       if (/\b(who|denizen|meet|inhabit|creature)\b/.test(q) && p) {
         return `Who you’ll meet on ${p.name}: ${p.inhabitants}`;
       }
-      if (/\b(layer|shape|structure|geography)\b/.test(q) && p) {
+      if (/\b(layer|shape|structure|geography|wheel|yggdrasil|world)\b/.test(q) && p) {
         const layers = p.layers.map(l => `${l.name} (${l.epithet})`).join("; ");
-        return `${p.name} shape: ${layers}. ${p.structure}`;
+        const wheel = p.wheels && p.wheels[0];
+        const wheelNote = wheel ? ` First wheel: ${wheel.name}. ${wheel.overview}` : "";
+        return `${p.name} shape: ${layers}. ${p.structure}${wheelNote}`;
       }
       if (/\b(wisp|quest|race|ley)\b/.test(q)) {
         return "The Will-o’-Wisp Race runs the leylines. Mineral is Ani’s hearth; Earth homes the Beast; Dust holds the pilots; Astral Sea is the silvery thought-ocean; Digital Void sits in the Astral–Ethereal schism. Keep a Compass Orb for a thin sat-link to the Lighthouse.";
@@ -1918,9 +2202,18 @@ const planes = [
       }
     });
 
+    const entryQuery = new URLSearchParams(window.location.search);
+    const entryPlane = entryQuery.get("plane");
+    openWorld = entryQuery.get("world");
+    openPlot = entryQuery.get("plot");
     renderRail();
-    renderFolio(null);
-    refreshCompanionContext();
+    if (entryPlane && byId[entryPlane]) select(entryPlane);
+    else {
+      openWorld = null;
+      openPlot = null;
+      renderFolio(null);
+      refreshCompanionContext();
+    }
   </script>
   <script src="art-motion.js" defer></script>
   <script src="races-menu.js?v=30" defer></script>
@@ -1935,6 +2228,14 @@ const planes = [
   <script src="morrowroot-data.js" defer></script>
   <script src="morrowroot-core.js" defer></script>
   <script src="morrowroot-play.js" defer></script>
-  <script src="game.js?v=30d" defer></script>
+  <script src="isle-reading.js?v=1" defer></script>
+  <script src="game.js?v=42" defer></script>
+  <script>
+    (function () {
+      var Cal = window.PlanesboundBlitzCalendar;
+      var el = document.getElementById("blitzChipDate");
+      if (Cal && el) el.textContent = Cal.formatGameDate(Cal.toGameDate(new Date()));
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08060c" />
+  <title>Planesbound gazetteer · Blitz’s reckoning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="calendar.css" />
+</head>
+<body>
+  <header class="cal-top">
+    <div>
+      <p class="cal-eyebrow">Planesbound gazetteer</p>
+      <h1>Blitz’s Reckoning</h1>
+      <p class="cal-lede">The calendar wisp keeps thirteen months of twenty-eight days. The year opens on July 1 with Umactilis; June 30 resets the wheel, and Feb 29 hangs outside the months.</p>
+    </div>
+    <nav class="cal-nav" aria-label="Gazetteer views">
+      <a href="index.html">Atlas</a>
+      <a href="stack.html">Wafer stack</a>
+    </nav>
+  </header>
+
+  <main class="cal-main">
+    <section class="cal-hero" aria-labelledby="todayTitle">
+      <div class="cal-wheel">
+        <canvas id="calWheel" role="img" aria-label="Brass astrolabe of the Blitz calendar"></canvas>
+      </div>
+      <aside class="cal-plaques">
+        <article class="plaque plaque-today">
+          <p class="plaque-kicker">Blitz keeps the date</p>
+          <h2 id="todayTitle"><span id="todayMonth">—</span> <span id="todayDay" class="plaque-day"></span></h2>
+          <p class="plaque-year" id="todayYear"></p>
+          <dl class="plaque-facts">
+            <div><dt>Month</dt><dd id="todayOrdinal"></dd></div>
+            <div><dt>Day of year</dt><dd id="todayDoy"></dd></div>
+            <div><dt>Gregorian</dt><dd id="todayGregorian"></dd></div>
+          </dl>
+          <p class="plaque-blitz" id="todayLine"></p>
+        </article>
+        <article class="plaque plaque-ledger" aria-labelledby="ledgerTitle">
+          <p class="plaque-kicker" id="ledgerTitle">Ledger · year one to <span id="ledgerYear"></span></p>
+          <ul class="ledger">
+            <li><strong id="ledgerSpan"></strong><span>days in the span</span></li>
+            <li><strong id="ledgerReset"></strong><span>year days (June 30 resets)</span></li>
+            <li><strong id="ledgerLeap"></strong><span>leap days (Feb 29)</span></li>
+          </ul>
+          <p class="ledger-note">No January firsts. Every year since year one opened on July 1.</p>
+        </article>
+        <article class="plaque plaque-anchor">
+          <img src="art/blitz/blitz-wisp.jpg" alt="" width="72" height="72" />
+          <div>
+            <p class="plaque-kicker">Anchor</p>
+            <p><strong>Alex’s birthday</strong> — Aug 29 Gregorian — lands on <strong>August 4</strong> every game year.</p>
+          </div>
+        </article>
+      </aside>
+    </section>
+
+    <section class="cal-folio" aria-labelledby="folioTitle">
+      <header class="folio-head">
+        <h2 id="folioTitle">The thirteen months of year <span id="folioYear"></span></h2>
+        <p id="folioSpan"></p>
+      </header>
+      <ol class="months" id="months"></ol>
+      <h3 class="outside-title">Outside the months</h3>
+      <div class="outside" id="outside"></div>
+    </section>
+  </main>
+
+  <script src="blitz-calendar.js"></script>
+  <script src="blitz-calendar-art.js"></script>
+  <script src="calendar.js"></script>
+</body>
+</html>

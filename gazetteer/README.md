@@ -1,0 +1,61 @@
+# Gazetteer — The Isle of Vellum
+
+A short third-person journey. You are the last surveyor of a dissolved office, set down on a shard of coast with three places that have never been written into a ledger. Chart them, then take the arch home.
+
+All shapes are built in code. Stone, salt, glass, bronze, cloth, water, and the dusk sky are procedural surfaces on the same coast — nothing here is a copied texture, character, brand, or recorded asset. All music and sound are synthesized in the browser.
+
+Shale spurs on the steeper ground, and the stone shelf beside the orchard, adapt mesh-building from the [BaroviAstra](https://github.com/LazyLuigi/BaroviAstra) flight engine (MIT; see `licenses/baroviastra-engine.txt`). The Barovia setting, map, names, routes, and textures were not brought in. The shelf is a ruin you can walk through. It is not a fourth place to chart.
+
+Limestone stacks in the shallows, and a natural arch east of the spire path, adapt the coast shapes and the bedding shader from [Bottle Sea](https://github.com/StarKnightt/bottle-sea) (MIT; see `licenses/bottle-sea.txt`). The bottle, the island, the village, and the soundtrack were not brought in.
+
+## Install and play
+
+From the repository root:
+
+```bash
+cd gazetteer
+npm install
+npm run dev
+```
+
+Open the local address Vite prints (usually http://localhost:5173).
+
+To play the production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+Level checks (routes, charting distance, staff arc, vent timing) run with:
+
+```bash
+npm test
+```
+
+## How to finish
+
+1. **Take up the staff** (or press Enter). You are in a white room above the beastlands. A short approach plays; Enter or a click skips it. Walk north through the door and follow the white stair down. The stair meets the wild on solid ground; stepping off it drops you onto the lands, not into the void.
+2. Chart the three unwritten places, in any order. Walk to each plinth — the colored marks and the lights lead you — and **hold E** until the line is entered:
+   - **The Glass Orchard** (west, pale cyan)
+   - **The Drowned Bell** (east, amber, above the pool)
+   - **The Meridian Spire** (north, the white needle)
+3. Brine wisps lunge, then sting. **Space** swings the staff; a bright arc is the hit. Two clean strikes disperse one. Damage breaks a chart you are still writing.
+4. Salt vents glow, then breathe. Step off the ring when it brightens. The one on the Meridian Stair sits in the road: wait, or walk the side of the path.
+5. If your vitality empties, you wake in the **white room** with every finished entry still in the ledger. Standing by the cairn fire, down in the beastlands, restores you when nothing is chasing.
+6. When the ledger reads 3 of 3, the **Departure Arch** (south of the cairn) wakes. Walk back and step through the gate.
+
+The page is written when the ending ledger lists all three places.
+
+## Controls
+
+| Action | Control |
+| --- | --- |
+| Move | W A S D, or ↑ ↓ |
+| Turn | Mouse (click the view) or ← → / Q |
+| Look up / down | Mouse or R / F |
+| Sprint | Shift |
+| Strike | Space or click (once the mouse is looking) |
+| Chart | Hold E at a plinth |
+| Field notes | J |
+| Mute | M |

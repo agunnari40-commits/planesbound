@@ -1,0 +1,19 @@
+{
+  "name": "gazetteer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A third-person charting adventure on the Isle of Vellum. Original procedural art and synthesized audio.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "6.0.6"
+  }
+}
