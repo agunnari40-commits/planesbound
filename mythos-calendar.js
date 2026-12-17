@@ -76,7 +76,7 @@
       offset: null,
       civilMonth: civil,
       civilDay,
-      phrase: "Year " + year + ", " + label,
+      phrase: label + ", Year " + year,
       domainId: null,
     };
   }

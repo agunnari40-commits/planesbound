@@ -531,14 +531,14 @@
       return {
         id: "tooth-calendar",
         line: cal.silent
-          ? "Year Day keeps no domain. The heart does not count this morning."
+          ? (cal.monthId === "leap" ? "Leap Day" : "Year Day") + " keeps no domain. The heart does not count this morning."
           : "Bone month. The dragon counts your ribs with you.",
       };
     }
     if ((domainId === "dreama" || domainId === "umactilis") && cal.silent) {
       return {
         id: "cross-silence",
-        line: "Year Day keeps no domain. The morning stays quiet.",
+        line: (cal.monthId === "leap" ? "Leap Day" : "Year Day") + " keeps no domain. The morning stays quiet.",
       };
     }
     if (cal.monthId === domainId && cal.day === 1 && domainId !== "vyrn") {

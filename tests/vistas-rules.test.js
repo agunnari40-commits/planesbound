@@ -67,8 +67,9 @@ describe("thirteen domains, none a shared template", () => {
     const slots = V.signatureSlots();
     const cross = slots.find((s) => s.domain === "cross");
     const dragon = slots.find((s) => s.domain === "glimmerhusk");
-    assert.equal(cross.silence, true);
-    assert.equal(cross.slot, "slot-cross");
+    assert.equal(cross.silence, false);
+    assert.equal(cross.slot, "slot-custom");
+    assert.equal(cross.label, "singularity");
     assert.equal(dragon.label, "heartbeat");
     assert.equal(dragon.priority, 0);
     assert.ok(dragon.pulse > 0);
@@ -157,9 +158,12 @@ describe("shift, discover, ascend", () => {
     const loud = V.mix(dragon);
     assert.ok(loud.heartbeat > 0);
     const cross = V.mix(V.create("cross", { date: TODAY }));
-    assert.equal(cross.bed, 0);
+    assert.ok(cross.bed > 0);
     assert.equal(cross.heartbeat, 0);
-    assert.equal(cross.silence, true);
+    assert.equal(cross.silence, false);
+    const quiet = V.mix(V.create("cross", { date: { year: 2027, month: 6, day: 30 } }));
+    assert.equal(quiet.silence, true);
+    assert.equal(quiet.bed, 0);
   });
 
   it("turns Ani's geode onto the December face", () => {

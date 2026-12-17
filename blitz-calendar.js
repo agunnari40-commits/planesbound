@@ -45,8 +45,8 @@
   var RESET = { month: 6, day: 30 };
   var LEAP = { month: 2, day: 29 };
 
-  /** Locked ledger: year one through Gregorian 2026. */
-  var LEDGER = { throughYear: 2026, spanDays: 739800, resetDays: 2025, leapDays: 491 };
+  /** Locked ledger: Umactilis 1 of Year 0 through the last civil day of 2026. */
+  var LEDGER = { throughYear: 2026, spanDays: 740165, resetDays: 2026, leapDays: 491 };
 
   var ANCHORS = [
     {
@@ -128,12 +128,12 @@
     return MONTH_DAYS + 1 + (isLeap(gameYear + 1) ? 1 : 0);
   }
 
-  /** Counts from July 1 of year one through Dec 31 of a Gregorian year, inclusive. */
+  /** Counts from Umactilis 1 of Year 0 through the last civil day of a year, inclusive. */
   function ledgerThrough(gregorianYear) {
-    var spanDays = utcDays(gregorianYear, 12, 31) - utcDays(1, 7, 1) + 1;
+    var spanDays = utcDays(gregorianYear, 12, 31) - utcDays(0, 7, 1) + 1;
     var leapDays = 0;
-    for (var y = 2; y <= gregorianYear; y += 1) if (isLeap(y)) leapDays += 1;
-    return { throughYear: gregorianYear, spanDays: spanDays, resetDays: gregorianYear - 1, leapDays: leapDays };
+    for (var y = 1; y <= gregorianYear; y += 1) if (isLeap(y)) leapDays += 1;
+    return { throughYear: gregorianYear, spanDays: spanDays, resetDays: gregorianYear, leapDays: leapDays };
   }
 
   /** 0..1 position on the 364 day wheel; reset and leap days take the seam before Umactilis. */

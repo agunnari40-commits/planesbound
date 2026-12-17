@@ -79,10 +79,10 @@ describe("Blitz calendar skeleton", () => {
     }
   });
 
-  it("reproduces the locked ledger: 739,800 days, 2,025 year days, 491 leap days", () => {
+  it("reproduces the locked ledger: 740,165 days, 2,026 year days, 491 leap days", () => {
     const ledger = Cal.ledgerThrough(Cal.LEDGER.throughYear);
-    assert.equal(ledger.spanDays, 739800);
-    assert.equal(ledger.resetDays, 2025);
+    assert.equal(ledger.spanDays, 740165);
+    assert.equal(ledger.resetDays, 2026);
     assert.equal(ledger.leapDays, 491);
     assert.deepEqual(ledger, Cal.LEDGER);
   });

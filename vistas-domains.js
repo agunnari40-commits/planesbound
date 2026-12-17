@@ -51,7 +51,7 @@
     shift: "refresh",
     cruise: 8,
     killY: -12,
-    audio: { slot: "slot-cross", silence: true, priority: 0, hz: 0, bed: 0, label: "silence" },
+    audio: { slot: "slot-custom", silence: false, priority: 2, hz: 220, bed: 0.04, label: "singularity" },
     art: null,
     spawn: { x: 0, y: 0, z: 0 },
     beats: [

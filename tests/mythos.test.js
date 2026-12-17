@@ -63,6 +63,12 @@ describe("the calendar is the metronome", () => {
     assert.equal(r.domainName, null);
     assert.equal(r.domainId, null);
     assert.equal(r.year, 2026);
+    assert.equal(r.phrase, "Year Day, Year 2026");
+    assert.match(Domains.secretFor("umactilis", r).line, /^Year Day/);
+    const leap = Calendar.reckon(localDate(2028, 1, 29));
+    assert.equal(leap.phrase, "Leap Day, Year 2027");
+    assert.match(Domains.secretFor("vyrn", leap).line, /^Leap Day/);
+    assert.match(Domains.secretFor("dreama", leap).line, /^Leap Day/);
   });
 });
 

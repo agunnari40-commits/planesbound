@@ -61,6 +61,7 @@ describe("calendar metronome", () => {
     assert.equal(yearDay.year, 2026);
     assert.equal(yearDay.domain, null);
     assert.equal(yearDay.choir, null);
+    assert.equal(yearDay.pulse, 1);
   });
 });
 

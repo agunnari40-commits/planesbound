@@ -70,7 +70,7 @@
     const outside = g.kind !== "month";
     const monthName = g.kind === "leap" ? "Leap Day" : g.kind === "reset" ? "Year Day" : g.monthName;
     const day = outside ? null : g.day;
-    const pulse = outside ? 0 : 0.65 + 0.35 * Math.sin(((day - 1) / 28) * Math.PI * 2);
+    const pulse = outside ? 1 : 0.65 + 0.35 * Math.sin(((day - 1) / 28) * Math.PI * 2);
     return {
       year: g.year,
       gregorianYear: g.gregorian ? g.gregorian.year : g.year,
@@ -938,12 +938,9 @@
     enterDomain(state);
     say(
       state,
-      "Year " +
-        state.metronome.year +
-        ", " +
-        (state.metronome.kind === "month"
-          ? state.metronome.monthName + " " + state.metronome.day + ", " + state.metronome.domain
-          : state.metronome.monthName) +
+      (state.metronome.kind === "month"
+          ? "Year " + state.metronome.year + ", " + state.metronome.monthName + " " + state.metronome.day + ", " + state.metronome.domain
+          : state.metronome.monthName + ", Year " + state.metronome.year) +
         ". Era " +
         ERA +
         ". The Ten Towns keep their count. The wheel keeps thirteen."
