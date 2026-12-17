@@ -1817,6 +1817,22 @@ const planes = [
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
+    function planeText(text, id) {
+      const safe = escapeHtml(text);
+      if (id !== "beyond") return safe;
+      return safe.replaceAll(
+        "Wraeclast",
+        '<a href="wraeclast.html" style="color:var(--brass-bright)">Wraeclast</a>',
+      );
+    }
+
+    function travelEntries(plane) {
+      const links = Array.isArray(plane.travelLinks) ? plane.travelLinks : [];
+      return links.map((link) =>
+        `<p style="margin:.75rem 0 0"><a href="${escapeHtml(link.href)}" style="color:var(--brass-bright)">${escapeHtml(link.label)}</a></p>`
+      ).join("");
+    }
+
     function renderRail() {
       rail.innerHTML = planes.map(p => {
         const thumb = p.art
@@ -1881,7 +1897,7 @@ const planes = [
         <div class="body">
           <div class="section">
             <h3>Overview</h3>
-            <p>${escapeHtml(p.overview)}</p>
+            <p>${planeText(p.overview, p.id)}</p>
           </div>
           <div class="section">
             <h3>Who you’ll meet</h3>
@@ -1899,7 +1915,7 @@ const planes = [
         </details>
         <details open>
           <summary>Travel</summary>
-          <div class="panel"><p style="margin:0">${escapeHtml(p.travel)}</p></div>
+          <div class="panel"><p style="margin:0">${planeText(p.travel, p.id)}</p>${travelEntries(p)}</div>
         </details>
         <details>
           <summary>From the Lighthouse</summary>

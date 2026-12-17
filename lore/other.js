@@ -55,6 +55,7 @@
       travel: spec.travel,
       links: spec.links,
       sources: spec.sources,
+      travelLinks: spec.travelLinks || [],
       wheels: [wheel(spec.wheel)],
     };
   }
@@ -307,7 +308,7 @@
       kind: "Campaign site",
       alignment: "CN",
       alignmentLong: "The far section",
-      overview: "Past the shores, the count of wheels exceeds a glance. The campaign keeps the far section under this name & does not color in every wheel. The name of the section stays.",
+      overview: "Past the shores, the count of wheels exceeds a glance. The campaign keeps the far section under this name & does not color in every wheel. The name of the section stays. Wraeclast is the world this far section keeps.",
       inhabitants: "Unlisted wheels, the outside that resigned from geometry, & readers who want a complete index the atlas will not give.",
       layers: [
         { name: "The Far Section", epithet: "Past the shores" },
@@ -315,6 +316,7 @@
       ],
       structure: "A far section & the wheels it refuses to list one by one. It hangs past the Ice Wall's far side & outside the claim of the Outer Wheel. The section name stays.",
       travel: "You can know the section exists without being owed a map of it. The year is 47600.",
+      travelLinks: [{ href: "wraeclast.html", label: "Wraeclast war map" }],
       links: ["far-realms", "ice-wall", "limbo", "ethereal", "domain-of-dread", "miskatonic"],
       sources: ["Planesbound canon: the far section past the shores", "The published atlas line about more wheels than one pair of eyes can see"],
       wheel: {

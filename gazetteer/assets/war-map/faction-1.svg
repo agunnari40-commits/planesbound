@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Ezomyte emblem placeholder">
+  <rect width="256" height="256" rx="28" fill="#141a20"/>
+  <circle cx="128" cy="128" r="78" fill="none" stroke="#8fb4c9" stroke-width="10"/>
+  <path d="M128 62v132M96 118h64" stroke="#8fb4c9" stroke-width="10" stroke-linecap="square"/>
+</svg>
