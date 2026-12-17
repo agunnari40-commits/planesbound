@@ -47,6 +47,12 @@
     return 0.04 * factor;
   }
 
+  function hearsSlot(muted, slot) {
+    if (muted) return false;
+    if (!slot || slot.kind === "silence" || !slot.gain) return false;
+    return true;
+  }
+
   var DOMAINS = [
     {
       id: "silence",
@@ -1007,6 +1013,7 @@
     playerStrings: playerStrings,
     auditCopy: auditCopy,
     bedUnder: bedUnder,
+    hearsSlot: hearsSlot,
     rollStrike: rollStrike,
   };
 

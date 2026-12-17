@@ -118,6 +118,18 @@
     try { node.stop(); } catch (e) { /* already stopped */ }
   }
 
+  function soundMuted() {
+    var audio = window.PlanesboundAudio;
+    return !!(audio && audio.isMuted && audio.isMuted());
+  }
+
+  function stopVoice() {
+    stopNode(voice.heart);
+    stopNode(voice.buzz);
+    voice.heart = null;
+    voice.buzz = null;
+  }
+
   function voice(domain) {
     try {
       voiceBody(domain);
@@ -138,12 +150,9 @@
     }
     var c = voice.ctx;
     if (c.state === "suspended") c.resume().catch(function () {});
-    var silent = !slot || slot.kind === "silence" || slot.gain === 0;
+    var silent = !Core.hearsSlot(soundMuted(), slot);
     voice.master.gain.setTargetAtTime(silent ? 0 : 0.9, c.currentTime, 0.05);
-    stopNode(voice.heart);
-    stopNode(voice.buzz);
-    voice.heart = null;
-    voice.buzz = null;
+    stopVoice();
     if (silent) return;
     if (slot.kind === "heartbeat") {
       var osc = c.createOscillator();
@@ -193,13 +202,35 @@
   document.getElementById("act-rest").addEventListener("click", function () {
     press({ type: "rest" });
   });
+  function paintMute() {
+    var btn = document.getElementById("act-mute");
+    if (!btn) return;
+    var muted = soundMuted();
+    btn.setAttribute("aria-pressed", muted ? "true" : "false");
+    btn.textContent = muted ? "Silent" : "Sound";
+  }
+  document.getElementById("act-mute").addEventListener("click", function () {
+    var audio = window.PlanesboundAudio;
+    if (audio && audio.toggleMute) audio.toggleMute();
+    if (soundMuted()) {
+      if (voice.ctx && voice.master) voice.master.gain.setTargetAtTime(0, voice.ctx.currentTime, 0.05);
+      stopVoice();
+    } else {
+      voice(Core.domain(state));
+    }
+    paintMute();
+  });
+  paintMute();
   window.addEventListener("keydown", function (e) {
     if (e.repeat) return;
     var handled = true;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") press({ type: "ascend" });
     else if (e.key === "r" || e.key === "R") press({ type: "rest" });
     else if (e.key === "e" || e.key === "E" || e.key === " ") press({ type: "discover" });
-    else if (e.key >= "1" && e.key <= "3") {
+    else if (e.key === "m" || e.key === "M") {
+      var muteBtn = document.getElementById("act-mute");
+      if (muteBtn) muteBtn.click();
+    } else if (e.key >= "1" && e.key <= "3") {
       var d = Core.domain(state);
       var form = d.forms[Number(e.key) - 1];
       if (form) press({ type: "shift", form: form.id });

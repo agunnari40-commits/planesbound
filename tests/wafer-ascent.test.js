@@ -65,6 +65,9 @@ describe("thirteen domains", () => {
     assert.equal(dragon.sound.kind, "heartbeat");
     assert.equal(dragon.sound.felt, true);
     assert.ok(Core.bedUnder(dragon.sound) < Core.bedUnder(Core.DOMAINS[1].sound));
+    assert.equal(Core.hearsSlot(true, dragon.sound), false);
+    assert.equal(Core.hearsSlot(false, dragon.sound), true);
+    assert.equal(Core.hearsSlot(false, silence.sound), false);
   });
 
   it("audits player facing copy", () => {
