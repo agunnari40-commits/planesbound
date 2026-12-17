@@ -580,7 +580,10 @@
     const metro = state.metronome;
     ctx.fillStyle = foot;
     ctx.font = "12px Palatino, Georgia, serif";
-    ctx.fillText("Year " + metro.year + "  ·  " + metro.monthName + " " + metro.day + "  ·  era " + metro.era, w * 0.5, h - 28);
+    const when = metro.kind === "month"
+      ? "Year " + metro.year + "  ·  " + metro.monthName + " " + metro.day + "  ·  " + metro.domain
+      : metro.monthName + ", Year " + metro.year;
+    ctx.fillText(when + "  ·  era " + metro.era, w * 0.5, h - 28);
     if (state.clockMs < 40000) {
       ctx.font = "italic 16px Palatino, Georgia, serif";
       const whisper = Shift().coupling(state) || domain.whisper;
@@ -691,7 +694,11 @@
     const foot = inkFor(domain.sky[1]);
     calendarRing(w, h, foot);
     formGlyphs(w, h, foot);
-    const label = domain.name + ". " + state.form + ". " + (Shift().coupling(state) || domain.whisper);
+    const metro = state.metronome;
+    const when = metro.kind === "month"
+      ? "Year " + metro.year + ", " + metro.monthName + " " + metro.day + ", " + metro.domain
+      : metro.monthName + ", Year " + metro.year;
+    const label = when + ". " + Shift().shownName(domain) + ". " + state.form + ". " + (Shift().coupling(state) || domain.whisper);
     canvas.setAttribute("aria-label", label);
     if (live && lastWhisper !== label) {
       live.textContent = label;

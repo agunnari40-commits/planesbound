@@ -51,9 +51,12 @@
     if (!node || !music) return;
     const snap = music.snapshot();
     const cal = snap.calendar;
-    const name = snap.domainName || "Quiet";
-    const when = cal.kind === "reset" ? "Reset day" : cal.kind === "leap" ? "Leap day" : `${cal.monthName} ${cal.day}`;
-    node.textContent = `${name} · ${when} · ${cal.bpm}`;
+    const when = cal.kind === "reset"
+      ? "Year Day, Year " + cal.year
+      : cal.kind === "leap"
+        ? "Leap Day, Year " + cal.year
+        : "Year " + cal.year + ", " + cal.monthName + " " + cal.day + (cal.domain ? ", " + cal.domain : "");
+    node.textContent = when + " · " + cal.bpm;
   }
   let combatFloatSeq = 0;
 

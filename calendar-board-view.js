@@ -1,6 +1,7 @@
 /* Calendar Board Party view. Stylized 3D, one skeleton per month.
- * Signature audio slots are hooks: another agent writes the music.
- * The cross slot is silence. December is a heartbeat.
+ * Signature audio slots follow the month's domain.
+ * December is Elemental. February, the Dragon month, is a heartbeat.
+ * Year Day and Leap Day stay quiet.
  */
 (function (root) {
   "use strict";
@@ -30,6 +31,8 @@
         return null;
       case "dragon-heart":
         return { freq: 48, dur: 0.2, type: "sine", gain: 0.05 };
+      case "elemental-tithe":
+        return { freq: 98, dur: 0.28, type: "triangle", gain: 0.02 };
       case "umactilis-glass":
         return { freq: 880, dur: 0.18, type: "sine", gain: 0.02 };
       case "july-kiln":
@@ -411,7 +414,7 @@ function metronome(ctx, w, h, beat, t) {
       " " +
       c.beat +
       " · " +
-      (root.PlanesboundCalendarBoard.shownDomain ? root.PlanesboundCalendarBoard.shownDomain(c) : "") +
+      (root.PlanesboundCalendarBoard.shownDomain ? root.PlanesboundCalendarBoard.shownDomain(c) || "Quiet" : "") +
       "</h3><p>" +
       c.powers +
       " · " +
@@ -423,7 +426,7 @@ function metronome(ctx, w, h, beat, t) {
       "/" +
       c.purse.rare +
       "</p><p>" +
-      (c.silence ? "Giant. The cross is silent." : c.audioSlot === "dragon-heart" ? "Heartbeat, in the teeth." : "Slot " + c.audioSlot) +
+      (c.silence ? "The opening stays quiet." : c.audioSlot === "dragon-heart" ? "A heartbeat in the teeth." : c.audioSlot === "elemental-tithe" ? "Elemental weather." : "The month keeps its own voice.") +
       "</p>";
     if (html === plateHtml) return;
     plateHtml = html;

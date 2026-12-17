@@ -152,7 +152,7 @@ async function main() {
     });
     report.gameBoot = game.result && game.result.value ? game.result.value : game;
     report.gameBoot.exceptions = pageErrors;
-    if (!report.gameBoot.music || !report.gameBoot.audio || !report.gameBoot.game || report.gameBoot.year !== 1994) {
+    if (!report.gameBoot.music || !report.gameBoot.audio || !report.gameBoot.game || report.gameBoot.year !== 2026) {
       process.exitCode = 1;
     }
     if (pageErrors.length) process.exitCode = 1;

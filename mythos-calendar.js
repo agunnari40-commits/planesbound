@@ -1,11 +1,9 @@
 /* Planesbound mythos calendar.
- * Game Day 1 is 1 July AD 33, the first morning of Umactilis.
  * Thirteen months, twenty eight days each. Umactilis is month 1.
  * July through June are months 2 through 13. June is month 13.
- * The days past 364 are the cross: Giant, and silent.
- * The year turns on 1 July. 17 December 2026 is Year 1994, December 2.
- * The owner phrase uses the game month and that game day:
- * "Year 1994, December 2".
+ * Year 0 begins on Umactilis 1. A game year takes the civil year of that opening.
+ * Year Day and Leap Day sit outside the months, with no domain, and stay quiet.
+ * 17 December 2026 is Year 2026, December 2, Elemental.
  * The era counted by the keepers is 47600.
  */
 (function (root) {
@@ -42,7 +40,15 @@
     { id: "skelos", name: "May", domainName: "Outsider", epithet: "The Skeleton" },
     { id: "vyrn", name: "June", domainName: "Alien", epithet: "The Heart" },
   ];
-  const CROSS = { domainId: "dreama", domainName: "Giant", silent: true };
+  function isLeap(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  }
+
+  function utcDays(year, month, day) {
+    const d = new Date(Date.UTC(2000, month - 1, day));
+    d.setUTCFullYear(year);
+    return Math.round(d.getTime() / 86400000);
+  }
 
   function parts(date) {
     const d = date instanceof Date ? date : new Date(date);
@@ -53,42 +59,57 @@
     };
   }
 
+  function quietDay(year, kind, civil, civilDay) {
+    const label = kind === "leap" ? "Leap Day" : "Year Day";
+    return {
+      era: ERA,
+      year,
+      monthIndex: -1,
+      monthId: kind,
+      monthName: null,
+      domainName: null,
+      epithet: null,
+      day: null,
+      silent: true,
+      quiet: true,
+      kind,
+      offset: null,
+      civilMonth: civil,
+      civilDay,
+      phrase: "Year " + year + ", " + label,
+      domainId: null,
+    };
+  }
+
   function reckon(date) {
     const p = parts(date || new Date());
     const openYear = p.m < 6 ? p.y - 1 : p.y;
-    const start = Date.UTC(openYear, 6, 1);
-    const now = Date.UTC(p.y, p.m, p.day);
-    const offset = Math.round((now - start) / 86400000);
-    let monthIndex;
-    let day;
-    const silent = offset >= 364;
-    if (silent) {
-      monthIndex = -1;
-      day = offset - 363;
-    } else {
-      monthIndex = Math.floor(offset / MONTH_DAYS);
-      day = (offset % MONTH_DAYS) + 1;
-    }
-    const month = silent ? null : MONTHS[monthIndex];
-    const year = openYear - 33 + 1;
+    const year = openYear;
     const civil = CIVIL[p.m];
-    const domainName = silent ? CROSS.domainName : month.domainName;
-    const domainId = silent ? CROSS.domainId : month.id;
+    if (p.m === 5 && p.day === 30) return quietDay(year, "yearday", civil, p.day);
+    if (p.m === 1 && p.day === 29) return quietDay(year, "leap", civil, p.day);
+    let offset = utcDays(p.y, p.m + 1, p.day) - utcDays(openYear, 7, 1);
+    if (isLeap(openYear + 1) && p.m > 1 && p.m < 6) offset -= 1;
+    const monthIndex = Math.floor(offset / MONTH_DAYS);
+    const day = (offset % MONTH_DAYS) + 1;
+    const month = MONTHS[monthIndex];
     return {
       era: ERA,
       year,
       monthIndex,
-      monthId: silent ? "cross" : month.id,
-      monthName: silent ? null : month.name,
-      domainName,
-      epithet: silent ? "The Cross" : month.epithet,
+      monthId: month.id,
+      monthName: month.name,
+      domainName: month.domainName,
+      epithet: month.epithet,
       day,
-      silent,
+      silent: false,
+      quiet: false,
+      kind: "month",
       offset,
       civilMonth: civil,
       civilDay: p.day,
-      phrase: silent ? "Year " + year + ", the cross" : "Year " + year + ", " + month.name + " " + day,
-      domainId,
+      phrase: "Year " + year + ", " + month.name + " " + day + ", " + month.domainName,
+      domainId: month.id,
     };
   }
 
@@ -96,7 +117,6 @@
     ERA,
     MONTH_DAYS,
     MONTHS,
-    CROSS,
     CIVIL,
     reckon,
   };

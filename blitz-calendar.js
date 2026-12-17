@@ -3,9 +3,9 @@
 /**
  * Blitz calendar reckoning (locked art-division spec, see docs/blitz-calendar-spec.md in the Project store).
  *
- * Thirteen months of 28 days. The year opens on July 1 with Umactilis. June 30 is the reset day,
- * the last day of the old year, and Feb 29 is the leap day; both sit outside the months.
- * A game year carries the Gregorian year of the July 1 it opens on.
+ * Thirteen months of 28 days. The year opens on Umactilis/Custom 1.
+ * Year Day and Leap Day sit outside the months and have no domain.
+ * A game year carries the civil year of the Umactilis 1 it opens on. Year 0 is the first.
  */
 (function () {
   var DAYS_PER_MONTH = 28;
@@ -23,6 +23,21 @@
     "April",
     "May",
     "June",
+  ];
+  var DOMAINS = [
+    "Custom",
+    "Archfey",
+    "Fiend",
+    "Celestial",
+    "Undead",
+    "Aberration",
+    "Elemental",
+    "Construct",
+    "Dragon",
+    "Giant",
+    "Monstrosity",
+    "Outsider",
+    "Alien",
   ];
   var MONTH_DAYS = DAYS_PER_MONTH * MONTHS.length;
   var DAY_MS = 86400000;
@@ -76,13 +91,13 @@
   function toGameDate(input) {
     var g = readGregorian(input);
     var year = gameYearOf(g.year, g.month);
-    var base = { year: year, gregorian: g };
+    var base = { year: year, gregorian: g, domain: null };
 
     if (g.month === RESET.month && g.day === RESET.day) {
-      return Object.assign(base, { kind: "reset", month: null, monthName: null, day: null, dayOfYear: null });
+      return Object.assign(base, { kind: "reset", month: null, monthName: null, day: null, dayOfYear: null, domain: null });
     }
     if (g.month === LEAP.month && g.day === LEAP.day) {
-      return Object.assign(base, { kind: "leap", month: null, monthName: null, day: null, dayOfYear: null });
+      return Object.assign(base, { kind: "leap", month: null, monthName: null, day: null, dayOfYear: null, domain: null });
     }
 
     var offset = utcDays(g.year, g.month, g.day) - utcDays(year, 7, 1);
@@ -95,6 +110,7 @@
       monthName: MONTHS[month - 1],
       day: day,
       dayOfYear: offset + 1,
+      domain: DOMAINS[month - 1],
     });
   }
 
@@ -127,9 +143,10 @@
   }
 
   function formatGameDate(gameDate) {
-    if (gameDate.kind === "reset") return "Reset day \u00b7 year " + gameDate.year + " closes";
-    if (gameDate.kind === "leap") return "Leap day \u00b7 year " + gameDate.year;
-    return gameDate.monthName + " " + gameDate.day + " \u00b7 year " + gameDate.year;
+    if (gameDate.kind === "reset") return "Year Day, Year " + gameDate.year;
+    if (gameDate.kind === "leap") return "Leap Day, Year " + gameDate.year;
+    var domain = gameDate.domain ? ", " + gameDate.domain : "";
+    return "Year " + gameDate.year + ", " + gameDate.monthName + " " + gameDate.day + domain;
   }
 
   function ordinalMonth(month) {
@@ -140,6 +157,7 @@
   var api = {
     DAYS_PER_MONTH: DAYS_PER_MONTH,
     MONTHS: MONTHS,
+    DOMAINS: DOMAINS,
     MONTH_DAYS: MONTH_DAYS,
     RESET: RESET,
     LEAP: LEAP,

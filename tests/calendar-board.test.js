@@ -32,19 +32,19 @@ function playGuided(seed) {
 }
 
 describe("living calendar", () => {
-  it("opens 17 Dec 2026 as Year 1994, December 2, on the dragon heartbeat", () => {
+  it("opens 17 Dec 2026 as Year 2026, December 2, on the elemental voice", () => {
     const s = open(1);
-    assert.equal(s.meta.cal.year, 1994);
+    assert.equal(s.meta.cal.year, 2026);
     assert.equal(s.meta.cal.monthName, "December");
     assert.equal(s.meta.cal.beat, 2);
-    assert.equal(s.meta.cal.audioSlot, "dragon-heart");
+    assert.equal(s.meta.cal.audioSlot, "elemental-tithe");
     assert.equal(s.meta.cal.era, 47600);
     assert.equal(s.meta.cal.powers, "wisp");
   });
 
-  it("anchors game day 1 on 1 July AD 33 as Umactilis 1 of Year 1", () => {
-    const d = Cal.reckon({ year: 33, month: 7, day: 1 });
-    assert.equal(d.year, 1);
+  it("anchors Umactilis 1 of Year 0 on the opening morning", () => {
+    const d = Cal.reckon({ year: 0, month: 7, day: 1 });
+    assert.equal(d.year, 0);
     assert.equal(d.monthName, "Umactilis");
     assert.equal(d.day, 1);
   });
@@ -199,7 +199,7 @@ describe("March and the mute gate", () => {
 });
 
 describe("domain labels", () => {
-  it("matches the locked months and names the cross Giant", () => {
+  it("matches the locked months and gives outside days no domain", () => {
     assert.equal(Cal.MONTHS[0], "Umactilis");
     assert.equal(Cal.MONTHS[12], "June");
     assert.equal(Cal.domainName(0), "Custom");
@@ -209,10 +209,11 @@ describe("domain labels", () => {
     assert.equal(Cal.domainName(8), "Dragon");
     assert.equal(Cal.domainName(9), "Giant");
     assert.equal(Cal.domainName(12), "Alien");
-    assert.equal(Cal.CROSS.domain, "Giant");
+    assert.equal(Cal.CROSS.domain, null);
     assert.equal(Cal.CROSS.silent, true);
-    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 0 }), "Giant");
-    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 12 }), "Giant");
+    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 0 }), "Custom");
+    assert.equal(Cal.shownDomain({ silence: true, monthIndex: 12 }), "Alien");
+    assert.equal(Cal.shownDomain({ kind: "reset", monthIndex: -1 }), null);
     assert.equal(Cal.shownDomain({ silence: false, monthIndex: 0 }), "Custom");
     assert.equal(Cal.shownDomain({ silence: false, monthIndex: 6 }), "Elemental");
     assert.equal(Cal.chaosRays, 8);
@@ -305,7 +306,7 @@ describe("domain labels", () => {
       meta: {
         cal: {
           era: 47600,
-          year: 1994,
+          year: 2026,
           monthName: "June",
           monthIndex: 12,
           beat: 28,
@@ -322,8 +323,8 @@ describe("domain labels", () => {
     View.sync(board, state);
     frame(16);
     const first = find(board, "cal-plate").innerHTML;
-    assert.match(first, /Giant/);
-    assert.doesNotMatch(first, /Alien/);
+    assert.match(first, /Alien/);
+    assert.doesNotMatch(first, /Giant/);
     View.unmount(board);
     const again = scene();
     frame = null;
@@ -331,7 +332,7 @@ describe("domain labels", () => {
     frame(32);
     const second = find(again, "cal-plate").innerHTML;
     assert.equal(second, first);
-    assert.match(second, /Giant/);
+    assert.match(second, /Alien/);
     global.document = prev.document;
     global.matchMedia = prev.matchMedia;
     global.requestAnimationFrame = prev.requestAnimationFrame;

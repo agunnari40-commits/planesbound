@@ -116,8 +116,9 @@
   }
 
   function stageLine(cal) {
-    if (cal.silence) return "The cross is silence.";
+    if (cal.silence) return "The opening stays quiet.";
     if (cal.audioSlot === "dragon-heart") return "A heartbeat in the teeth.";
+    if (cal.audioSlot === "elemental-tithe") return "Elemental weather.";
     if (cal.dim) return "The months after Geodehall open dim.";
     if (cal.weenie) return "Something ahead is already visible.";
     return "Shift, discover, ascend.";

@@ -8,25 +8,29 @@ const { duckedBed } = require("../audio");
 const TODAY = { year: 2026, month: 12, day: 17 };
 
 describe("epoch metronome", () => {
-  it("opens on 1 July AD 33 as Year 1, Umactilis 1", () => {
-    const e = V.epochFromGregorian(33, 7, 1);
-    assert.equal(e.year, 1);
+  it("opens on Umactilis 1 of Year 0", () => {
+    const e = V.epochFromGregorian(0, 7, 1);
+    assert.equal(e.year, 0);
     assert.equal(e.monthName, "Umactilis");
     assert.equal(e.day, 1);
+    assert.equal(e.domain, "Custom");
     assert.equal(e.telling, 47600);
   });
 
-  it("reads 17 Dec 2026 as Year 1994, December 2", () => {
+  it("reads 17 Dec 2026 as Year 2026, December 2, Elemental", () => {
     const e = V.epochFromGregorian(2026, 12, 17);
-    assert.equal(e.year, 1994);
+    assert.equal(e.year, 2026);
     assert.equal(e.monthName, "December");
     assert.equal(e.day, 2);
+    assert.equal(e.domain, "Elemental");
   });
 
   it("keeps June 30 outside the months", () => {
-    const e = V.epochFromGregorian(2026, 6, 30);
+    const e = V.epochFromGregorian(2027, 6, 30);
     assert.equal(e.kind, "reset");
     assert.equal(e.monthName, null);
+    assert.equal(e.domain, null);
+    assert.equal(e.year, 2026);
   });
 });
 
@@ -57,8 +61,9 @@ describe("thirteen domains, none a shared template", () => {
     });
   });
 
-  it("puts December on the dragon, and the cross on silence", () => {
-    assert.equal(V.SEASON.December, "glimmerhusk");
+  it("puts December on the elemental season and February on the dragon heartbeat", () => {
+    assert.equal(V.SEASON.December, "throat");
+    assert.equal(V.SEASON.February, "glimmerhusk");
     const slots = V.signatureSlots();
     const cross = slots.find((s) => s.domain === "cross");
     const dragon = slots.find((s) => s.domain === "glimmerhusk");
@@ -163,7 +168,10 @@ describe("shift, discover, ascend", () => {
     assert.equal(s.ascended, true);
     assert.equal(s.inSeason, false);
     const dragon = V.create("glimmerhusk", { date: TODAY });
-    assert.equal(dragon.inSeason, true);
+    assert.equal(dragon.inSeason, false);
+    const inDragonMonth = V.create("glimmerhusk", { date: { year: 2027, month: 2, day: 10 } });
+    assert.equal(inDragonMonth.inSeason, true);
+    assert.equal(V.create("throat", { date: TODAY }).inSeason, true);
   });
 });
 

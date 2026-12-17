@@ -43,17 +43,24 @@ describe("calendar metronome", () => {
     assert.equal(state.metronome.gregorianYear, now.getFullYear());
   });
 
-  it("reads 17 Dec 2026 as Year 1994, December 2, choir on the dragon", () => {
+  it("reads 17 Dec 2026 as Year 2026, December 2, choir on Elemental", () => {
     const m = Shift.metronome({ year: 2026, month: 12, day: 17 });
-    assert.equal(m.year, 1994);
+    assert.equal(m.year, 2026);
     assert.equal(m.monthName, "December");
     assert.equal(m.day, 2);
-    assert.equal(m.choir, "dragon");
+    assert.equal(m.choir, "positive");
+    assert.equal(m.domain, "Elemental");
     assert.equal(m.era, 47600);
-    const open = Shift.metronome({ year: 33, month: 7, day: 1 });
-    assert.equal(open.year, 1);
+    const open = Shift.metronome({ year: 0, month: 7, day: 1 });
+    assert.equal(open.year, 0);
     assert.equal(open.monthName, "Umactilis");
     assert.equal(open.day, 1);
+    assert.equal(open.domain, "Custom");
+    const yearDay = Shift.metronome({ year: 2027, month: 6, day: 30 });
+    assert.equal(yearDay.monthName, "Year Day");
+    assert.equal(yearDay.year, 2026);
+    assert.equal(yearDay.domain, null);
+    assert.equal(yearDay.choir, null);
   });
 });
 
@@ -285,14 +292,14 @@ describe("shapeshift principles", () => {
     ]);
     assert.equal(Shift.shownName(Shift.DOMAINS[3]), "Celestial");
     assert.equal(Shift.DOMAINS[3].emblem, "star_of_chaos");
-    assert.equal(Shift.CROSS.domain, "Giant");
+    assert.equal(Shift.CROSS.domain, null);
     assert.equal(Shift.CROSS.silent, true);
   });
 
   it("cross is silence and the dragon ducks the bed", () => {
     const peel = Shift.mix({ phase: "peel", domainId: "shade", mem: { silence: true } });
-    assert.equal(peel.slot, "cross");
-    assert.equal(peel.name, "Giant");
+    assert.equal(peel.slot, "quiet");
+    assert.equal(peel.name, "Quiet");
     assert.equal(peel.gain, 0);
     const heart = Shift.mix({ phase: "play", domainId: "dragon", mem: {} });
     assert.equal(heart.slot, "heartbeat");

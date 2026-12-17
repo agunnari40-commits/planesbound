@@ -1,7 +1,9 @@
 /* Calendar Board Party — headless rules.
  * The 13-month wheel is the metronome. Each month is its own domain.
- * Game day 1 is 1 July AD 33, Umactilis 1 of Year 1. 17 Dec 2026 is Year 1994, December 2.
- * Era 47600. The cross is silence. The dragon month is a heartbeat.
+ * The year opens on Umactilis/Custom 1. Year 0 is that opening.
+ * 17 Dec 2026 is Year 2026, December 2, Elemental.
+ * Era 47600. Year Day and Leap Day have no domain and stay quiet.
+ * February, the Dragon month, is the heartbeat.
  */
 (function (root) {
   "use strict";
@@ -38,15 +40,15 @@
     "Alien",
   ];
 
-  var CROSS = { domain: "Giant", silent: true };
+  var QUIET = { domain: null, silent: true };
 
   function domainName(monthIndex) {
-    if (monthIndex == null || monthIndex < 0 || monthIndex >= DOMAIN_NAMES.length) return CROSS.domain;
+    if (monthIndex == null || monthIndex < 0 || monthIndex >= DOMAIN_NAMES.length) return null;
     return DOMAIN_NAMES[monthIndex];
   }
 
   function shownDomain(cal) {
-    if (cal && cal.silence) return CROSS.domain;
+    if (!cal || cal.kind === "reset" || cal.kind === "leap" || cal.kind === "yearday") return null;
     var index = cal && typeof cal.monthIndex === "number" ? cal.monthIndex : cal;
     return domainName(index);
   }
@@ -58,9 +60,9 @@
     "september-sieve",
     "october-lamp",
     "november-ice",
-    "dragon-heart",
+    "elemental-tithe",
     "january-bell",
-    "february-skip",
+    "dragon-heart",
     "march-bells",
     "april-crystal",
     "may-soup",
@@ -68,7 +70,7 @@
   ];
 
   var DAY_MS = 86400000;
-  var EPOCH_SHIFT = 32;
+  var EPOCH_SHIFT = 0;
 
   function isLeap(year) {
     return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
@@ -90,7 +92,7 @@
     return { year: 2026, month: 12, day: 17 };
   }
 
-  /** Living reckoning. Year 1 opens 1 July AD 33. */
+  /** Living reckoning. Year 0 opens on Umactilis/Custom 1. */
   function reckon(input) {
     var g = readGregorian(input);
     var yearG = g.month >= 7 ? g.year : g.year - 1;
@@ -236,7 +238,7 @@
       c.audioSlot = "silence";
       c.powers = "wisp";
       c.form = "wisp";
-      say(state, "Thirteen promises kept. The wheel closes on the cross, and the cross is silence.");
+      say(state, "Thirteen promises kept. The days outside the months stay quiet.");
       return true;
     }
     var leaving = MONTHS[c.monthIndex];
@@ -255,7 +257,7 @@
       c.silence = true;
       c.audioSlot = "silence";
       c.phase = "silence";
-      say(state, leaving + " clears. The seam before Umactilis is the cross, and the cross is silence.");
+      say(state, leaving + " clears. The seam before Umactilis stays quiet.");
     } else {
       c.silence = false;
       c.audioSlot = SLOTS[c.monthIndex];
@@ -297,14 +299,14 @@
     var d = c.d;
     if (c.phase === "silence" || !d.silenceHeard) {
       if (action.type !== "listen") {
-        block(state, "the cross is silence. Listen, or do not move.");
+        block(state, "this opening is quiet. Listen, or do not move.");
         return false;
       }
       d.silenceHeard = true;
       c.silence = false;
       c.phase = "shift";
       c.audioSlot = SLOTS[0];
-      say(state, "Silence holds, then one glass tick. Umactilis is the first peel after the cross.");
+      say(state, "Quiet holds, then one glass tick. Umactilis is the first peel of the year.");
       return true;
     }
     if (action.type === "shift") {
@@ -323,7 +325,7 @@
         d.wound = true;
         c.phase = "ascend";
         c.weenie = true;
-        say(state, "The rung shows its wound: a Julian scar, luminous, not a door.");
+        say(state, "The rung shows its wound: a luminous scar, not a door.");
         return true;
       }
       c.pity += 1;
@@ -337,7 +339,7 @@
       }
       c.sunk += d.underlight;
       d.underlight = 0;
-      say(state, "Underlight is eaten by the seam. Nothing luminous carries past the cross.");
+      say(state, "Underlight is eaten by the seam. Nothing luminous carries past it.");
       return finishMonth(state);
     }
     block(state, "the shaft has no such step");
@@ -693,7 +695,7 @@
       c.form = "pulse";
       c.powers = "downbeat";
       c.phase = "discover";
-      c.audioSlot = "dragon-heart";
+      c.audioSlot = "elemental-tithe";
       say(state, "Skin peels. Under it, a heartbeat you can feel in the teeth.");
       return true;
     }
@@ -1513,7 +1515,8 @@
   var api = {
     MONTHS: MONTHS,
     DOMAIN_NAMES: DOMAIN_NAMES,
-    CROSS: CROSS,
+    QUIET: QUIET,
+    CROSS: QUIET,
     domainName: domainName,
     shownDomain: shownDomain,
     SLOTS: SLOTS,

@@ -1,7 +1,6 @@
 /* Thirteen domains, each with its own bones. Ani named the months and the guides.
- * The cross is the silence inside Umactilis after the peel. The dragon is Vyrn,
- * and it is not a month. Today, when the calendar says Vera 2, Veer changes
- * the seventh question. Era 47600. Towns are the Ten Towns.
+ * Umactilis is Custom. December is Elemental. June is Alien.
+ * Year Day and Leap Day have no domain. Era 47600. Towns are the Ten Towns.
  */
 (function (root) {
   "use strict";
@@ -20,12 +19,12 @@
       answer: 2,
     },
     {
-      prompt: "What does the cross keep?",
+      prompt: "What does the quiet peel keep?",
       choices: ["A marketplace", "Silence", "A drum from the towns"],
       answer: 1,
     },
     {
-      prompt: "Where does Ani stand while you are on the crossing?",
+      prompt: "Where does Ani stand while the peel is quiet?",
       choices: ["In the center, singing", "On the lip, outside the silence", "She does not exist"],
       answer: 1,
     },
@@ -47,7 +46,7 @@
   };
   const VERA_DECEMBER = {
     prompt: "What morning is this?",
-    choices: ["Year 1994, December 2", "The first morning of the womb", "A morning with no number"],
+    choices: ["Year 2026, December 2, Elemental", "The first morning of the womb", "A morning with no number"],
     answer: 0,
   };
 
@@ -510,7 +509,7 @@
       case "dreama":
         return { kind: "seq", key: "hues", seq: ["tide", "coal", "bone"] };
       case "hortus":
-        return { kind: "seq", key: "grow", seq: ["glass", "ember", cal.silent ? "dreama" : cal.monthId] };
+        return { kind: "seq", key: "grow", seq: ["glass", "ember", cal.domainId || "quiet"] };
       case "skelos":
         return { kind: "seq", key: "trace", seq: ["silence", "voice", "tooth"] };
       case "vyrn":
@@ -532,14 +531,14 @@
       return {
         id: "tooth-calendar",
         line: cal.silent
-          ? "The silent day puts the heartbeat in the teeth of the cross."
+          ? "Year Day keeps no domain. The heart does not count this morning."
           : "Bone month. The dragon counts your ribs with you.",
       };
     }
     if ((domainId === "dreama" || domainId === "umactilis") && cal.silent) {
       return {
         id: "cross-silence",
-        line: "Giant keeps the cross, & the cross is silent.",
+        line: "Year Day keeps no domain. The morning stays quiet.",
       };
     }
     if (cal.monthId === domainId && cal.day === 1 && domainId !== "vyrn") {

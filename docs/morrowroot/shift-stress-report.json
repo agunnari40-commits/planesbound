@@ -11,7 +11,7 @@
   "sample": [],
   "era": 47600,
   "today": {
-    "year": 1994,
+    "year": 2026,
     "gregorianYear": 2026,
     "month": 7,
     "monthName": "December",
@@ -19,7 +19,8 @@
     "dayOfYear": 170,
     "kind": "month",
     "pulse": 0.7278823268847101,
-    "choir": "dragon",
+    "choir": "positive",
+    "domain": "Elemental",
     "era": 47600
   }
 }
