@@ -102,6 +102,22 @@ export function parseLeague(payload, name, label) {
   };
 }
 
+export function feedFetchedAt(json) {
+  if (json && typeof json.fetchedAt === "string" && json.fetchedAt) return json.fetchedAt;
+  return "";
+}
+
+export function castleChartKey(snapshot) {
+  const leagues = Array.isArray(snapshot && snapshot.leagues) ? snapshot.leagues : [];
+  return JSON.stringify(
+    leagues.map((league) => ({
+      name: league && league.name,
+      label: league && league.label,
+      payload: league && league.payload,
+    })),
+  );
+}
+
 export function parseFeed(json) {
   if (!json || typeof json !== "object") return [];
   if (Array.isArray(json.leagues)) {

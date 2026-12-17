@@ -2,6 +2,7 @@ import {
   LEAGUES,
   adjacencyEdges,
   factionArt,
+  feedFetchedAt,
   leagueUrl,
   parseFeed,
   recentCaptures,
@@ -23,6 +24,7 @@ const detailEl = document.querySelector("#detail");
 let chart = [];
 let leagueId = LEAGUES[0].id;
 let source = "saved chart";
+let fetchedAt = "";
 let pinned = null;
 let hover = null;
 
@@ -77,28 +79,30 @@ async function loadSnapshot() {
   return response.json();
 }
 
-function stamp(league) {
-  const when = league && league.updated ? relativeTime(league.updated) : "unknown";
+function stamp() {
+  const when = fetchedAt ? relativeTime(fetchedAt) : "unknown";
   stampEl.textContent = `Last updated ${when} · ${source}`;
 }
 
 async function refresh() {
   try {
     const live = await loadLive();
-    adopt(parseFeed(live), "live feed");
+    adopt(parseFeed(live), "live feed", feedFetchedAt(live));
   } catch {
     try {
       const saved = await loadSnapshot();
-      adopt(parseFeed(saved), "saved chart");
+      adopt(parseFeed(saved), "saved chart", feedFetchedAt(saved));
     } catch {
       source = "unavailable";
+      fetchedAt = "";
       stampEl.textContent = "Last updated unknown · the castle feed did not load";
     }
   }
 }
 
-function adopt(leagues, nextSource) {
+function adopt(leagues, nextSource, nextFetchedAt) {
   source = nextSource;
+  fetchedAt = nextFetchedAt || "";
   chart = leagues.map((league) => {
     const known = LEAGUES.find((item) => item.name === league.name);
     return { ...league, id: known ? known.id : league.name };
@@ -125,7 +129,7 @@ function render() {
     }),
   );
   if (!league) return;
-  stamp(league);
+  stamp();
   drawMap(league.castles);
   drawScore(league.castles);
   drawFeed(league.castles);
@@ -332,7 +336,7 @@ setInterval(refresh, REFRESH_MS);
 setInterval(() => {
   const league = currentLeague();
   if (league) {
-    stamp(league);
+    stamp();
     drawFeed(league.castles);
     drawDetail(shownCastle());
   }

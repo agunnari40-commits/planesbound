@@ -1,0 +1,35 @@
+name: Refresh Wraeclast chart
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-wraeclast
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch castles
+        run: node gazetteer/scripts/fetch-castles.mjs
+      - name: Commit the snapshot when the chart changed
+        run: |
+          git add -- gazetteer/assets/war-map/snapshot.json
+          if git diff --cached --quiet; then
+            echo "Castle chart unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh the Wraeclast castle chart."
+          git push
