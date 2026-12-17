@@ -29,10 +29,28 @@ npm run build
 npm run preview
 ```
 
-Level checks (routes, charting distance, staff arc, vent timing) run with:
+Level checks (routes, charting distance, staff arc, vent timing) and the Wraeclast castle-feed parser run with:
 
 ```bash
 npm test
+```
+
+## Wraeclast war map art
+
+The gazetteer page `wraeclast.html` (linked from the BEYOND plane) reads these files. Replace a file and keep the same name; the page does not need a code change.
+
+| Slot | File | Size |
+| --- | --- | --- |
+| Atlas backdrop | `gazetteer/assets/war-map/backdrop.svg` | 1600×900 |
+| Ezomyte emblem | `gazetteer/assets/war-map/faction-1.svg` | 256×256 |
+| Maraketh emblem | `gazetteer/assets/war-map/faction-2.svg` | 256×256 |
+| Karui emblem | `gazetteer/assets/war-map/faction-3.svg` | 256×256 |
+| Castle mark | `gazetteer/assets/war-map/castle-icon.svg` | 128×128 |
+
+The files shipped here are procedural placeholders. The live castle feed at `web.poecdn.com` does not send a CORS header, so the browser uses `gazetteer/assets/war-map/snapshot.json` when the request is blocked. Refresh that chart from the repository root:
+
+```bash
+node gazetteer/scripts/fetch-castles.mjs
 ```
 
 ## How to finish

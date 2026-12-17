@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Maraketh emblem placeholder">
+  <rect width="256" height="256" rx="28" fill="#1c160e"/>
+  <circle cx="128" cy="108" r="46" fill="none" stroke="#d4b36a" stroke-width="10"/>
+  <path d="M48 176c28-22 52-22 80 0s52 22 80 0" fill="none" stroke="#d4b36a" stroke-width="10" stroke-linecap="round"/>
+</svg>

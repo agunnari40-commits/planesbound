@@ -1,0 +1,247 @@
+:root {
+  color-scheme: dark;
+  --parchment: #0c0a09;
+  --paper: #16130f;
+  --ink: #d6cbb6;
+  --ink-soft: #c2b49d;
+  --ink-muted: #8a7c68;
+  --brass: #9a7a38;
+  --brass-bright: #c5a059;
+  --bone: #e7dcc6;
+  --border: #3a3228;
+  --void: #070605;
+  font-family: "Source Serif 4", Georgia, serif;
+  color: var(--ink);
+  background: var(--parchment);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff8e68c, transparent),
+    radial-gradient(1px 1px at 68% 12%, #e6ecff66, transparent),
+    radial-gradient(80% 55% at 50% 0%, #5a461e38, transparent),
+    var(--parchment);
+}
+
+a { color: var(--brass-bright); }
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: clamp(1rem, 3vw, 1.8rem) clamp(1rem, 4vw, 2.4rem) 0.4rem;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: Cinzel, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+h1 {
+  margin: 0.2rem 0 0;
+  font-family: Cinzel, serif;
+  font-weight: 600;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.lede {
+  max-width: 40rem;
+  margin: 0.45rem 0 0;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-content: flex-start; }
+.nav a {
+  font-family: Cinzel, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--bone);
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--brass) 55%, transparent);
+}
+.nav a:hover { color: #fff; border-color: var(--brass-bright); }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.4rem clamp(1rem, 4vw, 2.4rem) 0.8rem;
+}
+
+.leagues { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.leagues button,
+.refresh {
+  appearance: none;
+  font-family: Cinzel, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.leagues button[aria-pressed="true"] {
+  color: var(--void);
+  background: var(--brass-bright);
+  border-color: var(--brass-bright);
+}
+
+.stamp { margin: 0; color: var(--ink-muted); font-size: 0.85rem; }
+
+.layout {
+  display: grid;
+  gap: 1rem;
+  padding: 0 clamp(1rem, 4vw, 2.4rem) 1.6rem;
+}
+
+@media (min-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 22rem); align-items: start; }
+}
+
+.stage {
+  position: relative;
+  min-height: min(72vh, 760px);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background: #100e0c;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--ink) 10%, transparent),
+    0 22px 50px -16px #000;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.9;
+}
+
+#atlas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: min(72vh, 760px);
+}
+
+.node { cursor: pointer; }
+.node .keep { pointer-events: none; }
+.node .ring { fill: none; stroke: transparent; stroke-width: 2; }
+.node[data-active="true"] .ring { stroke: var(--bone); }
+.node .attack {
+  fill: none;
+  stroke: #e7b39a;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+.node .moon { fill: #c4552a; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .node .attack { animation: siege 1.6s linear infinite; }
+  .node .glow { transform-box: fill-box; transform-origin: center; }
+}
+
+@keyframes siege { to { stroke-dashoffset: -14; } }
+
+.side { display: flex; flex-direction: column; gap: 0.8rem; }
+
+.card {
+  background: color-mix(in oklab, var(--paper) 92%, #1a1510);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem 1rem;
+  outline: 1px solid var(--border);
+}
+
+.card h2 {
+  margin: 0 0 0.65rem;
+  font-family: Cinzel, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.score { display: flex; flex-direction: column; gap: 0.55rem; }
+.score article { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.55rem; align-items: center; }
+.score img { width: 2.2rem; height: 2.2rem; border-radius: 0.4rem; }
+.score strong { display: block; font-size: 0.95rem; }
+.score span { color: var(--ink-muted); font-size: 0.82rem; }
+.bar { height: 4px; margin-top: 0.28rem; border-radius: 999px; background: #2a241c; }
+.bar i { display: block; height: 100%; border-radius: inherit; }
+
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { margin: 0; }
+.feed button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+.feed li:first-child button { border-top: 0; }
+.feed small { display: block; color: var(--ink-muted); }
+
+.detail p { margin: 0.25rem 0; line-height: 1.45; }
+.detail .quiet { color: var(--ink-muted); }
+.marks { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+.marks span {
+  font-family: Cinzel, serif;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+}
+.marks .moon { color: #e7b39a; border-color: #c4552a; }
+.marks .attack { color: #e7b39a; border-color: #e7b39a; }
+
+.neighbors { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+.neighbors button {
+  font: inherit;
+  color: var(--bone);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+
+.legend {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  margin: 0.7rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+.legend img { width: 1.1rem; height: 1.1rem; vertical-align: -0.2rem; }

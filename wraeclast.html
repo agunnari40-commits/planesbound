@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planesbound gazetteer · Wraeclast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="wraeclast.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Planesbound gazetteer</p>
+      <h1>Wraeclast</h1>
+      <p class="lede">Conquerors of Wraeclast. Castles on the shared Atlas, held by Ezomyte, Maraketh, and Karui. The chart refreshes every five minutes.</p>
+    </div>
+    <nav class="nav" aria-label="Gazetteer">
+      <a href="index.html?plane=beyond">BEYOND</a>
+      <a href="index.html">Atlas</a>
+    </nav>
+  </header>
+  <div class="toolbar">
+    <div class="leagues" id="leagues" role="group" aria-label="Leagues"></div>
+    <p class="stamp" id="stamp">Last updated …</p>
+    <button type="button" class="refresh" id="refresh">Refresh</button>
+  </div>
+  <main class="layout">
+    <section class="stage" aria-label="Castle atlas">
+      <img class="backdrop" src="gazetteer/assets/war-map/backdrop.svg" alt="" width="1600" height="900" />
+      <svg id="atlas" role="img" aria-label="Conquerors of Wraeclast castle map"></svg>
+    </section>
+    <aside class="side">
+      <section class="card">
+        <h2>Castle</h2>
+        <div class="detail" id="detail" aria-live="polite">
+          <p class="quiet">Choose a castle.</p>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Factions</h2>
+        <div class="score" id="score"></div>
+      </section>
+      <section class="card">
+        <h2>Recent captures</h2>
+        <ul class="feed" id="feed"></ul>
+      </section>
+      <p class="legend">
+        <img src="gazetteer/assets/war-map/castle-icon.svg" alt="" width="128" height="128" />
+        Castle mark. A pale ring is a siege. A red disc is a blood moon. Larger, brighter keeps are stronger.
+      </p>
+    </aside>
+  </main>
+  <script type="module" src="wraeclast-map.js"></script>
+</body>
+</html>
