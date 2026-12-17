@@ -5,7 +5,6 @@
   const Art = window.PlanesboundBlitzArt;
   if (!Cal || !Art) return;
 
-  const GREG = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const WALK_MS = 5200;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -17,8 +16,6 @@
   }
 
   const gd = Cal.toGameDate(readDate());
-  const g = gd.gregorian;
-  const fmtGreg = (d) => `${GREG[d.month - 1]} ${d.day}, ${d.year}`;
   const $ = (id) => document.getElementById(id);
 
   function nextLeapYear(from) {
@@ -33,21 +30,25 @@
       $("todayDay").textContent = String(gd.day);
       $("todayOrdinal").textContent = `${Cal.ordinalMonth(gd.month)} of thirteen`;
       $("todayDoy").textContent = `${gd.dayOfYear} of ${Cal.MONTH_DAYS}`;
+      $("todayDomain").textContent = gd.domain;
       $("todayLine").textContent =
-        `“Umactilis opened the year on July 1. I have walked ${gd.dayOfYear} of ${Cal.MONTH_DAYS} month days.” — Blitz`;
+        `“The year opens on Umactilis/Custom 1. I have walked ${gd.dayOfYear} of ${Cal.MONTH_DAYS} month days.”`;
     } else if (gd.kind === "reset") {
-      $("todayMonth").textContent = "Reset day";
+      $("todayMonth").textContent = "Year Day";
+      $("todayDay").textContent = "";
       $("todayOrdinal").textContent = "outside the months";
-      $("todayDoy").textContent = "the seam";
-      $("todayLine").textContent = `“Year ${gd.year} closes today. Umactilis opens the wheel tomorrow.” — Blitz`;
+      $("todayDoy").textContent = "quiet";
+      $("todayDomain").textContent = "none";
+      $("todayLine").textContent = `“Year Day of Year ${gd.year}. No domain. The wheel holds quiet.”`;
     } else {
-      $("todayMonth").textContent = "Leap day";
+      $("todayMonth").textContent = "Leap Day";
+      $("todayDay").textContent = "";
       $("todayOrdinal").textContent = "outside the months";
-      $("todayDoy").textContent = "after February 19";
-      $("todayLine").textContent = "“Today sits outside the months. The wheel holds still for a day.” — Blitz";
+      $("todayDoy").textContent = "between February 19 and February 20";
+      $("todayDomain").textContent = "none";
+      $("todayLine").textContent = "“Leap Day sits outside the months. No domain. The wheel holds quiet.”";
     }
     $("todayYear").textContent = `Year ${gd.year}`;
-    $("todayGregorian").textContent = fmtGreg(g);
 
     const L = Cal.LEDGER;
     $("ledgerYear").textContent = String(L.throughYear);
@@ -62,14 +63,12 @@
     const anchor = Cal.ANCHORS[0];
     $("folioYear").textContent = String(year);
     $("folioSpan").textContent =
-      `Jul 1, ${year} → Jun 30, ${year + 1} · ${Cal.yearLength(year)} days · Umactilis is month one`;
+      `The year opens on Umactilis/Custom 1. ${Cal.yearLength(year)} days. Umactilis is month one.`;
 
     const list = $("months");
     list.replaceChildren();
     Cal.MONTHS.forEach((name, i) => {
       const month = i + 1;
-      const first = Cal.toGregorian(year, month, 1);
-      const last = Cal.toGregorian(year, month, 28);
       const li = document.createElement("li");
       li.className = "month";
       if (gd.kind === "month" && gd.month === month) li.dataset.current = "true";
@@ -79,7 +78,7 @@
       head.innerHTML =
         `<span class="month-num">${["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII"][i]}</span>` +
         `<h3>${name}</h3>` +
-        `<p>${GREG[first.month - 1]} ${first.day} – ${GREG[last.month - 1]} ${last.day}</p>`;
+        `<p>${Cal.DOMAINS[i]}</p>`;
       li.append(head);
 
       const grid = document.createElement("div");
@@ -101,7 +100,7 @@
         }
         if (month === anchor.game.month && day === anchor.game.day) {
           cell.dataset.anchor = "true";
-          cell.title = "Alex’s birthday · Aug 29 Gregorian";
+          cell.title = "Alex’s birthday · August 4";
           label.push("Alex’s birthday");
         }
         if (leapInYear && month === 9 && day === 19) {
@@ -115,7 +114,7 @@
       if (month === 1) {
         const note = document.createElement("p");
         note.className = "month-note";
-        note.textContent = "Month one · the year opens July 1";
+        note.textContent = "Month one. The year opens on Umactilis/Custom 1.";
         li.append(note);
       } else if (month === 3) {
         const note = document.createElement("p");
@@ -125,7 +124,7 @@
       } else if (month === 9 && leapInYear) {
         const note = document.createElement("p");
         note.className = "month-note";
-        note.textContent = `Feb 29, ${year + 1} falls after the 19th, outside the month`;
+        note.textContent = "Leap Day follows February 19. It sits outside the month.";
         li.append(note);
       }
       list.append(li);
@@ -136,14 +135,14 @@
     outside.innerHTML =
       `<article class="tablet tablet-reset"${gd.kind === "reset" ? ' data-today="true"' : ""}>` +
       `<span class="tablet-seal" aria-hidden="true"></span>` +
-      `<div><h4>Reset day · June 30, ${year + 1}</h4>` +
-      `<p>The last day of year ${year}. It belongs to no month; the wheel resets & Umactilis opens on July 1.</p></div></article>` +
+      `<div><h4>Year Day</h4>` +
+      `<p>Year Day closes Year ${year}. It belongs to no month. The next morning is Umactilis/Custom 1.</p></div></article>` +
       `<article class="tablet tablet-leap"${gd.kind === "leap" ? ' data-today="true"' : ""}>` +
       `<span class="tablet-gem" aria-hidden="true"></span>` +
-      `<div><h4>Leap day · Feb 29${leapInYear ? `, ${year + 1}` : ""}</h4>` +
+      `<div><h4>Leap Day</h4>` +
       (leapInYear
-        ? `<p>Year ${year} carries a leap day. It falls after February 19 & sits outside the months.</p>`
-        : `<p>Year ${year} has no leap day. The next is Feb 29, ${nextLeap}, in year ${nextLeap - 1}, outside the months.</p>`) +
+        ? `<p>Year ${year} carries Leap Day. It falls between February 19 and February 20 and sits outside the months. No domain.</p>`
+        : `<p>Year ${year} has no Leap Day. The next falls in Year ${nextLeap - 1}, between February 19 and February 20, outside the months.</p>`) +
       `</div></article>`;
   }
 

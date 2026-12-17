@@ -476,8 +476,8 @@
     lineEl.textContent = domain.inscription;
     const ep = state.epoch;
     const when = ep.monthName
-      ? "Year " + ep.year + ", " + ep.monthName + " " + ep.day
-      : "Year " + ep.year;
+      ? "Year " + ep.year + ", " + ep.monthName + " " + ep.day + (ep.domain ? ", " + ep.domain : "")
+      : (ep.kind === "leap" ? "Leap Day, Year " + ep.year : "Year Day, Year " + ep.year);
     whenEl.textContent = when + (state.inSeason ? "  ·  the month leans here" : "") + "  ·  telling " + ep.telling;
   }
 

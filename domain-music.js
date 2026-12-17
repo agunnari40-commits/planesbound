@@ -19,6 +19,21 @@
     "May",
     "June",
   ];
+  var DOMAINS = [
+    "Custom",
+    "Archfey",
+    "Fiend",
+    "Celestial",
+    "Undead",
+    "Aberration",
+    "Elemental",
+    "Construct",
+    "Dragon",
+    "Giant",
+    "Monstrosity",
+    "Outsider",
+    "Alien",
+  ];
 
   var LOCATION_DOMAIN = {
     hub: "construct",
@@ -82,7 +97,9 @@
   }
 
   function utcDayNumber(year, month, day) {
-    return Math.round(Date.UTC(year, month - 1, day) / 86400000);
+    var d = new Date(Date.UTC(2000, month - 1, day));
+    d.setUTCFullYear(year);
+    return Math.round(d.getTime() / 86400000);
   }
 
   function outsideDay(gameYear, kind) {
@@ -93,16 +110,17 @@
       monthName: null,
       day: null,
       dayOfYear: null,
+      domain: null,
       bpm: 40,
       pulseHz: 40 / 60,
     };
   }
 
   /**
-   * Game calendar. Year 1 opens 1 July AD 33.
-   * Months are 28 days and share the Blitz names, so 17 Dec 2026 is
-   * Year 1994, December 2. June 30 is the reset day and Feb 29 is the
-   * leap day. Both sit outside the thirteen months.
+   * Game calendar. Year 0 opens on Umactilis 1.
+   * A game year takes the civil year of that opening, so 17 Dec 2026 is
+   * Year 2026, December 2, Elemental. Year Day and Leap Day sit outside
+   * the thirteen months and have no domain.
    */
   function reckon(input) {
     var year;
@@ -121,7 +139,7 @@
     } else {
       return reckon(new Date());
     }
-    var gameYear = month >= 7 ? year - 32 : year - 33;
+    var gameYear = month >= 7 ? year : year - 1;
     if (month === 6 && day === 30) return outsideDay(gameYear, "reset");
     if (month === 2 && day === 29) return outsideDay(gameYear, "leap");
     var openYear = month >= 7 ? year : year - 1;
@@ -139,6 +157,7 @@
       monthName: MONTHS[monthIndex - 1],
       day: monthDay,
       dayOfYear: dayOfYear,
+      domain: DOMAINS[monthIndex - 1],
       bpm: bpm,
       pulseHz: bpm / 60,
     };

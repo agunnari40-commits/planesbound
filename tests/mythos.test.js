@@ -22,14 +22,14 @@ function fresh(opts) {
 }
 
 describe("the calendar is the metronome", () => {
-  it("reads 17 Dec 2026 as Year 1994, December 2, Elemental", () => {
+  it("reads 17 Dec 2026 as Year 2026, December 2, Elemental", () => {
     const r = Calendar.reckon(TODAY);
-    assert.equal(r.year, 1994);
+    assert.equal(r.year, 2026);
     assert.equal(r.day, 2);
     assert.equal(r.monthId, "vera");
     assert.equal(r.monthName, "December");
     assert.equal(r.domainName, "Elemental");
-    assert.equal(r.phrase, "Year 1994, December 2");
+    assert.equal(r.phrase, "Year 2026, December 2, Elemental");
     assert.equal(r.era, 47600);
     assert.equal(r.domainId, "vera");
     assert.equal(Calendar.MONTHS[0].name, "Umactilis");
@@ -38,16 +38,16 @@ describe("the calendar is the metronome", () => {
     assert.equal(Calendar.MONTHS.map((m) => m.name).indexOf("Zero"), -1);
   });
 
-  it("opens on Umactilis 1 of year 1", () => {
-    const opening = localDate(33, 6, 1);
+  it("opens on Umactilis 1 of Year 0", () => {
+    const opening = localDate(0, 6, 1);
     const r = Calendar.reckon(opening);
-    assert.equal(r.year, 1);
+    assert.equal(r.year, 0);
     assert.equal(r.monthId, "umactilis");
     assert.equal(r.day, 1);
     assert.equal(r.silent, false);
   });
 
-  it("gives the day after the thirteenth month to the silent Giant cross", () => {
+  it("gives the day after the thirteenth month to quiet Year Day", () => {
     const open = localDate(2026, 6, 1);
     open.setDate(open.getDate() + 12 * 28);
     const june = Calendar.reckon(open);
@@ -57,11 +57,12 @@ describe("the calendar is the metronome", () => {
     assert.equal(june.silent, false);
     open.setDate(open.getDate() + 28);
     const r = Calendar.reckon(open);
-    assert.equal(r.monthId, "cross");
+    assert.equal(r.monthId, "yearday");
     assert.equal(r.monthName, null);
     assert.equal(r.silent, true);
-    assert.equal(r.domainName, "Giant");
-    assert.equal(r.domainId, "dreama");
+    assert.equal(r.domainName, null);
+    assert.equal(r.domainId, null);
+    assert.equal(r.year, 2026);
   });
 });
 
@@ -99,7 +100,7 @@ describe("thirteen domains, none of them a template", () => {
     const other = Domains.questionSet(Calendar.reckon(localDate(2026, 6, 1)));
     assert.equal(today.length, 7);
     assert.notEqual(today[6].prompt, other[6].prompt);
-    assert.match(today[6].choices[0], /Year 1994, December 2/);
+    assert.match(today[6].choices[0], /Year 2026, December 2, Elemental/);
     assert.equal(Domains.secretFor("vera", Calendar.reckon(TODAY)).id, "december-door");
     assert.equal(Domains.secretFor("solmaris", Calendar.reckon(TODAY)), null);
   });

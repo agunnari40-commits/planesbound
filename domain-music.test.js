@@ -11,20 +11,22 @@ const ROOT = __dirname;
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "audio/domain-manifest.json"), "utf8"));
 
 describe("domain calendar", () => {
-  it("places 17 Dec 2026 on Year 1994, December 2", () => {
+  it("places 17 Dec 2026 on Year 2026, December 2, Elemental", () => {
     const cal = music.reckon({ year: 2026, month: 12, day: 17 });
-    assert.equal(cal.year, 1994);
+    assert.equal(cal.year, 2026);
     assert.equal(cal.month, 7);
     assert.equal(cal.monthName, "December");
     assert.equal(cal.day, 2);
+    assert.equal(cal.domain, "Elemental");
     assert.equal(cal.dayOfYear, 170);
     assert.equal(cal.bpm, 40);
     assert.equal(Math.round(cal.pulseHz * 1000) / 1000, Math.round((40 / 60) * 1000) / 1000);
   });
 
-  it("opens year 1 on 1 July AD 33", () => {
-    const cal = music.reckon({ year: 33, month: 7, day: 1 });
-    assert.equal(cal.year, 1);
+  it("opens Year 0 on Umactilis 1", () => {
+    const cal = music.reckon({ year: 0, month: 7, day: 1 });
+    assert.equal(cal.year, 0);
+    assert.equal(cal.domain, "Custom");
     assert.equal(cal.monthName, "Umactilis");
     assert.equal(cal.day, 1);
   });

@@ -16,7 +16,7 @@
     "note": "The thirteen domain names and blurbs are read from that X-profile poster. The poster is not copied into the repo. Celestial's panel is a multi-point star and is not redrawn."
   },
   "calendar": {
-    "epoch": "1 July AD 33",
+    "epoch": "Umactilis 1, Year 0",
     "era": 47600,
     "daysPerMonth": 28,
     "months": [
@@ -36,7 +36,7 @@
     ],
     "anchor": {
       "gregorian": "2026-12-17",
-      "year": 1994,
+      "year": 2026,
       "month": "December",
       "day": 2
     },
@@ -163,12 +163,12 @@
   ],
   "cross": {
     "id": "cross",
-    "name": "The Cross",
+    "name": "Quiet",
     "seed": 13232,
     "bedGain": 0.015,
     "voice": "silence",
-    "blurb": "The cross is silence.",
-    "prompt": "Near-silent instrumental cue. A room holding its breath. Almost no sound, a faint air tone at the edge of hearing, no melody, no rhythm. The cross is silence."
+    "blurb": "Year Day and Leap Day keep no domain. The bed stays quiet.",
+    "prompt": "Near-silent instrumental cue. A room holding its breath. Almost no sound, a faint air tone at the edge of hearing, no melody, no rhythm. Year Day and Leap Day stay quiet."
   },
   "stingers": [
     {

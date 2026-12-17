@@ -445,7 +445,7 @@
     ctx.lineTo(leapAt.x, leapAt.y);
     ctx.stroke();
     ctx.restore();
-    medallion(ctx, o, resetAt.x, resetAt.y, r * 0.045, "RESET \u00b7 JUNE 30", "outside the months", resetLit);
+    medallion(ctx, o, resetAt.x, resetAt.y, r * 0.045, "YEAR DAY", "outside the months", resetLit);
     ctx.save();
     var lr = r * 0.034;
     ctx.translate(leapAt.x, leapAt.y);
@@ -470,7 +470,7 @@
       ctx.strokeStyle = "rgba(8,6,12,0.75)";
       ctx.lineWidth = 3;
       ctx.font = "600 " + Math.round(o.font * 0.9) + "px " + SERIF;
-      outlined(ctx, o, "LEAP \u00b7 FEB 29", lx, leapAt.y - o.font * 0.15);
+      outlined(ctx, o, "LEAP DAY", lx, leapAt.y - o.font * 0.15);
       ctx.font = "italic " + Math.round(o.font * 0.78) + "px " + BODY;
       ctx.fillStyle = "rgba(158,196,232,0.92)";
       outlined(ctx, o, "outside the months", lx, leapAt.y + o.font * 0.95);
@@ -551,6 +551,16 @@
       ctx.font = "italic " + Math.round(r * 0.05) + "px " + BODY;
       ctx.fillStyle = COLOR.frost;
       ctx.fillText("year " + gd.year, o.cx, o.cy + r * 0.44);
+      ctx.restore();
+    } else if (o.centerText) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = COLOR.ivory;
+      ctx.font = "700 " + Math.round(r * 0.09) + "px " + SERIF;
+      ctx.fillText(gd.kind === "leap" ? "LEAP DAY" : "YEAR DAY", o.cx, o.cy - r * 0.08);
+      ctx.font = "italic " + Math.round(r * 0.05) + "px " + BODY;
+      ctx.fillStyle = COLOR.frost;
+      ctx.fillText("year " + gd.year, o.cx, o.cy + r * 0.18);
       ctx.restore();
     }
 

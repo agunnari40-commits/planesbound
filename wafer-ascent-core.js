@@ -57,8 +57,8 @@
     {
       id: "silence",
       month: "Umactilis",
-      name: "Silence",
-      epithet: "The first glass, after the cross",
+      name: "Custom",
+      epithet: "The first glass of the year",
       line: "The wheel is empty on purpose. Be still until the quiet grows a skin, then peel it.",
       resonant: "breath",
       forms: [
@@ -76,7 +76,7 @@
       glass: "#d5e4ee",
       core: "#f4f7f6",
       accent: "#9eb8c8",
-      sound: { id: "cross-silence", kind: "silence", gain: 0, priority: 0, freq: 0, felt: false },
+      sound: { id: "custom-drone", kind: "tone", gain: 0.04, priority: 5, freq: 220, felt: false },
       shift: function (state, form) {
         if (!hasForm(state, form)) return blocked(state, "That skin is not on this wheel.");
         state.form = form;
@@ -101,7 +101,7 @@
     {
       id: "flame",
       month: "July",
-      name: "Sea of Flame",
+      name: "Archfey",
       epithet: "Heat that wants a body",
       line: "Shift into ember. The flame climbs your outline. Look, then shed what would crack the glass.",
       resonant: "ember",
@@ -150,7 +150,7 @@
     {
       id: "deep",
       month: "August",
-      name: "Endless Deep",
+      name: "Fiend",
       epithet: "Up is a kind of drowning",
       line: "The lung loans you momentum. You find the gate only while moving. The climb spends the loan.",
       resonant: "lung",
@@ -194,7 +194,7 @@
     {
       id: "blue",
       month: "September",
-      name: "Boundless Blue",
+      name: "Celestial",
       epithet: "A sightline with almost nothing on it",
       line: "The thread you choose does not land yet. It waits in the hand. The next gesture is the one the wind keeps.",
       resonant: "thread",
@@ -239,7 +239,7 @@
     {
       id: "beast",
       month: "October",
-      name: "Home of the Beast",
+      name: "Undead",
       epithet: "Clay that remembers the face you left",
       line: "The beast wears whatever you just shed. The Ten Towns keep ten lamps on the rim. They do not share a face.",
       resonant: "clay",
@@ -285,7 +285,7 @@
     {
       id: "void",
       month: "November",
-      name: "Void That Feeds",
+      name: "Aberration",
       epithet: "An offering, not a prize",
       line: "Looking is eating. You climb by giving a glint back to the dark, down to the last light you may keep.",
       resonant: "rim",
@@ -330,9 +330,9 @@
     {
       id: "dragon",
       month: "December",
-      name: "Dragon",
-      epithet: "A heartbeat in the teeth",
-      line: "The wheel is a ribcage. Act on the beat. Between beats the climb does not hear you.",
+      name: "Elemental",
+      epithet: "Storm, stone, fire",
+      line: "Elemental weather keeps time. Act on the beat. Between beats the climb does not hear you.",
       resonant: "scale",
       forms: [
         { id: "scale", label: "Scale light" },
@@ -349,7 +349,7 @@
       glass: "#6b1d1d",
       core: "#e7872b",
       accent: "#f6b84a",
-      sound: { id: "dragon-heartbeat", kind: "heartbeat", gain: 0.22, priority: 0, freq: 48, felt: true },
+      sound: { id: "elemental-tithe", kind: "tone", gain: 0.06, priority: 4, freq: 98, felt: false },
       shift: function (state, form) {
         if (!onBeat(state)) return missBeat(state);
         if (!hasForm(state, form)) return blocked(state, "That skin is not on this wheel.");
@@ -379,7 +379,7 @@
     {
       id: "freeze",
       month: "January",
-      name: "Seam of Freeze",
+      name: "Construct",
       epithet: "Momentum, or the peel glasses over",
       line: "Stillness freezes the peel shut. Carry speed from the last climb or make your own. The next wheel inherits it.",
       resonant: "filament",
@@ -426,8 +426,8 @@
     {
       id: "facet",
       month: "February",
-      name: "Ani's Facet",
-      epithet: "Living crystal, progenitor flame",
+      name: "Dragon",
+      epithet: "A heartbeat in the teeth",
       line: "One peel shows skin. The second peel shows Ani already inside the ore, patient, strange in mercy.",
       resonant: "facet",
       forms: [
@@ -445,7 +445,7 @@
       glass: "#d9d0be",
       core: "#f6b84a",
       accent: "#efe6ff",
-      sound: { id: "facet-ani", kind: "tone", gain: 0.05, priority: 4, freq: 523, felt: false },
+      sound: { id: "dragon-heartbeat", kind: "heartbeat", gain: 0.22, priority: 0, freq: 48, felt: true },
       shift: function (state, form) {
         if (!hasForm(state, form)) return blocked(state, "That skin is not on this wheel.");
         state.form = form;
@@ -468,7 +468,7 @@
     {
       id: "pilots",
       month: "March",
-      name: "The Pilots",
+      name: "Giant",
       epithet: "A body that arrives late",
       line: "You steer a body that is not yours. Let go. It finishes the gesture you already chose.",
       resonant: "mote",
@@ -514,7 +514,7 @@
     {
       id: "overgrowth",
       month: "April",
-      name: "Brilliant Overgrowth",
+      name: "Monstrosity",
       epithet: "A gift that raises the toll",
       line: "Life here hates a stall. One miss opens a seam. Every success makes the next wheel brace harder.",
       resonant: "seed",
@@ -562,7 +562,7 @@
     {
       id: "fog",
       month: "May",
-      name: "Fog Between",
+      name: "Outsider",
       epithet: "The bright gate is the lie",
       line: "The first thing you find is a bright lure, wrong on purpose. Look away. The true gate is the faint one.",
       resonant: "rumor",
@@ -613,7 +613,7 @@
     {
       id: "crown",
       month: "June",
-      name: "Crown of the Year",
+      name: "Alien",
       epithet: "The stack becomes a filament",
       line: "The keepers date this crown to the year 47600. One mistake drops a single wheel. The year completes only upward.",
       resonant: "crown",
@@ -887,7 +887,8 @@
     opts = opts || {};
     var date = opts.date || new Date();
     var g = Cal.toGameDate(date);
-    var liveIndex = g.kind === "month" ? g.month - 1 : 0;
+    var outside = g.kind !== "month";
+    var liveIndex = outside ? 0 : g.month - 1;
     var seed = opts.seed == null ? 1 : opts.seed >>> 0;
     var state = {
       seed: seed,
@@ -920,7 +921,8 @@
       oneshot: false,
       done: false,
       won: false,
-      liveId: DOMAINS[liveIndex].id,
+      liveId: outside ? null : DOMAINS[liveIndex].id,
+      quietDay: outside,
       calendar: g,
       name: opts.name || "",
       director: { wonder: 0, tension: 0, rest: 0, rubber: "even", hint: null, phase: "still", toll: 0 },

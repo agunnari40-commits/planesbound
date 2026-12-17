@@ -1,6 +1,7 @@
 /* Planesbound vistas — headless loop: shift, discover, ascend.
-   Epoch: 1 July AD 33 is Year 1, Umactilis 1. Months are 28 days.
-   17 Dec 2026 is Year 1994, December 2. The telling's era is 47600. */
+   Year 0 opens on Umactilis/Custom 1. Months are 28 days.
+   17 Dec 2026 is Year 2026, December 2, Elemental. The telling's era is 47600.
+   Year Day and Leap Day have no domain and stay quiet. */
 (function (root, factory) {
   "use strict";
   const api = factory(function () {
@@ -29,6 +30,22 @@
     "June",
   ];
 
+  const DOMAINS = [
+    "Custom",
+    "Archfey",
+    "Fiend",
+    "Celestial",
+    "Undead",
+    "Aberration",
+    "Elemental",
+    "Construct",
+    "Dragon",
+    "Giant",
+    "Monstrosity",
+    "Outsider",
+    "Alien",
+  ];
+
   const SEASON = {
     Umactilis: "cross",
     July: "flame",
@@ -36,10 +53,10 @@
     September: "curtain",
     October: "shade",
     November: "rime",
-    December: "glimmerhusk",
+    December: "throat",
     January: "deep",
-    February: "blue",
-    March: "throat",
+    February: "glimmerhusk",
+    March: "blue",
     April: "geode",
     May: "overgrowth",
     June: "ribs",
@@ -66,17 +83,19 @@
   }
 
   function utcDays(year, month, day) {
-    return Math.round(Date.UTC(year, month - 1, day) / 86400000);
+    const date = new Date(Date.UTC(2000, month - 1, day));
+    date.setUTCFullYear(year);
+    return Math.round(date.getTime() / 86400000);
   }
 
   function epochFromGregorian(y, m, d) {
     const gameYear = m >= 7 ? y : y - 1;
-    const year = gameYear - 33 + 1;
+    const year = gameYear;
     if (m === 6 && d === 30) {
-      return { year: year, kind: "reset", month: null, monthIndex: null, monthName: null, day: null, telling: TELLING_YEAR };
+      return { year: year, kind: "reset", month: null, monthIndex: null, monthName: null, day: null, domain: null, telling: TELLING_YEAR };
     }
     if (m === 2 && d === 29) {
-      return { year: year, kind: "leap", month: null, monthIndex: null, monthName: null, day: null, telling: TELLING_YEAR };
+      return { year: year, kind: "leap", month: null, monthIndex: null, monthName: null, day: null, domain: null, telling: TELLING_YEAR };
     }
     let offset = utcDays(y, m, d) - utcDays(gameYear, 7, 1);
     if (isLeap(gameYear + 1)) {
@@ -92,6 +111,7 @@
       monthIndex: monthIndex,
       monthName: MONTHS[monthIndex],
       day: day,
+      domain: DOMAINS[monthIndex],
       telling: TELLING_YEAR,
     };
   }
@@ -137,7 +157,7 @@
     const domain = domainById(id);
     if (!domain) throw new Error("unknown domain " + id);
     const epoch = epochFrom(opts && opts.date);
-    const seasonId = epoch.monthName ? SEASON[epoch.monthName] : "cross";
+    const seasonId = epoch.monthName ? SEASON[epoch.monthName] : null;
     return {
       id: id,
       x: domain.spawn.x,
@@ -323,6 +343,9 @@
   function mix(state) {
     const domain = domainById(state.id);
     const audio = domain.audio;
+    if (state.epoch && (state.epoch.kind === "reset" || state.epoch.kind === "leap")) {
+      return { slot: "slot-quiet", bed: 0, heartbeat: 0, sting: 0, silence: true, priority: 0, label: "quiet" };
+    }
     if (audio.silence) {
       return { slot: audio.slot, bed: 0, heartbeat: 0, sting: 0, silence: true, priority: 0 };
     }
@@ -330,7 +353,7 @@
     if (state.sting) bed = duckedBed(bed, 1);
     let heartbeat = 0;
     if (domain.id === "glimmerhusk") heartbeat = audio.bed;
-    else if (state.epoch && state.epoch.monthName === "December") heartbeat = duckedBed(0.04, 0);
+    else if (state.epoch && state.epoch.monthName === "February") heartbeat = duckedBed(0.04, 0);
     if (state.director === "lure") bed = Math.min(0.12, bed * 1.4);
     return {
       slot: audio.slot,
@@ -408,7 +431,8 @@
     pack().ALL.forEach(function (d) {
       lines.push(d.name, d.inscription, d.weenieName, d.audio.label);
     });
-    lines.push("Year 1994, December 2. The keepers date the telling to the year " + TELLING_YEAR + ".");
+    lines.push("Year 2026, December 2, Elemental. The keepers date the telling to the year " + TELLING_YEAR + ".");
+    lines.push("The year opens on Umactilis/Custom 1.");
     lines.push("Ten Towns");
     return lines;
   }

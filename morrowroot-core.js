@@ -1269,8 +1269,8 @@ function assignRaiders(state, n) {
 
     if (root.PlanesboundCalendarBoard) {
       const living = freshModeState("calendar_board", { seed: 8, now: { year: 2026, month: 12, day: 17 } });
-      assert(living.meta.cal.year === 1994 && living.meta.cal.monthName === "December" && living.meta.cal.beat === 2, "17 Dec 2026 is Year 1994, December 2");
-      assert(living.meta.cal.audioSlot === "dragon-heart", "December opens on the dragon heartbeat");
+      assert(living.meta.cal.year === 2026 && living.meta.cal.monthName === "December" && living.meta.cal.beat === 2, "17 Dec 2026 is Year 2026, December 2");
+      assert(living.meta.cal.audioSlot === "elemental-tithe", "December opens on the elemental voice");
       assert(living.meta.cal.era === 47600, "era 47600");
     }
 
@@ -1292,7 +1292,7 @@ function assignRaiders(state, n) {
       {
         id: "calendar_board",
         name: "Calendar Board Party",
-        blurb: "A living 13-month board. The calendar is the metronome. Shift, discover, ascend. Today is Year 1994, December 2.",
+        blurb: "A living 13 month board. The calendar is the metronome. Shift, discover, ascend. The year opens on Umactilis/Custom 1.",
         v1: true,
         filler: false,
       },

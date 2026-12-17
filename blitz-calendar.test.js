@@ -62,7 +62,7 @@ describe("Blitz calendar skeleton", () => {
     assert.equal(d.month, 6);
     assert.equal(d.day, 18);
     assert.equal(d.year, 2026);
-    assert.equal(Cal.formatGameDate(d), "November 18 \u00b7 year 2026");
+    assert.equal(Cal.formatGameDate(d), "Year 2026, November 18, Aberration");
   });
 
   it("round trips every month day back to its Gregorian date", () => {

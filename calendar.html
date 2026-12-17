@@ -15,7 +15,7 @@
     <div>
       <p class="cal-eyebrow">Planesbound gazetteer</p>
       <h1>Blitz’s Reckoning</h1>
-      <p class="cal-lede">The calendar wisp keeps thirteen months of twenty-eight days. The year opens on July 1 with Umactilis; June 30 resets the wheel, and Feb 29 hangs outside the months.</p>
+      <p class="cal-lede">The calendar wisp keeps thirteen months of twenty eight days. The year opens on Umactilis/Custom 1. Year Day and Leap Day sit outside the months, with no domain.</p>
     </div>
     <nav class="cal-nav" aria-label="Gazetteer views">
       <a href="index.html">Atlas</a>
@@ -31,29 +31,29 @@
       <aside class="cal-plaques">
         <article class="plaque plaque-today">
           <p class="plaque-kicker">Blitz keeps the date</p>
-          <h2 id="todayTitle"><span id="todayMonth">—</span> <span id="todayDay" class="plaque-day"></span></h2>
+          <h2 id="todayTitle"><span id="todayMonth">Umactilis</span> <span id="todayDay" class="plaque-day"></span></h2>
           <p class="plaque-year" id="todayYear"></p>
           <dl class="plaque-facts">
             <div><dt>Month</dt><dd id="todayOrdinal"></dd></div>
             <div><dt>Day of year</dt><dd id="todayDoy"></dd></div>
-            <div><dt>Gregorian</dt><dd id="todayGregorian"></dd></div>
+            <div><dt>Domain</dt><dd id="todayDomain"></dd></div>
           </dl>
           <p class="plaque-blitz" id="todayLine"></p>
         </article>
         <article class="plaque plaque-ledger" aria-labelledby="ledgerTitle">
-          <p class="plaque-kicker" id="ledgerTitle">Ledger · year one to <span id="ledgerYear"></span></p>
+          <p class="plaque-kicker" id="ledgerTitle">Ledger · Year 0 through <span id="ledgerYear"></span></p>
           <ul class="ledger">
             <li><strong id="ledgerSpan"></strong><span>days in the span</span></li>
-            <li><strong id="ledgerReset"></strong><span>year days (June 30 resets)</span></li>
-            <li><strong id="ledgerLeap"></strong><span>leap days (Feb 29)</span></li>
+            <li><strong id="ledgerReset"></strong><span>year days, outside the months</span></li>
+            <li><strong id="ledgerLeap"></strong><span>leap days, outside the months</span></li>
           </ul>
-          <p class="ledger-note">No January firsts. Every year since year one opened on July 1.</p>
+          <p class="ledger-note">The year opens on Umactilis/Custom 1.</p>
         </article>
         <article class="plaque plaque-anchor">
           <img src="art/blitz/blitz-wisp.jpg" alt="" width="72" height="72" />
           <div>
             <p class="plaque-kicker">Anchor</p>
-            <p><strong>Alex’s birthday</strong> — Aug 29 Gregorian — lands on <strong>August 4</strong> every game year.</p>
+            <p><strong>Alex’s birthday</strong> lands on <strong>August 4</strong> every year.</p>
           </div>
         </article>
       </aside>

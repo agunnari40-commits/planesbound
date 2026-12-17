@@ -13,31 +13,37 @@ function logText(state) {
 }
 
 describe("calendar metronome", () => {
-  it("opens on 1 July AD 33 as Umactilis 1 of year 1", () => {
-    const d = Cal.toGameDate({ year: 33, month: 7, day: 1 });
-    assert.equal(d.year, 1);
+  it("opens on Umactilis 1 of Year 0", () => {
+    const d = Cal.toGameDate({ year: 0, month: 7, day: 1 });
+    assert.equal(d.year, 0);
     assert.equal(d.monthName, "Umactilis");
     assert.equal(d.day, 1);
+    assert.equal(d.domain, "Custom");
     assert.equal(d.kind, "month");
   });
 
-  it("reads 17 Dec 2026 as Year 1994, December 2", () => {
+  it("reads 17 Dec 2026 as Year 2026, December 2, Elemental", () => {
     const d = Cal.toGameDate(TODAY);
-    assert.equal(d.year, 1994);
+    assert.equal(d.year, 2026);
     assert.equal(d.monthName, "December");
     assert.equal(d.day, 2);
-    const back = Cal.toGregorian(1994, 7, 2);
+    assert.equal(d.domain, "Elemental");
+    const back = Cal.toGregorian(2026, 7, 2);
     assert.deepEqual(back, { year: 2026, month: 12, day: 17 });
   });
 
-  it("puts reset day and leap day outside the months, on the silent seam", () => {
+  it("puts Year Day and Leap Day outside the months, with no domain", () => {
     const reset = Cal.toGameDate({ year: 2027, month: 6, day: 30 });
     assert.equal(reset.kind, "reset");
-    assert.equal(reset.year, 1994);
+    assert.equal(reset.year, 2026);
+    assert.equal(reset.domain, null);
     const leap = Cal.toGameDate({ year: 2028, month: 2, day: 29 });
     assert.equal(leap.kind, "leap");
+    assert.equal(leap.year, 2027);
+    assert.equal(leap.domain, null);
     const seam = Core.fresh({ date: { year: 2027, month: 6, day: 30 } });
-    assert.equal(seam.liveId, "silence");
+    assert.equal(seam.liveId, null);
+    assert.equal(seam.quietDay, true);
   });
 });
 
@@ -56,18 +62,20 @@ describe("thirteen domains", () => {
     assert.deepEqual(months, Cal.MONTHS);
   });
 
-  it("gives the cross silence and the dragon a heartbeat you can feel", () => {
-    const silence = Core.DOMAINS[0];
-    const dragon = Core.DOMAINS.find((d) => d.id === "dragon");
-    assert.equal(silence.sound.kind, "silence");
-    assert.equal(silence.sound.gain, 0);
-    assert.equal(Core.bedUnder(silence.sound), 0);
+  it("gives December an elemental voice and February the dragon heartbeat", () => {
+    const custom = Core.DOMAINS[0];
+    const december = Core.DOMAINS.find((d) => d.month === "December");
+    const dragon = Core.DOMAINS.find((d) => d.month === "February");
+    assert.equal(custom.name, "Custom");
+    assert.notEqual(custom.sound.kind, "silence");
+    assert.equal(december.name, "Elemental");
+    assert.notEqual(december.sound.kind, "heartbeat");
+    assert.equal(dragon.name, "Dragon");
     assert.equal(dragon.sound.kind, "heartbeat");
     assert.equal(dragon.sound.felt, true);
     assert.ok(Core.bedUnder(dragon.sound) < Core.bedUnder(Core.DOMAINS[1].sound));
     assert.equal(Core.hearsSlot(true, dragon.sound), false);
     assert.equal(Core.hearsSlot(false, dragon.sound), true);
-    assert.equal(Core.hearsSlot(false, silence.sound), false);
   });
 
   it("audits player facing copy", () => {
@@ -355,7 +363,7 @@ describe("director, pity, oneshot", () => {
     assert.ok(s.director.wonder > 0);
     assert.ok(s.director.rest > 0);
     assert.equal(s.liveId, "dragon");
-    assert.equal(s.calendar.year, 1994);
+    assert.equal(s.calendar.year, 2026);
   });
 
   it("null, a string, and a bad skin do not throw", () => {

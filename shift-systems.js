@@ -2,8 +2,10 @@
  * The wisp wears three forms. Each domain is its own sandbox, and the sandbox
  * changes with the form. Headless: no DOM. Browser: global PlanesboundShift.
  *
- * Year 1 opens 1 July AD 33. The Blitz calendar's gregorian game-year minus 32
- * is the year the wheel speaks. 17 Dec 2026 is Year 1994, December 2.
+ * The year opens on Umactilis/Custom 1. Year 0 is that first opening.
+ * A game year takes the civil year of its Umactilis 1.
+ * 17 Dec 2026 is Year 2026, December 2, Elemental.
+ * Year Day and Leap Day have no domain and stay quiet.
  * The era stamped on the wheel is 47600.
  */
 (function (root) {
@@ -26,7 +28,7 @@
     "Outsider",
     "Alien",
   ];
-  const CROSS = { domain: "Giant", silent: true, slot: "cross" };
+  const CROSS = { domain: null, silent: true, slot: "quiet" };
   const LIGHT_MAX = 12;
   const LIGHT_FLOOR = 1;
   const ERA = 47600;
@@ -40,13 +42,13 @@
     September: "fire",
     October: "water",
     November: "air",
-    December: "dragon",
-    January: "rime",
-    February: "shade",
-    March: "ethereal",
-    April: "astral",
-    May: "void",
-    June: "positive",
+    December: "positive",
+    January: "shade",
+    February: "ethereal",
+    March: "astral",
+    April: "void",
+    May: "rime",
+    June: "dragon",
   };
 
   function calendarApi() {
@@ -65,20 +67,21 @@
   function metronome(date) {
     const Cal = calendarApi();
     const g = Cal.toGameDate(date || { year: 2026, month: 12, day: 17 });
-    const year = g.kind === "month" || g.kind === "reset" || g.kind === "leap" ? g.year - 32 : g.year - 32;
-    const monthName = g.kind === "month" ? g.monthName : g.kind === "leap" ? "February" : "June";
-    const day = g.kind === "month" ? g.day : 28;
-    const pulse = 0.65 + 0.35 * Math.sin(((day - 1) / 28) * Math.PI * 2);
+    const outside = g.kind !== "month";
+    const monthName = g.kind === "leap" ? "Leap Day" : g.kind === "reset" ? "Year Day" : g.monthName;
+    const day = outside ? null : g.day;
+    const pulse = outside ? 0 : 0.65 + 0.35 * Math.sin(((day - 1) / 28) * Math.PI * 2);
     return {
-      year,
-      gregorianYear: g.year,
-      month: g.kind === "month" ? g.month : 0,
+      year: g.year,
+      gregorianYear: g.gregorian ? g.gregorian.year : g.year,
+      month: outside ? 0 : g.month,
       monthName,
       day,
       dayOfYear: g.dayOfYear || 0,
       kind: g.kind,
       pulse,
-      choir: CHOIR[monthName] || "mineral",
+      choir: outside ? null : CHOIR[g.monthName] || null,
+      domain: outside ? null : CANON[g.month - 1],
       era: ERA,
     };
   }
@@ -938,9 +941,9 @@
       "Year " +
         state.metronome.year +
         ", " +
-        state.metronome.monthName +
-        " " +
-        state.metronome.day +
+        (state.metronome.kind === "month"
+          ? state.metronome.monthName + " " + state.metronome.day + ", " + state.metronome.domain
+          : state.metronome.monthName) +
         ". Era " +
         ERA +
         ". The Ten Towns keep their count. The wheel keeps thirteen."
@@ -1240,10 +1243,10 @@
 
   function mix(state) {
     if (!state || state.phase === "peel" || state.phase === "shift" || (state.mem && state.mem.silence && state.phase === "discover")) {
-      return { slot: "cross", gain: 0, bed: 0, silence: true, name: CROSS.domain };
+      return { slot: "quiet", gain: 0, bed: 0, silence: true, name: "Quiet" };
     }
     const domain = BY_ID[state.domainId];
-    const slot = domain ? domain.audio : "cross";
+    const slot = domain ? domain.audio : "quiet";
     if (slot === "heartbeat") return { slot, gain: 0.9, bed: 0.08, silence: false, duck: true };
     const bed = state.mem && state.mem.actFlash ? 0.22 : 0.4;
     return { slot, gain: 0.55, bed, silence: false, duck: false };

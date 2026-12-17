@@ -104,7 +104,7 @@ function buildUmactilis(state, hits) {
   const ring = new THREE.Group();
   const order = window.PlanesboundMythosDomains.ORDER;
   order.forEach((id, i) => {
-    const awake = state.calendar.domainId === id || (id === "umactilis" && state.calendar.silent);
+    const awake = state.calendar.domainId === id;
     const stoneM = mat(awake ? "#f6e7b2" : "#8a93a3", awake ? "#ffd27a" : "#222", awake ? 1.3 : 0.05);
     const s = new THREE.Mesh(new THREE.DodecahedronGeometry(awake ? 0.38 : 0.26, 0), stoneM);
     const a = (i / order.length) * Math.PI * 2;
@@ -465,7 +465,7 @@ function buildHortus(state, hits) {
   order.forEach((id, i) => {
     const a = i * 0.55;
     const r = 0.7 + i * 0.28;
-    const awakeId = state.calendar.silent ? "dreama" : state.calendar.domainId;
+    const awakeId = state.calendar.domainId;
     const h = awakeId === id ? 2.4 : 0.8 + (i % 4) * 0.15;
     const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, h, 5), mat("#163024", "#d7f2c8", 0.3));
     stalk.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
@@ -476,7 +476,7 @@ function buildHortus(state, hits) {
       g.add(bloom);
     }
   });
-  const monthToken = state.calendar.silent ? "dreama" : state.calendar.monthId;
+  const monthToken = state.calendar.monthId || "quiet";
   ["glass", "ember", monthToken].forEach((id, i) => {
     const colors = ["#d5e6f5", "#e0a15a", "#d7f2c8"];
     const pod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), mat(colors[i], colors[i], 0.8));

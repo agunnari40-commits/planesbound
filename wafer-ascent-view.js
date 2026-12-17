@@ -54,10 +54,12 @@
     var cal = state.calendar;
     var reckoning = document.getElementById("reckoning");
     var when = cal.kind === "month"
-      ? "Year " + cal.year + " · " + cal.monthName + " " + cal.day
-      : "Year " + cal.year + " · the seam outside the months";
+      ? "Year " + cal.year + ", " + cal.monthName + " " + cal.day + ", " + cal.domain
+      : cal.kind === "leap"
+        ? "Leap Day, Year " + cal.year
+        : "Year Day, Year " + cal.year;
     var who = state.name ? " · " + state.name : "";
-    var live = d.id === state.liveId ? " · the year breathes here" : "";
+    var live = !state.quietDay && d.id === state.liveId ? " · the year breathes here" : "";
     reckoning.textContent = when + who + live;
     document.getElementById("wheel-name").textContent = d.name;
     document.getElementById("epithet").textContent = d.epithet;
