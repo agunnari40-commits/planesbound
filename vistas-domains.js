@@ -46,7 +46,7 @@
 
   const cross = {
     id: "cross",
-    name: "The Cross",
+    name: "Giant",
     verb: "echo",
     shift: "refresh",
     cruise: 8,

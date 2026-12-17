@@ -443,8 +443,28 @@
     },
   ];
 
+  const CANON = {
+    umactilis: "Custom",
+    solmaris: "Archfey",
+    thraen: "Fiend",
+    voynich: "Celestial",
+    astralis: "Undead",
+    khaos: "Aberration",
+    vera: "Elemental",
+    ixcore: "Construct",
+    myrthos: "Dragon",
+    dreama: "Giant",
+    hortus: "Monstrosity",
+    skelos: "Outsider",
+    vyrn: "Alien",
+  };
+  const CELESTIAL_EMBLEM = { id: "star_of_chaos", rays: 8 };
+
   const BY_ID = Object.create(null);
-  for (const d of DOMAINS) BY_ID[d.id] = d;
+  for (const d of DOMAINS) {
+    d.canon = CANON[d.id] || d.name;
+    BY_ID[d.id] = d;
+  }
 
   function questionSet(cal) {
     const last = cal && cal.monthId === "vera" && cal.day === 2 ? VERA_DECEMBER : VERA_ORDINARY;
@@ -490,7 +510,7 @@
       case "dreama":
         return { kind: "seq", key: "hues", seq: ["tide", "coal", "bone"] };
       case "hortus":
-        return { kind: "seq", key: "grow", seq: ["glass", "ember", cal.monthId === "zero" ? "umactilis" : cal.monthId] };
+        return { kind: "seq", key: "grow", seq: ["glass", "ember", cal.silent ? "dreama" : cal.monthId] };
       case "skelos":
         return { kind: "seq", key: "trace", seq: ["silence", "voice", "tooth"] };
       case "vyrn":
@@ -516,10 +536,10 @@
           : "Bone month. The dragon counts your ribs with you.",
       };
     }
-    if (domainId === "umactilis" && cal.silent) {
+    if ((domainId === "dreama" || domainId === "umactilis") && cal.silent) {
       return {
-        id: "zero-silence",
-        line: "Zero has no music. The extra day is the cross breathing.",
+        id: "cross-silence",
+        line: "Giant keeps the cross, & the cross is silent.",
       };
     }
     if (cal.monthId === domainId && cal.day === 1 && domainId !== "vyrn") {
@@ -534,6 +554,8 @@
 
   const api = {
     DOMAINS,
+    CANON,
+    CELESTIAL_EMBLEM,
     ORDER: DOMAINS.map((d) => d.id),
     byId: (id) => BY_ID[id] || null,
     MELODY,

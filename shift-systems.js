@@ -11,6 +11,22 @@
 
   const FORMS = ["spark", "mote", "flame"];
   const SIGIL = { id: "star_of_chaos", rays: 8 };
+  const CANON = [
+    "Custom",
+    "Archfey",
+    "Fiend",
+    "Celestial",
+    "Undead",
+    "Aberration",
+    "Elemental",
+    "Construct",
+    "Dragon",
+    "Giant",
+    "Monstrosity",
+    "Outsider",
+    "Alien",
+  ];
+  const CROSS = { domain: "Giant", silent: true, slot: "cross" };
   const LIGHT_MAX = 12;
   const LIGHT_FLOOR = 1;
   const ERA = 47600;
@@ -308,9 +324,12 @@
             state.x += wish.x * 0.015;
           }
         } else if (state.form === "flame") {
+          const head = state.mem.river == null ? state.x : state.mem.river;
+          const onRiver = state.x >= head - 0.02;
           nudge(state, wish, 0.028);
-          state.mem.river = Math.max(state.mem.river || 0, state.x);
-          if (state.x <= (state.mem.river || 0) + 0.02) state.y += 0.02;
+          if (state.x > head) state.mem.river = state.x;
+          else if (state.mem.river == null) state.mem.river = head;
+          if (onRiver) state.y += 0.02;
         }
         if (state.y < 0.06) {
           const kind = hurt(state, "the drift unmakes you");
@@ -326,6 +345,7 @@
       weenie: "White Crown",
       whisper: "Fuel wants a mouth. Lingering is how you are eaten.",
       audio: "crown-roar",
+      emblem: "star_of_chaos",
       sky: ["#2a0a06", "#ffb15a"],
       accent: "#ffd2a8",
       spawn: { x: 0.18, y: 0.16 },
@@ -408,8 +428,10 @@
           if (wish.act) state.mem.steam = 30;
           if (state.mem.steam > 0) {
             state.mem.steam -= 1;
-            state.vy = 0.05;
-            pass = true;
+            state.vy = state.mem.steam > 0 ? 0.05 : 0;
+            pass = state.mem.steam > 0;
+          } else {
+            state.vy = 0;
           }
           state.x += wish.x * 0.025;
           state.y += (state.vy || 0) + wish.y * 0.02;
@@ -480,10 +502,13 @@
       spawn: { x: 0.2, y: 0.22 },
       weenieAt: { x: 0.7, y: 0.86, z: 0.4 },
       step(state, wish) {
-        const speed = Math.abs(wish.x) + Math.abs(wish.y) + Math.abs(state.vx);
+        const steered = Math.abs(wish.x) + Math.abs(wish.y);
         if (state.form === "spark") {
-          if (speed < 0.04) state.mem.still = (state.mem.still || 0) + 1;
-          else state.mem.still = 0;
+          if (steered < 0.04) {
+            state.vx *= 0.5;
+            state.vy *= 0.5;
+            state.mem.still = (state.mem.still || 0) + 1;
+          } else state.mem.still = 0;
           if ((state.mem.still || 0) >= 6) {
             state.mem.bloom = (state.mem.bloom || 0) + 1;
             state.mem.still = 0;
@@ -795,15 +820,21 @@
         } else if (state.form === "mote") {
           state.x += wish.x * 0.03;
           state.y += wish.y * (diastole ? 0.03 : 0.008);
-          if (wish.act && beat >= 0.38 && beat < 0.52) {
+          const lub = beat >= 0.38 && beat < 0.52;
+          const beatIndex = Math.floor(state.domainTicks / 28);
+          const freshBeat = state.mem.sentBeat !== beatIndex;
+          if (wish.act && lub && freshBeat) {
             state.mem.sends = (state.mem.sends || 0) + 1;
-            say(state, "The message leaves on the beat.");
-          } else if (wish.act) {
-            state.bufferedSend = true;
-          }
-          if (state.bufferedSend && beat >= 0.38 && beat < 0.52) {
-            state.mem.sends = (state.mem.sends || 0) + 1;
+            state.mem.sentBeat = beatIndex;
             state.bufferedSend = false;
+            say(state, "The message leaves on the beat.");
+          } else if (wish.act && !lub) {
+            state.bufferedSend = true;
+          } else if (state.bufferedSend && lub && freshBeat) {
+            state.mem.sends = (state.mem.sends || 0) + 1;
+            state.mem.sentBeat = beatIndex;
+            state.bufferedSend = false;
+            say(state, "The message leaves on the beat.");
           }
         } else if (state.form === "flame") {
           state.x += wish.x * 0.02;
@@ -882,6 +913,7 @@
       phase: "shift",
       busy: 0,
       pending: null,
+      queuedAscend: false,
       discovered: false,
       discoveries: [],
       ascended: [],
@@ -959,16 +991,39 @@
     }
 
     if (state.busy > 0) {
-      if (wish.shift || wish.act || wish.x || wish.y) state.pending = wish;
+      if (wish.ascend) state.queuedAscend = true;
+      const sameForm = !!(wish.shift && wish.shift === state.form);
+      if ((wish.shift && !sameForm) || wish.act || wish.x || wish.y) {
+        state.pending = {
+          x: wish.x,
+          y: wish.y,
+          act: wish.act,
+          ascend: false,
+          shift: sameForm ? null : wish.shift,
+        };
+      }
       state.busy -= 1;
       state.clockMs += DT_MS;
       if (state.busy > 0) return sanitize(state);
       const pending = state.pending;
+      const queuedAscend = !!state.queuedAscend;
       state.pending = null;
-      if (pending) return step(state, pending);
+      state.queuedAscend = false;
+      if (pending) {
+        step(state, pending);
+        if (queuedAscend && state.discovered && state.phase !== "peel" && !state.done) {
+          if (state.busy > 0) state.queuedAscend = true;
+          else beginPeel(state);
+        }
+        return sanitize(state);
+      }
+      if (queuedAscend && state.discovered && !state.done) {
+        beginPeel(state);
+        return sanitize(state);
+      }
     }
 
-    if (wish.shift) {
+    if (wish.shift && wish.shift !== state.form) {
       const beforeVx = state.vx;
       const beforeVy = state.vy;
       applyShift(state, wish.shift);
@@ -976,6 +1031,7 @@
       state.vy = beforeVy;
       state.busy = 3;
       state.phase = state.discovered ? "discover" : "play";
+      if (wish.ascend) state.queuedAscend = true;
       return sanitize(state);
     }
 
@@ -1164,9 +1220,27 @@
     };
   }
 
+  function shownName(domain) {
+    if (!domain) return "";
+    return CANON[domain.index] || domain.name;
+  }
+
+  function voidGrid() {
+    return { min: 0, max: 9, goal: { gx: 8, gy: 8 } };
+  }
+
+  function heartbeatPulse(domainTicks, lastBeat) {
+    const ticks = domainTicks | 0;
+    const beat = (ticks % 28) / 28;
+    const beatIndex = Math.floor(ticks / 28);
+    const open = beat < 0.08;
+    const fire = open && lastBeat !== beatIndex;
+    return { fire: fire, beatIndex: fire ? beatIndex : lastBeat, open: open };
+  }
+
   function mix(state) {
     if (!state || state.phase === "peel" || state.phase === "shift" || (state.mem && state.mem.silence && state.phase === "discover")) {
-      return { slot: "cross", gain: 0, bed: 0, silence: true };
+      return { slot: "cross", gain: 0, bed: 0, silence: true, name: CROSS.domain };
     }
     const domain = BY_ID[state.domainId];
     const slot = domain ? domain.audio : "cross";
@@ -1269,6 +1343,8 @@
   const api = {
     FORMS,
     SIGIL,
+    CANON,
+    CROSS,
     DOMAINS,
     BY_ID,
     CHOIR,
@@ -1285,6 +1361,9 @@
     invariants,
     runGriefer,
     mix,
+    shownName,
+    voidGrid,
+    heartbeatPulse,
     coupling,
     reach,
     fingerprint,

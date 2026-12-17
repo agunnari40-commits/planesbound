@@ -2,15 +2,10 @@ import * as THREE from "three";
 
 const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function mat(color, emissive, intensity, rough) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    emissive: emissive || color,
-    emissiveIntensity: intensity == null ? 0.35 : intensity,
-    roughness: rough == null ? 0.78 : rough,
-    metalness: 0.06,
-    flatShading: true,
-  });
+function mat(color, emissive, intensity) {
+  const glow = intensity == null ? 0.35 : intensity;
+  const shown = glow >= 0.6 && emissive ? emissive : color;
+  return new THREE.MeshBasicMaterial({ color: shown });
 }
 
 function basic(color, opacity) {
@@ -234,7 +229,8 @@ function glyphTexture() {
 function buildVoynich(hits) {
   const g = new THREE.Group();
   const tex = glyphTexture();
-  const slabMat = new THREE.MeshStandardMaterial({ map: tex, color: "#e6d2a4", roughness: 0.85, flatShading: true });
+  const slabMat = new THREE.MeshBasicMaterial({ map: tex, color: "#e6d2a4" });
+  g.add(starOfChaos(1.6, mat("#f6e7b2", "#fff6e6", 0.85)));
   for (let i = 0; i < 5; i += 1) {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 0.12), slabMat);
     slab.position.set(-3 + i * 1.5, 1.2, -2.2 - (i % 2));
@@ -469,7 +465,8 @@ function buildHortus(state, hits) {
   order.forEach((id, i) => {
     const a = i * 0.55;
     const r = 0.7 + i * 0.28;
-    const h = state.calendar.monthId === id || (state.calendar.silent && id === "umactilis") ? 2.4 : 0.8 + (i % 4) * 0.15;
+    const awakeId = state.calendar.silent ? "dreama" : state.calendar.domainId;
+    const h = awakeId === id ? 2.4 : 0.8 + (i % 4) * 0.15;
     const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, h, 5), mat("#163024", "#d7f2c8", 0.3));
     stalk.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
     g.add(stalk);
@@ -479,7 +476,7 @@ function buildHortus(state, hits) {
       g.add(bloom);
     }
   });
-  const monthToken = state.calendar.monthId === "zero" ? "umactilis" : state.calendar.monthId;
+  const monthToken = state.calendar.silent ? "dreama" : state.calendar.monthId;
   ["glass", "ember", monthToken].forEach((id, i) => {
     const colors = ["#d5e6f5", "#e0a15a", "#d7f2c8"];
     const pod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), mat(colors[i], colors[i], 0.8));
@@ -500,13 +497,9 @@ function buildHortus(state, hits) {
   return {
     group: g,
     update(t) {
-      const arr = rain.geometry.attributes.position.array;
-      for (let i = 1; i < arr.length; i += 3) {
-        arr[i] -= 0.03;
-        if (arr[i] < 0) arr[i] = 6;
-      }
-      rain.geometry.attributes.position.needsUpdate = true;
       if (REDUCED) return;
+      rain.position.y -= 0.03;
+      if (rain.position.y < -3) rain.position.y = 0;
       rain.rotation.y = t * 0.02;
     },
     place(camera, t, s) {
@@ -585,10 +578,7 @@ function createView(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 180);
-  scene.add(new THREE.HemisphereLight("#f6f1e4", "#1a120c", 0.7));
-  const key = new THREE.PointLight("#ffd7a8", 18, 40);
-  key.position.set(2, 4, 3);
-  scene.add(key);
+  scene.add(new THREE.AmbientLight("#fff6e6", 1));
   const wisp = new THREE.Group();
   scene.add(wisp);
   const ani = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mat("#f6e2a8", "#fff", 1.6));
@@ -618,8 +608,7 @@ function createView(canvas) {
     const row = window.PlanesboundMythosDomains.byId(state.domainId);
     if (domainId !== state.domainId) {
       scene.background = new THREE.Color(row.palette.bg);
-      const fogDense = state.domainId === "astralis" || state.domainId === "dreama" ? 0.035 : 0.07;
-      scene.fog = new THREE.FogExp2(row.palette.fog, fogDense);
+      scene.fog = null;
       if (built) {
         scene.remove(built.group);
         built.group.traverse((obj) => {
@@ -703,7 +692,7 @@ function createView(canvas) {
       wisp.position.x += Math.sign(dir) * Math.min(0.4, Math.abs(dir) * 0.05);
     }
     renderer.render(scene, camera);
-    if (window.PlanesboundMythosPlay && window.PlanesboundMythosPlay.followAudio) {
+    if ((frames & 15) === 0 && window.PlanesboundMythosPlay && window.PlanesboundMythosPlay.followAudio) {
       window.PlanesboundMythosPlay.followAudio();
     }
     requestAnimationFrame(frame);

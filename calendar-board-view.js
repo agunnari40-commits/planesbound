@@ -223,10 +223,14 @@ function metronome(ctx, w, h, beat, t) {
       disc(ctx, [Math.cos(prey) * 1.05, 0.45, Math.sin(prey) * 1.05], 0.12, "rgba(255,244,220,0.9)");
     } else if (i === 3) {
       sky(ctx, w, h, "#1a1814", "#0c0b09");
-      for (var k = 0; k < 6; k++) {
-        var fall = ((t * 0.35 + k / 6) % 1) * 2.4 - 1.2;
-        var fade = k < (cal.d.dissolved || 0) ? 0.15 : 0.75;
-        line3(ctx, [-0.45, fall, 0], [0.45, fall, 0.2], "rgba(214,206,190," + fade + ")", 6);
+      var rays = (root.PlanesboundCalendarBoard && root.PlanesboundCalendarBoard.chaosRays) || 8;
+      for (var k = 0; k < rays; k++) {
+        var ang = (k / rays) * Math.PI * 2 - Math.PI / 2;
+        var tipX = Math.cos(ang) * 1.15;
+        var tipY = Math.sin(ang) * 0.42;
+        line3(ctx, [0, 0, 0.2], [tipX, tipY, 0.2], "#f6e7b2", 3);
+        line3(ctx, [tipX, tipY, 0.2], [tipX - Math.cos(ang - 0.45) * 0.28, tipY - Math.sin(ang - 0.45) * 0.12, 0.2], "#f3e6cf", 2);
+        line3(ctx, [tipX, tipY, 0.2], [tipX - Math.cos(ang + 0.45) * 0.28, tipY - Math.sin(ang + 0.45) * 0.12, 0.2], "#f3e6cf", 2);
       }
       if (cal.d.needle) disc(ctx, [0, -0.2, 0.5], 0.1, "rgba(255,250,240,0.95)");
     } else if (i === 4) {
@@ -289,8 +293,9 @@ function metronome(ctx, w, h, beat, t) {
       }
     } else if (i === 10) {
       sky(ctx, w, h, "#10241f", "#07110e");
-      for (var f = 0; f < 6; f++) {
-        var fa = (f / 6) * Math.PI * 2 + t * 0.2;
+      var spokes = (root.PlanesboundCalendarBoard && root.PlanesboundCalendarBoard.chaosRays) || 8;
+      for (var f = 0; f < spokes; f++) {
+        var fa = (f / spokes) * Math.PI * 2 + t * 0.2;
         line3(ctx, [0, 0, 0], [Math.cos(fa) * 1.1, Math.sin(fa) * 0.35, Math.sin(fa)], "rgba(120,220,190,0.75)", 2);
       }
       disc(ctx, [0, 0, 0.2], 0.16, "rgba(255,186,210," + (0.45 + pulse * 0.4) + ")");
@@ -353,6 +358,7 @@ function metronome(ctx, w, h, beat, t) {
   function ensure(scene) {
     var rootEl = scene.querySelector(".cal-root");
     if (rootEl && canvas) return rootEl;
+    plateHtml = "";
     rootEl = document.createElement("div");
     rootEl.className = "cal-root";
     canvas = document.createElement("canvas");
@@ -386,13 +392,14 @@ function metronome(ctx, w, h, beat, t) {
     canvas.style.height = h + "px";
   }
 
+  var plateHtml = "";
   function plate() {
     if (!sceneEl || !live || !live.meta || !live.meta.cal) return;
     var el = sceneEl.querySelector(".cal-plate");
     if (!el) return;
     var c = live.meta.cal;
     var cleared = c.cleared.filter(Boolean).length;
-    el.innerHTML =
+    var html =
       '<p class="cal-era">Era ' +
       c.era +
       " · " +
@@ -403,6 +410,8 @@ function metronome(ctx, w, h, beat, t) {
       c.monthName +
       " " +
       c.beat +
+      " · " +
+      (root.PlanesboundCalendarBoard.shownDomain ? root.PlanesboundCalendarBoard.shownDomain(c) : "") +
       "</h3><p>" +
       c.powers +
       " · " +
@@ -414,8 +423,11 @@ function metronome(ctx, w, h, beat, t) {
       "/" +
       c.purse.rare +
       "</p><p>" +
-      (c.silence ? "The cross is silence." : c.audioSlot === "dragon-heart" ? "Heartbeat, in the teeth." : "Slot " + c.audioSlot) +
+      (c.silence ? "Giant. The cross is silent." : c.audioSlot === "dragon-heart" ? "Heartbeat, in the teeth." : "Slot " + c.audioSlot) +
       "</p>";
+    if (html === plateHtml) return;
+    plateHtml = html;
+    el.innerHTML = html;
   }
 
   function frame(now) {
@@ -473,6 +485,7 @@ function metronome(ctx, w, h, beat, t) {
     ctx2 = null;
     live = null;
     sceneEl = null;
+    plateHtml = "";
   }
 
   function stats() {

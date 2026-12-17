@@ -22,6 +22,35 @@
     "June",
   ];
 
+  var DOMAIN_NAMES = [
+    "Custom",
+    "Archfey",
+    "Fiend",
+    "Celestial",
+    "Undead",
+    "Aberration",
+    "Elemental",
+    "Construct",
+    "Dragon",
+    "Giant",
+    "Monstrosity",
+    "Outsider",
+    "Alien",
+  ];
+
+  var CROSS = { domain: "Giant", silent: true };
+
+  function domainName(monthIndex) {
+    if (monthIndex == null || monthIndex < 0 || monthIndex >= DOMAIN_NAMES.length) return CROSS.domain;
+    return DOMAIN_NAMES[monthIndex];
+  }
+
+  function shownDomain(cal) {
+    if (cal && cal.silence) return CROSS.domain;
+    var index = cal && typeof cal.monthIndex === "number" ? cal.monthIndex : cal;
+    return domainName(index);
+  }
+
   var SLOTS = [
     "umactilis-glass",
     "july-kiln",
@@ -1483,6 +1512,10 @@
 
   var api = {
     MONTHS: MONTHS,
+    DOMAIN_NAMES: DOMAIN_NAMES,
+    CROSS: CROSS,
+    domainName: domainName,
+    shownDomain: shownDomain,
     SLOTS: SLOTS,
     EPOCH_SHIFT: EPOCH_SHIFT,
     reckon: reckon,

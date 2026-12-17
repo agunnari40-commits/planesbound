@@ -22,15 +22,20 @@ function fresh(opts) {
 }
 
 describe("the calendar is the metronome", () => {
-  it("reads 17 Dec 2026 as Year 1994, December 2, Vera", () => {
+  it("reads 17 Dec 2026 as Year 1994, December 2, Elemental", () => {
     const r = Calendar.reckon(TODAY);
     assert.equal(r.year, 1994);
     assert.equal(r.day, 2);
     assert.equal(r.monthId, "vera");
-    assert.equal(r.monthName, "Vera");
+    assert.equal(r.monthName, "December");
+    assert.equal(r.domainName, "Elemental");
     assert.equal(r.phrase, "Year 1994, December 2");
     assert.equal(r.era, 47600);
     assert.equal(r.domainId, "vera");
+    assert.equal(Calendar.MONTHS[0].name, "Umactilis");
+    assert.equal(Calendar.MONTHS[12].name, "June");
+    assert.equal(Calendar.MONTHS[12].domainName, "Alien");
+    assert.equal(Calendar.MONTHS.map((m) => m.name).indexOf("Zero"), -1);
   });
 
   it("opens on Umactilis 1 of year 1", () => {
@@ -42,13 +47,21 @@ describe("the calendar is the metronome", () => {
     assert.equal(r.silent, false);
   });
 
-  it("gives the day after the thirteenth month to Zero", () => {
+  it("gives the day after the thirteenth month to the silent Giant cross", () => {
     const open = localDate(2026, 6, 1);
-    open.setDate(open.getDate() + 364);
+    open.setDate(open.getDate() + 12 * 28);
+    const june = Calendar.reckon(open);
+    assert.equal(june.monthName, "June");
+    assert.equal(june.monthIndex, 12);
+    assert.equal(june.domainName, "Alien");
+    assert.equal(june.silent, false);
+    open.setDate(open.getDate() + 28);
     const r = Calendar.reckon(open);
-    assert.equal(r.monthId, "zero");
+    assert.equal(r.monthId, "cross");
+    assert.equal(r.monthName, null);
     assert.equal(r.silent, true);
-    assert.equal(r.domainId, "umactilis");
+    assert.equal(r.domainName, "Giant");
+    assert.equal(r.domainId, "dreama");
   });
 });
 
@@ -68,6 +81,10 @@ describe("thirteen domains, none of them a template", () => {
     assert.equal(Domains.byId("umactilis").guide, null);
     assert.equal(Domains.byId("umactilis").soundSlot, "silence");
     assert.equal(Domains.byId("vyrn").soundSlot, "heartbeat");
+    assert.equal(Domains.byId("voynich").canon, "Celestial");
+    assert.equal(Domains.CELESTIAL_EMBLEM.rays, 8);
+    assert.equal(Domains.CELESTIAL_EMBLEM.id, "star_of_chaos");
+    assert.equal(Object.values(Domains.CANON).length, 13);
     const guides = Domains.DOMAINS.map((d) => (d.guide ? d.guide.name : "none"));
     assert.equal(new Set(guides).size, 13);
     for (const d of Domains.DOMAINS) {

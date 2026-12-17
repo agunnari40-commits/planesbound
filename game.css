@@ -1294,8 +1294,23 @@
 
 body.game-active .app-shell,
 body.game-active #pageVeil {
+  display: none !important;
   visibility: hidden;
   pointer-events: none;
+  content-visibility: hidden;
+}
+body.game-active .game-layer .art-live,
+body.game-active .game-layer .art-live-bg,
+body.game-active .game-layer .art-live-host,
+body.game-active .game-layer .art-live-host::after,
+body.game-active .game-layer .art-live-veil::before,
+body.game-active .game-layer .art-live-bg > .art-live-bg-shim {
+  animation: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+body.game-active:has(.mythos-root:not([hidden])) .game-shell {
+  content-visibility: hidden;
 }
 body.game-active #companionDialog[data-open="true"] {
   z-index: 60;
