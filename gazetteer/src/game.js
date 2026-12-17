@@ -1,3 +1,11 @@
+import {
+  EffectComposer,
+  EffectPass,
+  NormalPass,
+  RenderPass,
+  SelectiveBloomEffect,
+  SSAOEffect,
+} from 'postprocessing';
 import * as THREE from 'three';
 import { createAudio } from './audio.js';
 import {
@@ -46,10 +54,12 @@ export function createGame(canvas, root) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(46, 1, 0.12, 520);
   const particles = createParticles(scene);
-  const world = createWorld(scene, renderer, particles);
+  const world = createWorld(scene, renderer, camera, particles);
   const player = createPlayer();
   scene.add(player.group);
   const hazards = createHazards(scene);
+  world.bindShadows(scene);
+  const composer = createFrame(renderer, scene, camera, world.highlights);
   const audio = createAudio();
   const input = createInput(canvas);
   const hud = createHud(root);
@@ -531,7 +541,8 @@ export function createGame(canvas, root) {
     const height = canvas.clientHeight || window.innerHeight;
     camera.aspect = width / Math.max(1, height);
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
+    composer.setSize(width, height, false);
+    world.csm.updateFrustums();
   }
 
   let last = 0;
@@ -540,7 +551,9 @@ export function createGame(canvas, root) {
     const dt = Math.min(0.08, (now - last) / 1000);
     last = now;
     frame(dt);
-    renderer.render(scene, camera);
+    camera.updateMatrixWorld();
+    world.csm.update();
+    composer.render(dt);
   }
 
   return {
@@ -558,5 +571,64 @@ export function createGame(canvas, root) {
         journal,
       };
     },
+  };
+}
+
+function createFrame(renderer, scene, camera, highlights) {
+  const composer = new EffectComposer(renderer, {
+    frameBufferType: THREE.HalfFloatType,
+    multisampling: 4,
+  });
+  const normalPass = new NormalPass(scene, camera, { resolutionScale: 0.75 });
+  omitDepthlessSurfaces(normalPass, scene);
+  const ssao = new SSAOEffect(camera, normalPass.texture, {
+    samples: 9,
+    rings: 7,
+    intensity: 1,
+    radius: 0.14,
+    bias: 0.035,
+    luminanceInfluence: 0.7,
+    resolutionScale: 0.75,
+  });
+  const bloom = new SelectiveBloomEffect(scene, camera, {
+    intensity: 0.55,
+    luminanceThreshold: 0.82,
+    luminanceSmoothing: 0.2,
+    mipmapBlur: true,
+    radius: 0.55,
+  });
+  bloom.ignoreBackground = true;
+  for (const mesh of highlights) bloom.selection.add(mesh);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(normalPass);
+  composer.addPass(new EffectPass(camera, ssao, bloom));
+  return composer;
+}
+
+/** The normal pass swaps in MeshNormalMaterial, which writes depth. Surfaces that do not write depth in the beauty pass would otherwise lend SSAO their normals while the depth still belongs to whatever is behind them. */
+function omitDepthlessSurfaces(normalPass, scene) {
+  const depthless = [];
+  scene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const listed = obj.material;
+    const materials = Array.isArray(listed) ? listed : [listed];
+    if (materials.some((material) => material && material.depthWrite === false)) {
+      depthless.push(obj);
+    }
+  });
+  const render = normalPass.render.bind(normalPass);
+  const hidden = [];
+  normalPass.render = (renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) => {
+    hidden.length = 0;
+    for (const obj of depthless) {
+      if (!obj.visible) continue;
+      obj.visible = false;
+      hidden.push(obj);
+    }
+    try {
+      render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest);
+    } finally {
+      for (const obj of hidden) obj.visible = true;
+    }
   };
 }

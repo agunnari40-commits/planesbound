@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { CSM } from 'three/addons/csm/CSM.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {
   ARCH,
   FIRE,
@@ -39,9 +41,32 @@ import {
 
 const SUN_OFFSET = new THREE.Vector3(-38, 30, 16);
 
-export function createWorld(scene, renderer, particles) {
+export function createWorld(scene, renderer, camera, particles) {
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  RectAreaLightUniformsLib.init();
+  const sunDirection = SUN_OFFSET.clone().negate().normalize();
+  const csm = new CSM({
+    camera,
+    parent: scene,
+    cascades: 3,
+    maxFar: 128,
+    mode: 'practical',
+    shadowMapSize: 2048,
+    shadowBias: -0.00018,
+    lightDirection: sunDirection,
+    lightIntensity: 2.75,
+    lightNear: 1,
+    lightFar: 2000,
+    lightMargin: 200,
+  });
+  csm.fade = true;
+  for (const light of csm.lights) {
+    light.color.set(0xffe0c2);
+    light.shadow.normalBias = 0.045;
+  }
+  csm.updateFrustums();
+  const highlights = [];
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.62;
@@ -104,44 +129,37 @@ export function createWorld(scene, renderer, particles) {
     const z = ORCHARD.z + Math.sin(ang) * rad;
     trees.push(addGlassTree(scene, glassMat, x, z, scale));
   }
+  for (const tree of trees) highlights.push(...tree.userData.bright);
 
   const bell = buildBell();
   scene.add(bell.group);
   const spire = buildSpire();
   scene.add(spire.group);
+  highlights.push(spire.gem);
   const arch = buildArch();
   scene.add(arch.group);
+  highlights.push(arch.shaft, ...arch.runes);
   const plinths = PLACES.map((place) => {
     const plinth = buildPlinth(place);
     scene.add(plinth.group);
+    highlights.push(plinth.beacon);
     return plinth;
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
+  cairn.flame.traverse((obj) => {
+    if (obj.isMesh) highlights.push(obj);
+  });
   buildWaymarks(scene);
-  buildWhiteRoom(scene);
+  highlights.push(buildWhiteRoom(scene));
   scene.add(buildPool());
   buildStrata(scene);
   buildCoast(scene);
 
   const hemi = new THREE.HemisphereLight(0xfff1e4, 0x6e5344, 0.92);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe0c2, 2.75);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 96;
-  sun.shadow.camera.left = -34;
-  sun.shadow.camera.right = 34;
-  sun.shadow.camera.top = 34;
-  sun.shadow.camera.bottom = -34;
-  sun.shadow.bias = -0.00018;
-  sun.shadow.normalBias = 0.045;
-  scene.add(sun);
-  scene.add(sun.target);
   const rim = new THREE.DirectionalLight(0x8eb4c9, 0.42);
   scene.add(rim);
   scene.add(rim.target);
-  sun.shadow.camera.updateProjectionMatrix();
 
   const fireY = heightAt(FIRE.x, FIRE.z);
   const fireLight = new THREE.PointLight(0xff9340, 6.4, 12, 2);
@@ -181,8 +199,6 @@ export function createWorld(scene, renderer, particles) {
       }
     }
     focus.set(state.focus.x, state.focus.y, state.focus.z);
-    sun.position.set(focus.x + SUN_OFFSET.x, focus.y + SUN_OFFSET.y, focus.z + SUN_OFFSET.z);
-    sun.target.position.copy(focus);
     rim.position.set(focus.x - SUN_OFFSET.x * 0.35, focus.y + 12, focus.z - SUN_OFFSET.z);
     rim.target.position.copy(focus);
     fireLight.intensity = 6.2 + Math.sin(time * 9) * 0.5 + Math.sin(time * 23) * 0.25;
@@ -249,7 +265,28 @@ export function createWorld(scene, renderer, particles) {
     }
   }
 
-  return { update, plinths };
+  function bindShadows(root) {
+    root.traverse((obj) => {
+      const listed = obj.material;
+      if (!listed) return;
+      const materials = Array.isArray(listed) ? listed : [listed];
+      for (const material of materials) {
+        if (!material.isMeshStandardMaterial || material.userData.csmBound) continue;
+        material.userData.csmBound = true;
+        const previous = material.onBeforeCompile;
+        csm.setupMaterial(material);
+        if (previous) {
+          const csmHook = material.onBeforeCompile;
+          material.onBeforeCompile = (shader, gl) => {
+            previous(shader, gl);
+            csmHook(shader, gl);
+          };
+        }
+      }
+    });
+  }
+
+  return { update, plinths, csm, highlights, bindShadows };
 }
 
 function buildSky() {
@@ -569,18 +606,22 @@ function addGlassTree(scene, material, x, z, scale) {
   trunk.castShadow = true;
   group.add(trunk);
   const shards = [];
+  const bright = [];
   for (let i = 0; i < 3; i += 1) {
     const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.52 * scale * (1 - i * 0.18), 1), material);
     shard.position.set(Math.sin(i * 2.2) * 0.18, (1.45 + i * 0.78) * scale, Math.cos(i * 1.7) * 0.12);
     group.add(shard);
     shards.push(shard);
+    bright.push(shard);
     const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * scale, 0.28 * scale), material);
     leaf.position.copy(shard.position);
     leaf.rotation.y = i;
     leaf.rotation.z = 0.4;
     group.add(leaf);
+    bright.push(leaf);
   }
   group.userData.shards = shards;
+  group.userData.bright = bright;
   scene.add(group);
   return group;
 }
@@ -901,6 +942,10 @@ function buildWhiteRoom(scene) {
   );
   lamp.position.set(x, ceiling - 0.06, z);
   room.add(lamp);
+  const panel = new THREE.RectAreaLight(0xfff7ef, 4, 2.4, 1.6);
+  panel.position.set(x, ceiling - 0.18, z);
+  panel.lookAt(x, floor + 0.2, z);
+  room.add(panel);
 
   const fill = new THREE.PointLight(0xffffff, 5.5, 14, 2);
   fill.position.set(x, floor + 2.3, z);
@@ -951,6 +996,7 @@ function buildWhiteRoom(scene) {
   room.add(mat);
 
   scene.add(room);
+  return lamp;
 }
 
 function buildCairn(scene, material) {
