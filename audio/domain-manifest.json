@@ -1,0 +1,199 @@
+{
+  "generator": "procedural-fallback",
+  "aceRan": false,
+  "aceReason": "This machine has no GPU and about 5 GB of free RAM. ACE Music v1 Flash needs an 8 GB GPU class device and about 13 GB of weights (looped 2B language model, DiT, audio decoder). CPU generation was not started.",
+  "sampleRate": 22050,
+  "loopSeconds": 8,
+  "referenceBpm": 60,
+  "license": {
+    "repository": "https://github.com/ACE-Music/ACE-Music-V1-Flash",
+    "code": "Apache-2.0",
+    "weights": "ACE Music v1 Flash Community License Agreement, Copyright 2026 TimeDomain, Inc.",
+    "outputs": "The community license says the licensor claims no rights in Outputs. Commercial use is allowed. A game that plays finished audio, and does not offer the model as a music-generation service, does not need a separate written license. Attribution on each audio file is not required."
+  },
+  "art": {
+    "source": "https://x.com/GlowingSporeBat/status/2128201422714069132",
+    "note": "The thirteen domain names and blurbs are read from that X-profile poster. The poster is not copied into the repo. Celestial's panel is a multi-point star and is not redrawn."
+  },
+  "calendar": {
+    "epoch": "1 July AD 33",
+    "era": 47600,
+    "daysPerMonth": 28,
+    "months": [
+      "Umactilis",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June"
+    ],
+    "anchor": {
+      "gregorian": "2026-12-17",
+      "year": 1994,
+      "month": "December",
+      "day": 2
+    },
+    "pulse": "bpm = 40 + ((dayOfYear - 1) modulo 13) * 3. The bed tremolo, and the Dragon and Construct playback rate, follow this even when the pulse itself is barely audible."
+  },
+  "domains": [
+    {
+      "id": "archfey",
+      "name": "Archfey",
+      "seed": 13011,
+      "bedGain": 0.11,
+      "voice": "dream",
+      "blurb": "Mutable dream-logic. Seasons fold, names slip, the map changes when you look away.",
+      "prompt": "Instrumental seamless loop, no vocals. Mutable dream-logic court pulled from the walls of a place that should not exist. Music-box fifths that slip a quarter-tone, soft harp harmonics, a season folding over itself. Bone-deep wonder. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "fiend",
+      "name": "Fiend",
+      "seed": 13028,
+      "bedGain": 0.12,
+      "voice": "contract",
+      "blurb": "Territory carved out of the plane. Borders are contracts. The land remembers who paid.",
+      "prompt": "Instrumental seamless loop, no vocals. A contract signed in hot stone. Low brass drone, a minor second that keeps its word, embers ticking like a debt. Pulled from walls that should not exist. Bone-deep wonder under threat. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "celestial",
+      "name": "Celestial",
+      "seed": 13045,
+      "bedGain": 0.1,
+      "voice": "oath",
+      "blurb": "Granted dominion. Authority inverted into stewardship. The Frozen Oath lives here.",
+      "prompt": "Instrumental seamless loop, no vocals. Stewardship and a frozen oath. High pure fifths, slow bowed glass, cold air in a high hall, no percussion. Wonder that feels like being trusted with something bright. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "undead",
+      "name": "Undead",
+      "seed": 13062,
+      "bedGain": 0.11,
+      "voice": "grave",
+      "blurb": "Domains that died and kept their shape. Graves that still hold court.",
+      "prompt": "Instrumental seamless loop, no vocals. A court that died and kept its shape. Hollow minor drone, distant stone choir with no words, slow dust falling on a throne. Wonder gone cold. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "aberration",
+      "name": "Aberration",
+      "seed": 13079,
+      "bedGain": 0.1,
+      "voice": "cyst",
+      "blurb": "Far Realm cysts. Geometry that should not close.",
+      "prompt": "Instrumental seamless loop, no vocals. Geometry that should not close. Inharmonic bells in ratios that never resolve, a wet glass drone, the room the wrong size. Wonder with vertigo. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "elemental",
+      "name": "Elemental",
+      "seed": 13096,
+      "bedGain": 0.12,
+      "voice": "tithe",
+      "blurb": "Pure-element seats. Fire that rules, stone that legislates, storm that collects tithe.",
+      "prompt": "Instrumental seamless loop, no vocals. Fire that rules, stone that legislates, storm that collects a tithe. Layered fifths, crackle, a low mineral hum, wind across a gate. Elemental wonder. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "construct",
+      "name": "Construct",
+      "seed": 13113,
+      "bedGain": 0.11,
+      "voice": "machine",
+      "blurb": "Geometric and lawful. Clockwork thrones. The plane as a machine.",
+      "prompt": "Instrumental seamless loop, no vocals. The plane as a machine. Exact clock ticks, metallic fifths, a lawful hum with no sway. Wonder as precision. Eight-second loop whose ticks sit on a 60 BPM grid so a calendar playback rate can retune them."
+    },
+    {
+      "id": "dragon",
+      "name": "Dragon",
+      "seed": 13130,
+      "bedGain": 0.2,
+      "voice": "heartbeat",
+      "blurb": "Territory that warps the land. Hoard everything, even gravity. The map bends toward the wyrm.",
+      "prompt": "Instrumental seamless loop, no vocals, no melody. A heartbeat you feel in your teeth. Sub-bass thump on every beat, a short bone click, the room pressure changing, nothing pretty on top. The wyrm's hoard includes gravity. Eight-second loop at 60 BPM so the game calendar can slow or quicken the heart."
+    },
+    {
+      "id": "giant",
+      "name": "Giant",
+      "seed": 13147,
+      "bedGain": 0.12,
+      "voice": "height",
+      "blurb": "Sky realms and floating fortresses. Scaling is law. Height is the only claim.",
+      "prompt": "Instrumental seamless loop, no vocals. Sky realms and floating fortresses. Huge slow fifths an octave apart, wind across stone high above the ground, a footstep that takes two bars. Height as law. Bone-deep wonder. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "monstrosity",
+      "name": "Monstrosity",
+      "seed": 13164,
+      "bedGain": 0.13,
+      "voice": "depth",
+      "blurb": "Sea domains at kraken scale. Depth instead of height. The trench is the throne.",
+      "prompt": "Instrumental seamless loop, no vocals. A trench that is a throne. Slow water pressure, a distant leviathan pulse, low strings under bubbles. Depth instead of height. Wonder with held breath. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "outsider",
+      "name": "Outsider",
+      "seed": 13181,
+      "bedGain": 0.1,
+      "voice": "spare",
+      "blurb": "The spare chair. What will not fit the other slots. An invented court.",
+      "prompt": "Instrumental seamless loop, no vocals. The spare chair at a court invented for what would not fit. One still tone and a neighbor a step too close, lots of air, no drum. Curious wonder. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "alien",
+      "name": "Alien",
+      "seed": 13198,
+      "bedGain": 0.1,
+      "voice": "declared",
+      "blurb": "A self-declared domain. Declaration first. The cosmos agrees after.",
+      "prompt": "Instrumental seamless loop, no vocals. A domain that declared itself before the cosmos agreed. Thin high partials, an unfamiliar scale, a clean signal from somewhere with no inhabitants yet. Wonder as first contact. Eight-second loop at 60 BPM reference."
+    },
+    {
+      "id": "custom",
+      "name": "Custom",
+      "seed": 13215,
+      "bedGain": 0.11,
+      "voice": "singularity",
+      "blurb": "The player builds the class from the geometry. This is where the singularity lives.",
+      "prompt": "Instrumental seamless loop, no vocals. Where the singularity lives. A still drone with a tone that slowly rises and never quite arrives, pen on geometry, menu gone quiet. Bone-deep wonder, the core feeling of ascend held in a loop. Eight-second loop at 60 BPM reference."
+    }
+  ],
+  "cross": {
+    "id": "cross",
+    "name": "The Cross",
+    "seed": 13232,
+    "bedGain": 0.015,
+    "voice": "silence",
+    "blurb": "The cross is silence.",
+    "prompt": "Near-silent instrumental cue. A room holding its breath. Almost no sound, a faint air tone at the edge of hearing, no melody, no rhythm. The cross is silence."
+  },
+  "stingers": [
+    {
+      "id": "shift",
+      "name": "Shift",
+      "seed": 13249,
+      "seconds": 0.7,
+      "priority": 3,
+      "prompt": "One-second instrumental stinger, no vocals. The floor changes key. A short shifting chord, wonder, the moment a place becomes a different place."
+    },
+    {
+      "id": "discover",
+      "name": "Discover",
+      "seed": 13266,
+      "seconds": 0.8,
+      "priority": 3,
+      "prompt": "One-second instrumental stinger, no vocals. Recognition. Two clear notes, something found in the wall, bone-deep wonder, no lyric."
+    },
+    {
+      "id": "ascend",
+      "name": "Ascend",
+      "seed": 13283,
+      "seconds": 1.1,
+      "priority": 4,
+      "prompt": "Short instrumental stinger, no vocals. Three rising tones, an ascent, the core loop completing. Wonder, not triumph fanfare."
+    }
+  ]
+}

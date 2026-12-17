@@ -9,6 +9,17 @@
   let selectedMode = "calendar_board";
   let selectedCourse = "race_lighthouse";
   let active = false;
+  let lastRealm = null;
+
+  function syncRealmBed() {
+    const realm = modeState && modeState.meta && modeState.meta.realmId;
+    if (!realm || realm === lastRealm) return;
+    lastRealm = realm;
+    const audio = window.PlanesboundAudio;
+    if (audio && audio.syncMusicForLocation) audio.syncMusicForLocation(realm);
+    else window.PlanesboundDomainMusic?.syncLocation?.(realm);
+    window.PlanesboundDomainMusic?.playStinger?.("shift");
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -398,6 +409,7 @@
 
   function deactivate() {
     document.querySelector(".mr-hearth")?.remove();
+    lastRealm = null;
     window.PlanesboundCalendarView?.unmount(document.getElementById("gameScene"));
     active = false;
     // Keep modeState in localStorage via save(); clear live flag only
@@ -423,6 +435,7 @@
     }
     if (act === "hub") {
       active = false;
+      lastRealm = null;
       modeState = null;
       save();
       showStartForModes();
@@ -452,6 +465,7 @@
 
     modeState = Core().step(modeState, action);
     save();
+    syncRealmBed();
     renderModeScene();
   }
 
@@ -485,6 +499,8 @@
       shell.dataset.open = "false";
     }
     active = false;
+    lastRealm = null;
+    window.PlanesboundAudio?.stopMusic?.(true);
   }
 
   function onStartSubmitIntercept(ev) {
@@ -544,6 +560,7 @@
   function api() {
     return {
       isActive: () => active,
+      currentPlace: () => (active && modeState && modeState.meta && modeState.meta.realmId) || null,
       deactivate,
       getModeState: () => (modeState ? { ...modeState, resources: { ...modeState.resources } } : null),
       getSelectedMode: () => selectedMode,
