@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Domain music boot</title>
+</head>
+<body>
+  <pre id="out">booting</pre>
+  <script src="../domain-music.js?v=ace1"></script>
+  <script>
+    (async function () {
+      const music = window.PlanesboundDomainMusic.create({ base: "../audio/" });
+      const manifest = await fetch("../audio/domain-manifest.json").then((res) => res.json());
+      const ids = manifest.domains.map((row) => row.id).concat(["cross"]);
+      const report = {
+        plays: [],
+        crossfade: null,
+        duck: null,
+        priority: null,
+        mute: null,
+        calendar: null,
+        bootMs: 0,
+        errorCount: 0,
+        errors: [],
+      };
+      const started = performance.now();
+      try {
+        for (const id of ids) {
+          const t0 = performance.now();
+          const snap = await music.setDomain(id);
+          report.plays.push({
+            id: id,
+            domain: snap.domain,
+            fading: snap.fading,
+            ms: Math.round((performance.now() - t0) * 10) / 10,
+            loadMs: snap.loadMs[id] == null ? null : Math.round(snap.loadMs[id] * 10) / 10,
+            bytes: snap.loadedBytes[id] || 0,
+            errors: snap.errors,
+          });
+        }
+        await music.setDomain("archfey");
+        const mid = await music.setDomain("dragon");
+        report.crossfade = {
+          fading: mid.fading,
+          domain: mid.domain,
+          voices: mid.voices.map((voice) => voice.id),
+        };
+        await new Promise((resolve) => setTimeout(resolve, 1900));
+        const settled = music.snapshot();
+        report.crossfade.settledDomain = settled.domain;
+        report.crossfade.settledFading = settled.fading;
+        report.crossfade.settledVoices = settled.voices.map((voice) => voice.id);
+        music.setDialogue(true);
+        report.duck = { dialogue: music.snapshot().duck };
+        await music.playStinger("shift");
+        report.duck.stinger = music.snapshot().duck;
+        report.duck.stingerFlag = music.snapshot().stinger;
+        await music.playStinger("ascend");
+        const blocked = await music.playStinger("shift");
+        report.priority = {
+          ascendDuck: music.snapshot().duck,
+          shiftKeptAscend: blocked.stinger === true,
+        };
+        music.setMuted(true);
+        report.mute = { muted: music.isMuted(), duck: music.snapshot().duck };
+        report.calendar = music.snapshot().calendar;
+        report.errors = music.snapshot().errors;
+      } catch (err) {
+        report.errors.push(String(err && err.stack ? err.stack : err));
+      }
+      report.bootMs = Math.round(performance.now() - started);
+      report.errorCount = report.errors.length;
+      document.getElementById("out").textContent = JSON.stringify(report);
+      document.documentElement.dataset.done = "1";
+    })();
+  </script>
+</body>
+</html>

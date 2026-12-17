@@ -47,10 +47,15 @@
       return ctx;
     }
 
+    function domainLayer() {
+      return root.PlanesboundDomainMusic || null;
+    }
+
     function setMuted(on) {
       muted = !!on;
       writeFlag(MUTE_KEY, muted);
       if (master) master.gain.setTargetAtTime(muted ? 0 : 1, (ctx && ctx.currentTime) || 0, 0.02);
+      domainLayer()?.setMuted?.(muted);
       // Keep musicLoc so unmute / setMusicMuted(false) can resume the bed.
       if (muted) stopMusic(false);
       else if (musicLoc && !musicMuted) startMusic(musicLoc);
@@ -68,6 +73,7 @@
     function setMusicMuted(on) {
       musicMuted = !!on;
       writeFlag(MUSIC_KEY, musicMuted);
+      domainLayer()?.setMusicMuted?.(musicMuted);
       if (musicMuted) stopMusic(false);
       else if (musicLoc && !muted) startMusic(musicLoc);
       return musicMuted;
@@ -278,6 +284,16 @@
     }
 
     function syncMusicForLocation(locationId) {
+      const layer = domainLayer();
+      if (layer && typeof layer.syncLocation === "function") {
+        musicLoc = locationId || musicLoc || "hub";
+        layer.setMuted?.(muted);
+        layer.setMusicMuted?.(musicMuted);
+        if (!muted && !musicMuted) {
+          Promise.resolve(layer.syncLocation(musicLoc)).catch(() => {});
+        }
+        return;
+      }
       const astral =
         locationId === "astral-sea" ||
         locationId === "memory-isle" ||

@@ -38,6 +38,21 @@
   }
 
   let travelToastTimer = 0;
+  let dialogueDuckTimer = 0;
+
+  function DomainMusic() {
+    return window.PlanesboundDomainMusic || null;
+  }
+
+  function paintDomain() {
+    const node = el("gameDomainReadout");
+    const music = DomainMusic();
+    if (!node || !music) return;
+    const snap = music.snapshot();
+    const cal = snap.calendar;
+    const name = snap.domainName || "Quiet";
+    node.textContent = `${name} · ${cal.monthName} ${cal.day} · ${cal.bpm}`;
+  }
   let combatFloatSeq = 0;
 
   const LOCATIONS = {
@@ -349,6 +364,14 @@
 
   function companionSay(line) {
     pushJournal(`Companion: ${line}`);
+    const music = DomainMusic();
+    if (!music) return;
+    music.setDialogue(true);
+    if (dialogueDuckTimer) clearTimeout(dialogueDuckTimer);
+    dialogueDuckTimer = setTimeout(() => {
+      music.setDialogue(false);
+      dialogueDuckTimer = 0;
+    }, 2200);
   }
 
   function nextObjectiveHint() {
@@ -491,6 +514,7 @@
     state.chapterComplete = true;
     state.flags.chapterReady = true;
     pushJournal("Chapter complete: First Crossing of the Astral Sea — shore secured.");
+    DomainMusic()?.playStinger?.("ascend");
     companionSay("Chapter closed. Continue exploring, or begin a new voyage from the hub.");
     save();
     showChapterComplete(true);
@@ -507,6 +531,7 @@
       id;
     pushJournal(`Objective complete: ${label}`);
     AudioCues.quest();
+    if (id === "discover") DomainMusic()?.playStinger?.("discover");
 
     if (!state.questComplete && q1.objectives.every((o) => state.objectives[o.id])) {
       state.questComplete = true;
@@ -515,6 +540,8 @@
         "Quest complete: Cross the Astral Sea. New charge: First Shore of the Inner Ring — seek a color pool."
       );
       grantMilestone();
+      DomainMusic()?.playStinger?.("ascend");
+      DomainMusic()?.setDomain?.("cross");
     }
     if (
       state.shoreQuestActive &&
@@ -1914,6 +1941,8 @@
       showTravelToast(LOCATIONS[loc]?.title || loc, nextObjectiveHint());
       AudioCues.travel();
       AudioCues.syncMusicForLocation?.(loc);
+      DomainMusic()?.playStinger?.("shift");
+      paintDomain();
     }
 
     const wantsIsle = loc === "memory-isle" && !state.isleChecked;
@@ -2212,6 +2241,7 @@
   }
 
   function render() {
+    paintDomain();
     if (window.PlanesboundMorrowrootPlay?.isActive?.()) {
       window.PlanesboundMorrowrootPlay.render?.();
       window.PlanesboundGame = api();
@@ -2644,6 +2674,14 @@
       }
     });
     syncMuteButton();
+    paintDomain();
+    const companionDialog = document.getElementById("companionDialog");
+    if (companionDialog && typeof MutationObserver === "function") {
+      const watchDialogue = new MutationObserver(() => {
+        DomainMusic()?.setDialogue?.(companionDialog.dataset.open === "true");
+      });
+      watchDialogue.observe(companionDialog, { attributes: true, attributeFilter: ["data-open"] });
+    }
     el("gameSceneActions")?.addEventListener("click", onSceneClick);
     el("gameSide")?.addEventListener("click", onSceneClick);
     el("gameContinueExplore")?.addEventListener("click", () => {

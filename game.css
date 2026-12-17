@@ -219,6 +219,13 @@
   background: linear-gradient(160deg, #1a2740, #0f1a30);
   color: #d7ecff;
 }
+.game-domain-readout {
+  align-self: center;
+  font-size: .72rem;
+  letter-spacing: .04em;
+  color: var(--ink-muted, #8a7c68);
+  white-space: nowrap;
+}
 .game-btn--ghost {
   background: transparent;
   border-color: color-mix(in oklab, #8a6a32 45%, transparent);

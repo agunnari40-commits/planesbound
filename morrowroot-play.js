@@ -9,6 +9,17 @@
   let selectedMode = "astral_voyage";
   let selectedCourse = "race_lighthouse";
   let active = false;
+  let lastRealm = null;
+
+  function syncRealmBed() {
+    const realm = modeState && modeState.meta && modeState.meta.realmId;
+    if (!realm || realm === lastRealm) return;
+    lastRealm = realm;
+    const music = window.PlanesboundDomainMusic;
+    if (!music) return;
+    music.syncLocation(realm);
+    music.playStinger("shift");
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -397,6 +408,7 @@
 
     modeState = Core().step(modeState, action);
     save();
+    syncRealmBed();
     renderModeScene();
   }
 

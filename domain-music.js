@@ -1,0 +1,521 @@
+/* Planesbound domain soundtrack.
+   Thirteen signature beds, a near-silent cross, and shift / discover / ascend stingers.
+   Loops stay on disk until a domain is entered. The calendar is the metronome. */
+(function (root) {
+  "use strict";
+
+  var MONTHS = [
+    "Umactilis",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+  ];
+
+  var LOCATION_DOMAIN = {
+    hub: "construct",
+    "astral-sea": "outsider",
+    "memory-isle": "undead",
+    "dust-lane": "elemental",
+    "lighthouse-bearing": "celestial",
+    "color-pool": "archfey",
+    "mineral-shore": "custom",
+    loading: "aberration",
+    cross: "cross",
+  };
+
+  var REALM_DOMAIN = {
+    antlerwild: "monstrosity",
+    the_churn: "aberration",
+    underheart: "giant",
+    geodehall: "custom",
+    the_sifting: "elemental",
+    lanternmere: "celestial",
+    calmwater_reach: "elemental",
+    brightfallow: "archfey",
+    revelhollow: "archfey",
+    wrenchwind: "construct",
+    gnashmoor: "fiend",
+    weltering_pits: "fiend",
+    carrion_tiers: "undead",
+    grey_sorrow: "undead",
+    cinder_ledgers: "fiend",
+    ironrue: "construct",
+    the_cogwold: "construct",
+    ledgerfast: "construct",
+    tallow_spires: "celestial",
+    emberstrand: "dragon",
+    tidewell: "monstrosity",
+    galeveil: "elemental",
+    kindling_shore: "elemental",
+    ebbing_dark: "undead",
+    the_blank_grid: "alien",
+    smokeseam: "elemental",
+    magmaseam: "dragon",
+    brineseam: "monstrosity",
+    rimeseam: "giant",
+    veilway: "outsider",
+    the_askew: "aberration",
+    the_mistlock: "undead",
+    undercroft_registry: "undead",
+    starfold_prism: "celestial",
+    far_worlds: "alien",
+    axlestone: "construct",
+    duskmarrow: "dragon",
+  };
+
+  var STINGER_PRIORITY = { shift: 3, discover: 3, ascend: 4 };
+  var DUCK_DIALOGUE = 0.28;
+  var DUCK_STINGER = 0.12;
+  var FADE_SEC = 1.6;
+
+  function isLeap(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  }
+
+  function utcDayNumber(year, month, day) {
+    return Math.round(Date.UTC(year, month - 1, day) / 86400000);
+  }
+
+  /**
+   * Game calendar. Year 1 opens 1 July AD 33.
+   * Months are 28 days and share the Blitz names, so 17 Dec 2026 is
+   * Year 1994, December 2. Feb 29 sits outside the months.
+   */
+  function reckon(input) {
+    var year;
+    var month;
+    var day;
+    if (input instanceof Date) {
+      year = input.getFullYear();
+      month = input.getMonth() + 1;
+      day = input.getDate();
+    } else if (typeof input === "number") {
+      return reckon(new Date(input));
+    } else if (input && typeof input === "object") {
+      year = Number(input.year);
+      month = Number(input.month);
+      day = Number(input.day);
+    } else {
+      return reckon(new Date());
+    }
+    var gameYear = month >= 7 ? year - 32 : year - 33;
+    var openYear = month >= 7 ? year : year - 1;
+    var offset = utcDayNumber(year, month, day) - utcDayNumber(openYear, 7, 1);
+    if (isLeap(openYear + 1) && month > 2 && month < 7) offset -= 1;
+    var monthIndex = Math.floor(offset / 28) + 1;
+    var monthDay = (offset % 28) + 1;
+    var dayOfYear = offset + 1;
+    var bpm = 40 + ((dayOfYear - 1) % 13) * 3;
+    return {
+      year: gameYear,
+      month: monthIndex,
+      monthName: MONTHS[monthIndex - 1] || null,
+      day: monthDay,
+      dayOfYear: dayOfYear,
+      bpm: bpm,
+      pulseHz: bpm / 60,
+    };
+  }
+
+  function duckGain(flags) {
+    if (flags.muted || flags.musicMuted) return 0;
+    if (flags.stinger) return DUCK_STINGER;
+    if (flags.dialogue) return DUCK_DIALOGUE;
+    return 1;
+  }
+
+  function domainForPlace(id) {
+    if (!id) return null;
+    if (LOCATION_DOMAIN[id]) return LOCATION_DOMAIN[id];
+    if (REALM_DOMAIN[id]) return REALM_DOMAIN[id];
+    return null;
+  }
+
+  function createDomainMusic(opts) {
+    opts = opts || {};
+    var base = opts.base || "audio/";
+    var fetchImpl = opts.fetch || root.fetch.bind(root);
+    var nowFn = opts.now || function () { return new Date(); };
+    var manifestPromise = opts.manifest ? Promise.resolve(opts.manifest) : null;
+    var ctx = null;
+    var master = null;
+    var duck = null;
+    var tremolo = null;
+    var lfo = null;
+    var pulse = null;
+    var pulseGain = null;
+    var muted = false;
+    var musicMuted = false;
+    var dialogue = false;
+    var stingerOn = false;
+    var stingerPriority = 0;
+    var stingerToken = 0;
+    var stingerNode = null;
+    var active = null;
+    var retiring = null;
+    var cache = new Map();
+    var loadMs = {};
+    var loadedBytes = {};
+    var errors = [];
+    var manifestCache = null;
+
+    function clock() {
+      return reckon(nowFn());
+    }
+
+    function ensure() {
+      if (ctx) return ctx;
+      var AC = opts.AudioContext || root.AudioContext || root.webkitAudioContext;
+      if (!AC) {
+        var err = new Error("AudioContext missing");
+        errors.push(err.message);
+        throw err;
+      }
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 1;
+      master.connect(ctx.destination);
+      duck = ctx.createGain();
+      duck.gain.value = duckGain(flags());
+      duck.connect(master);
+      tremolo = ctx.createGain();
+      tremolo.gain.value = 1;
+      tremolo.connect(duck);
+      lfo = ctx.createOscillator();
+      var lfoDepth = ctx.createGain();
+      lfo.frequency.value = clock().pulseHz;
+      lfoDepth.gain.value = 0.12;
+      lfo.connect(lfoDepth);
+      lfoDepth.connect(tremolo.gain);
+      lfo.start();
+      pulse = ctx.createOscillator();
+      pulseGain = ctx.createGain();
+      pulse.frequency.value = 55;
+      pulseGain.gain.value = 0.0001;
+      pulse.connect(pulseGain);
+      pulseGain.connect(duck);
+      pulse.start();
+      armPulse();
+      return ctx;
+    }
+
+    var pulseTimer = 0;
+    function armPulse() {
+      if (pulseTimer) clearInterval(pulseTimer);
+      var beatMs = 60000 / clock().bpm;
+      pulseTimer = setInterval(function () {
+        if (!ctx || !pulseGain) return;
+        var audible = !muted && !musicMuted && !(active && active.id === "cross");
+        var peak = audible ? (active && active.id === "dragon" ? 0.05 : 0.004) : 0.0001;
+        var t0 = ctx.currentTime;
+        try {
+          pulseGain.gain.cancelScheduledValues(t0);
+          pulseGain.gain.setValueAtTime(0.0001, t0);
+          pulseGain.gain.linearRampToValueAtTime(peak, t0 + 0.02);
+          pulseGain.gain.linearRampToValueAtTime(0.0001, t0 + 0.12);
+          lfo.frequency.setValueAtTime(clock().pulseHz, t0);
+          if (active && (active.voice === "heartbeat" || active.voice === "machine")) {
+            active.source.playbackRate.setValueAtTime(clock().bpm / 60, t0);
+          }
+        } catch (err) {
+          errors.push(String(err.message || err));
+        }
+      }, beatMs);
+    }
+
+    function flags() {
+      return { muted: muted, musicMuted: musicMuted, dialogue: dialogue, stinger: stingerOn };
+    }
+
+    function applyDuck() {
+      if (!duck || !ctx) return;
+      var target = duckGain(flags());
+      var t0 = ctx.currentTime;
+      duck.gain.cancelScheduledValues(t0);
+      duck.gain.setValueAtTime(Math.max(0.0001, duck.gain.value), t0);
+      duck.gain.linearRampToValueAtTime(Math.max(0.0001, target), t0 + (target < 1 ? 0.08 : 0.35));
+      if (master) {
+        master.gain.cancelScheduledValues(t0);
+        master.gain.setTargetAtTime(muted ? 0 : 1, t0, 0.02);
+      }
+    }
+
+    function loadManifest() {
+      if (manifestCache) return Promise.resolve(manifestCache);
+      if (!manifestPromise) {
+        manifestPromise = fetchImpl(base + "domain-manifest.json").then(function (res) {
+          if (!res.ok) throw new Error("manifest " + res.status);
+          return res.json();
+        });
+      }
+      return manifestPromise.then(function (data) {
+        manifestCache = data;
+        return data;
+      });
+    }
+
+    function entryById(data, id) {
+      if (id === "cross") return data.cross;
+      var found = null;
+      data.domains.forEach(function (domain) {
+        if (domain.id === id) found = domain;
+      });
+      return found;
+    }
+
+    function fileFor(entry) {
+      if (entry.id === "shift" || entry.id === "discover" || entry.id === "ascend") {
+        return "stingers/" + entry.id + ".ogg";
+      }
+      return "loops/" + entry.id + ".ogg";
+    }
+
+    function loadBuffer(id, entry) {
+      var file = fileFor(entry);
+      if (cache.has(file)) return Promise.resolve(cache.get(file));
+      var started = root.performance ? root.performance.now() : Date.now();
+      return fetchImpl(base + file).then(function (res) {
+        if (!res.ok) throw new Error("audio " + file + " " + res.status);
+        return res.arrayBuffer();
+      }).then(function (bytes) {
+        loadedBytes[id] = bytes.byteLength;
+        var copy = bytes.slice(0);
+        return ensure().decodeAudioData(copy);
+      }).then(function (audio) {
+        loadMs[id] = (root.performance ? root.performance.now() : Date.now()) - started;
+        cache.set(file, audio);
+        return audio;
+      }).catch(function (err) {
+        errors.push(String(err.message || err));
+        throw err;
+      });
+    }
+
+    function stopNode(node) {
+      try {
+        node.source.stop();
+      } catch (_) {
+        /* already stopped */
+      }
+      try {
+        node.gain.disconnect();
+      } catch (_) {
+        /* already disconnected */
+      }
+    }
+
+    function setDomain(id) {
+      return loadManifest().then(function (data) {
+        var entry = entryById(data, id);
+        if (!entry) {
+          var missing = new Error("unknown domain " + id);
+          errors.push(missing.message);
+          throw missing;
+        }
+        if (active && active.id === id) return snapshot();
+        return loadBuffer(id, entry).then(function (buffer) {
+          var c = ensure();
+          if (c.state === "suspended" && c.resume) c.resume().catch(function () {});
+          var slot = c.createGain();
+          slot.gain.value = 0.0001;
+          slot.connect(tremolo);
+          var src = c.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+          var voice = entry.voice;
+          if (voice === "heartbeat" || voice === "machine") {
+            src.playbackRate.value = clock().bpm / 60;
+          }
+          src.connect(slot);
+          var now = c.currentTime;
+          var bed = flags().muted || flags().musicMuted ? 0.0001 : entry.bedGain;
+          slot.gain.setValueAtTime(0.0001, now);
+          slot.gain.linearRampToValueAtTime(Math.max(0.0001, bed), now + FADE_SEC);
+          if (active) {
+            var old = active;
+            try {
+              old.gain.linearRampToValueAtTime(0.0001, now + FADE_SEC);
+            } catch (_) {
+              /* node already gone */
+            }
+            retiring = old;
+            var token = old;
+            setTimeout(function () {
+              stopNode(token);
+              if (retiring === token) retiring = null;
+            }, FADE_SEC * 1000 + 80);
+          }
+          src.start(now);
+          active = { id: id, name: entry.name, voice: voice, source: src, gain: slot, bedGain: entry.bedGain };
+          if (voice === "silence") {
+            var depthNow = c.currentTime;
+            tremolo.gain.setValueAtTime(1, depthNow);
+          }
+          return snapshot();
+        });
+      });
+    }
+
+    function syncLocation(place) {
+      if (place && (place === "cross" || LOCATION_DOMAIN[place] || REALM_DOMAIN[place])) {
+        var mapped = place === "cross" ? "cross" : domainForPlace(place);
+        return setDomain(mapped);
+      }
+      return loadManifest().then(function (data) {
+        if (entryById(data, place)) return setDomain(place);
+        return snapshot();
+      });
+    }
+
+    function playStinger(id) {
+      var priority = STINGER_PRIORITY[id];
+      if (!priority) {
+        var missing = new Error("unknown stinger " + id);
+        errors.push(missing.message);
+        throw missing;
+      }
+      if (stingerOn && priority < stingerPriority) {
+        return Promise.resolve(snapshot());
+      }
+      if (stingerNode) {
+        try { stingerNode.source.stop(); } catch (_) { /* already ended */ }
+        try { stingerNode.gain.disconnect(); } catch (_) { /* already gone */ }
+        stingerNode = null;
+      }
+      return loadManifest().then(function (data) {
+        var entry = null;
+        data.stingers.forEach(function (row) {
+          if (row.id === id) entry = row;
+        });
+        if (!entry) throw new Error("missing stinger " + id);
+        return loadBuffer(id, entry).then(function (buffer) {
+          var c = ensure();
+          if (c.state === "suspended" && c.resume) c.resume().catch(function () {});
+          stingerToken += 1;
+          var token = stingerToken;
+          stingerOn = true;
+          stingerPriority = priority;
+          applyDuck();
+          var g = c.createGain();
+          g.gain.value = muted || musicMuted ? 0 : 0.2;
+          g.connect(master);
+          var src = c.createBufferSource();
+          src.buffer = buffer;
+          src.loop = false;
+          src.connect(g);
+          var dur = buffer.duration || entry.seconds || 0.8;
+          src.start();
+          stingerNode = { source: src, gain: g, token: token };
+          setTimeout(function () {
+            if (!stingerNode || stingerNode.token !== token) return;
+            try { src.stop(); g.disconnect(); } catch (_) { /* ended */ }
+            stingerNode = null;
+            stingerOn = false;
+            stingerPriority = 0;
+            applyDuck();
+          }, Math.ceil(dur * 1000) + 40);
+          return snapshot();
+        });
+      });
+    }
+
+    function setDialogue(open) {
+      dialogue = !!open;
+      applyDuck();
+      return dialogue;
+    }
+
+    function setMuted(on) {
+      muted = !!on;
+      applyDuck();
+      return muted;
+    }
+
+    function setMusicMuted(on) {
+      musicMuted = !!on;
+      if (active && active.gain && ctx) {
+        var level = musicMuted || muted ? 0.0001 : active.bedGain;
+        active.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.05);
+      }
+      applyDuck();
+      return musicMuted;
+    }
+
+    function snapshot() {
+      var cal = clock();
+      var voices = [];
+      if (active) voices.push({ id: active.id, fadingIn: true });
+      if (retiring) voices.push({ id: retiring.id, fadingOut: true });
+      return {
+        domain: active ? active.id : null,
+        domainName: active ? active.name : null,
+        fading: !!(active && retiring),
+        voices: voices,
+        dialogue: dialogue,
+        stinger: stingerOn,
+        muted: muted,
+        musicMuted: musicMuted,
+        duck: duckGain(flags()),
+        calendar: cal,
+        pulseHz: cal.pulseHz,
+        loadMs: Object.assign({}, loadMs),
+        loadedBytes: Object.assign({}, loadedBytes),
+        errors: errors.slice(),
+      };
+    }
+
+    function dispose() {
+      if (pulseTimer) clearInterval(pulseTimer);
+      pulseTimer = 0;
+      if (active) stopNode(active);
+      if (retiring) stopNode(retiring);
+      active = null;
+      retiring = null;
+      try {
+        if (lfo) lfo.stop();
+        if (pulse) pulse.stop();
+      } catch (_) {
+        /* already stopped */
+      }
+      if (ctx && ctx.close) ctx.close();
+      ctx = null;
+    }
+
+    return {
+      reckon: reckon,
+      setDomain: setDomain,
+      syncLocation: syncLocation,
+      playStinger: playStinger,
+      setDialogue: setDialogue,
+      setMuted: setMuted,
+      setMusicMuted: setMusicMuted,
+      isMuted: function () { return muted; },
+      snapshot: snapshot,
+      dispose: dispose,
+      domainForPlace: domainForPlace,
+    };
+  }
+
+  var api = createDomainMusic();
+  api.create = createDomainMusic;
+  api.reckon = reckon;
+  api.duckGain = duckGain;
+  api.domainForPlace = domainForPlace;
+  api.LOCATION_DOMAIN = LOCATION_DOMAIN;
+  api.REALM_DOMAIN = REALM_DOMAIN;
+  api.MONTHS = MONTHS;
+  root.PlanesboundDomainMusic = api;
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);
