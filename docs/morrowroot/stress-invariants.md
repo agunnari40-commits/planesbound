@@ -20,7 +20,9 @@ The era in this setting is 47600. The towns are the Ten Towns. The sigil, where 
 
 7. **A finished session is sticky.** Another step does not mint lightshards, food, or inventory. Proof: `step` returns immediately when `done` is set. The old race and expedition were counterexamples: stepping after a win added another lightshard or kept changing chill and the win flag.
 
-8. **Guided play of every mode reaches a win or a loss.** Caps: voyage 16, campaign 220, hearth 48, homestead 80, raid 48, expedition 10, cards 12, race 18. Proof: the guided third of the 10,000 sessions all finished. Old counterexamples: homestead never ended, cards never ended, astral `step` was a no-op.
+8. **Guided play of every mode reaches a win or a loss.** Caps: voyage 16, campaign 220, hearth 48, homestead 80, raid 48, expedition 10, cards 12, race 18, calendar board 220. Proof: the guided third of the 10,000 sessions all finished. Old counterexamples: homestead never ended, cards never ended, astral `step` was a no-op.
+
+8b. **Calendar Board Party.** Nine modes share the 10,000 sessions. A guided calendar run clears all 13 month-domains and then mints nothing. Shift changes that month's power. The cross (the seam into Umactilis) pays no loot and the slot is silence. December opens on the dragon-heart slot. 17 Dec 2026 reckons as Year 1994, December 2. Era 47600. Junk input stays finite and non-negative. Proof: `tests/calendar-board.test.js` and the calendar rows of `tools/stress-swarm.js`.
 
 9. **Strike damage is the hearth's roll, 1..3, and it never raises raider HP inside one wave.** A client value of 999, −40, NaN, or Infinity is logged as a claimed blow and then rolled. Proof: two raids with the same seed and those payloads end on the same HP line, all between 0 and 3. Old counterexample: negative damage left a raider at HP 503.
 
