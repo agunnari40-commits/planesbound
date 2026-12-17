@@ -1,0 +1,25 @@
+{
+  "sessions": 10000,
+  "ms": 872,
+  "tally": {
+    "guided": 3333,
+    "random": 3334,
+    "nasty": 3333,
+    "won": 3333
+  },
+  "failures": 0,
+  "sample": [],
+  "era": 47600,
+  "today": {
+    "year": 1994,
+    "gregorianYear": 2026,
+    "month": 7,
+    "monthName": "December",
+    "day": 2,
+    "dayOfYear": 170,
+    "kind": "month",
+    "pulse": 0.7278823268847101,
+    "choir": "dragon",
+    "era": 47600
+  }
+}

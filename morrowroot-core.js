@@ -192,6 +192,8 @@
     switch (modeId) {
       case "astral_voyage":
         return { ...base, meta: { ...base.meta, delegatesTo: "PlanesboundVoyage" } };
+      case "wisp_shift":
+        return { ...base, meta: { ...base.meta, delegatesTo: "PlanesboundShift" } };
       case "campaign":
         return {
           ...base,
@@ -290,6 +292,17 @@
             rewarded: false,
           },
         };
+      case "calendar_board": {
+        const Cal = root.PlanesboundCalendarBoard;
+        if (!Cal) return { ...base, done: true, won: false, log: ["Calendar board missing"] };
+        return Cal.open(
+          {
+            ...base,
+            meta: { ...base.meta, phase: "shift", turn: 0 },
+          },
+          opts
+        );
+      }
       default:
         return { ...base, done: true, won: false, log: [`Unknown mode ${modeId}`] };
     }
@@ -356,6 +369,7 @@ function assignRaiders(state, n) {
       cards: "Three starters, then the hand closes.",
       wisp_race: "Bearing is the life of the wisp. Two misses in a row and it waits.",
       campaign: `${towns} can hold one season of the clock. The rite wants Stillmarrow, not a frozen dawn.`,
+      calendar_board: `The month is the metronome. Shift, then discover, then ascend. The Ten Towns keep the wheel.`,
     };
     pushLog(state, lines[state.modeId] || "Act, or the day will close itself.");
   }
@@ -1138,6 +1152,10 @@ function assignRaiders(state, n) {
     const rng = rngFrom(state, rngIn);
     const mode = state.modeId;
 
+    if (mode === "wisp_shift") {
+      pushLog(state, "The wheel is walked in its own skin.");
+      return state;
+    }
     if (mode === "hearth_night") {
       if (state.meta.phase === "raid" || state.meta.closingRaid) {
         if (!state.meta.raiders) assignRaiders(state, raiderCount(state, 6));
@@ -1189,6 +1207,14 @@ function assignRaiders(state, n) {
     if (mode === "wisp_race") return raceLeg(state, rng, action);
     if (mode === "campaign") return campaignStep(state, rng, action);
     if (mode === "party_board") return partyBoardRound(state, rng, action);
+    if (mode === "calendar_board") {
+      const Cal = root.PlanesboundCalendarBoard;
+      if (!Cal) {
+        pushLog(state, "Blocked — the calendar board is not loaded.");
+        return state;
+      }
+      return Cal.step(state, action, rng);
+    }
     if (mode === "astral_voyage") {
       pushLog(state, "The Sea is walked by its own roads.");
       return state;
@@ -1237,6 +1263,13 @@ function assignRaiders(state, n) {
     assert(finished.resources.lightshard === shards, "finished race does not mint shards");
     assert(step(freshModeState("raid", { seed: 7 }), null).done === false, "null input does not throw");
 
+    if (root.PlanesboundCalendarBoard) {
+      const living = freshModeState("calendar_board", { seed: 8, now: { year: 2026, month: 12, day: 17 } });
+      assert(living.meta.cal.year === 1994 && living.meta.cal.monthName === "December" && living.meta.cal.beat === 2, "17 Dec 2026 is Year 1994, December 2");
+      assert(living.meta.cal.audioSlot === "dragon-heart", "December opens on the dragon heartbeat");
+      assert(living.meta.cal.era === 47600, "era 47600");
+    }
+
     return { ok: failures.length === 0, failures };
   }
 
@@ -1250,6 +1283,13 @@ function assignRaiders(state, n) {
     wallAt,
     neighbors,
     MODE_CHOICES: [
+      {
+        id: "calendar_board",
+        name: "Calendar Board Party",
+        blurb: "A living 13-month board. The calendar is the metronome. Shift, discover, ascend. Today is Year 1994, December 2.",
+        v1: true,
+        filler: false,
+      },
       { id: "astral_voyage", name: "Astral Sea Voyage", blurb: "Existing Planesbound chapter — Cross the Astral Sea.", v1: true, filler: false },
       { id: "campaign", name: "Campaign (8 seasons)", blurb: "Dawn → board → raid → close. Pitchfrost clock.", v1: true, filler: false },
       { id: "hearth_night", name: "Hearth Night", blurb: "Party Board party session — 10 rounds + closing raid. [FILLER]", v1: true, filler: true },
@@ -1258,6 +1298,14 @@ function assignRaiders(state, n) {
       { id: "expedition", name: "Planar Expedition", blurb: "Spend a Lightshard; folio turns 2–4.", v1: true, filler: false },
       { id: "cards", name: "Card & Item", blurb: "Mana, attunement, starter cards.", v1: true, filler: false },
       { id: "wisp_race", name: "Will-o'-Wisp Race", blurb: "Lighthouse Race or Inner Ring. [FILLER rules]", v1: true, filler: true },
+      {
+        id: "handcrafted_mythos",
+        name: "Handcrafted Mythos",
+        blurb: "Thirteen domains dreamt apart. Shift, discover, ascend. Ani walks the lip of the silence. The calendar decides which secret is awake.",
+        v1: true,
+        filler: false,
+      },
+      { id: "wisp_shift", name: "Shapeshift", blurb: "Three forms. Thirteen domains. The world changes when you peel.", v1: true, filler: false },
     ],
   };
 
