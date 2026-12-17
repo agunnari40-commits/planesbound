@@ -305,6 +305,12 @@
   }
 
   function beginMorrowroot(name) {
+    if (selectedMode === "wisp_shift") {
+      active = false;
+      const stage = window.PlanesboundShiftStage;
+      if (stage) stage.open({ name: name || "Wisp" });
+      return;
+    }
     const start = () => {
       if (!Core()) return;
       const opts = {};
