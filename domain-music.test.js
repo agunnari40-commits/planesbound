@@ -28,6 +28,103 @@ describe("domain calendar", () => {
     assert.equal(cal.monthName, "Umactilis");
     assert.equal(cal.day, 1);
   });
+
+  it("parks June 30 and February 29 outside the months", () => {
+    const reset = music.reckon({ year: 2027, month: 6, day: 30 });
+    assert.equal(reset.kind, "reset");
+    assert.equal(reset.month, null);
+    assert.equal(reset.monthName, null);
+    const last = music.reckon({ year: 2027, month: 6, day: 29 });
+    assert.equal(last.kind, "month");
+    assert.equal(last.month, 13);
+    assert.equal(last.day, 28);
+    const leap = music.reckon({ year: 2028, month: 2, day: 29 });
+    assert.equal(leap.kind, "leap");
+    assert.equal(leap.month, null);
+    const before = music.reckon({ year: 2028, month: 2, day: 28 });
+    const after = music.reckon({ year: 2028, month: 3, day: 1 });
+    assert.equal(after.kind, "month");
+    assert.equal(after.dayOfYear, before.dayOfYear + 1);
+    assert.equal(after.month >= 1 && after.month <= 13, true);
+  });
+});
+
+function FakeAudioContext() {
+  function Param(value) {
+    this.value = value;
+    this.setValueAtTime = (next) => { this.value = next; };
+    this.linearRampToValueAtTime = (next) => { this.value = next; };
+    this.cancelScheduledValues = () => {};
+    this.setTargetAtTime = (next) => { this.value = next; };
+  }
+  function Node() {
+    this.gain = new Param(1);
+    this.frequency = new Param(0);
+    this.playbackRate = new Param(1);
+    this.buffer = null;
+    this.loop = false;
+    this.connect = () => {};
+    this.disconnect = () => {};
+    this.start = () => {};
+    this.stop = () => {};
+  }
+  this.currentTime = 0;
+  this.state = "running";
+  this.destination = {};
+  this.createGain = () => new Node();
+  this.createOscillator = () => new Node();
+  this.createBufferSource = () => new Node();
+  this.decodeAudioData = async () => ({ duration: 1 });
+  this.resume = async () => {};
+  this.close = async () => {};
+}
+
+describe("domain request order", () => {
+  it("keeps the newer domain when an older load finishes later", async () => {
+    let releaseFirst;
+    const gate = new Promise((resolve) => { releaseFirst = resolve; });
+    let fetches = 0;
+    const engine = music.create({
+      manifest,
+      AudioContext: FakeAudioContext,
+      fetch(url) {
+        fetches += 1;
+        const wait = String(url).includes("archfey") ? gate : Promise.resolve();
+        return wait.then(() => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
+      },
+    });
+    const older = engine.setDomain("archfey");
+    await Promise.resolve();
+    const newer = engine.setDomain("dragon");
+    releaseFirst();
+    try {
+      await older;
+      await newer;
+      assert.equal(engine.snapshot().domain, "dragon");
+      assert.equal(fetches >= 2, true);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("retries a failed manifest load", async () => {
+    let fail = true;
+    const engine = music.create({
+      AudioContext: FakeAudioContext,
+      fetch(url) {
+        if (String(url).endsWith("domain-manifest.json")) {
+          if (fail) return Promise.resolve({ ok: false, status: 503 });
+          return Promise.resolve({ ok: true, json: async () => manifest });
+        }
+        return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) });
+      },
+    });
+    await assert.rejects(() => engine.setDomain("dragon"));
+    fail = false;
+    const snap = await engine.setDomain("dragon");
+    assert.equal(snap.domain, "dragon");
+    engine.stop();
+  });
 });
 
 describe("ducking and priority", () => {

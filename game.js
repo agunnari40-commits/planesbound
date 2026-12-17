@@ -51,7 +51,8 @@
     const snap = music.snapshot();
     const cal = snap.calendar;
     const name = snap.domainName || "Quiet";
-    node.textContent = `${name} · ${cal.monthName} ${cal.day} · ${cal.bpm}`;
+    const when = cal.kind === "reset" ? "Reset day" : cal.kind === "leap" ? "Leap day" : `${cal.monthName} ${cal.day}`;
+    node.textContent = `${name} · ${when} · ${cal.bpm}`;
   }
   let combatFloatSeq = 0;
 
@@ -369,6 +370,8 @@
     music.setDialogue(true);
     if (dialogueDuckTimer) clearTimeout(dialogueDuckTimer);
     dialogueDuckTimer = setTimeout(() => {
+      const dialog = document.getElementById("companionDialog");
+      if (dialog && dialog.dataset.open === "true") return;
       music.setDialogue(false);
       dialogueDuckTimer = 0;
     }, 2200);
@@ -541,7 +544,6 @@
       );
       grantMilestone();
       DomainMusic()?.playStinger?.("ascend");
-      DomainMusic()?.setDomain?.("cross");
     }
     if (
       state.shoreQuestActive &&
@@ -1942,7 +1944,6 @@
       AudioCues.travel();
       AudioCues.syncMusicForLocation?.(loc);
       DomainMusic()?.playStinger?.("shift");
-      paintDomain();
     }
 
     const wantsIsle = loc === "memory-isle" && !state.isleChecked;
@@ -2675,6 +2676,7 @@
     });
     syncMuteButton();
     paintDomain();
+    document.addEventListener("planesbound-domain-music", paintDomain);
     const companionDialog = document.getElementById("companionDialog");
     if (companionDialog && typeof MutationObserver === "function") {
       const watchDialogue = new MutationObserver(() => {

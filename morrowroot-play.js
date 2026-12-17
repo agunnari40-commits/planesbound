@@ -17,7 +17,9 @@
     lastRealm = realm;
     const music = window.PlanesboundDomainMusic;
     if (!music) return;
-    music.syncLocation(realm);
+    Promise.resolve(music.syncLocation(realm)).then(function () {
+      document.dispatchEvent(new CustomEvent("planesbound-domain-music"));
+    });
     music.playStinger("shift");
   }
 
@@ -356,6 +358,7 @@
 
   function deactivate() {
     document.querySelector(".mr-hearth")?.remove();
+    lastRealm = null;
     active = false;
     // Keep modeState in localStorage via save(); clear live flag only
     save();
@@ -380,6 +383,7 @@
     }
     if (act === "hub") {
       active = false;
+      lastRealm = null;
       modeState = null;
       save();
       showStartForModes();
@@ -442,6 +446,7 @@
       shell.dataset.open = "false";
     }
     active = false;
+    lastRealm = null;
   }
 
   function onStartSubmitIntercept(ev) {

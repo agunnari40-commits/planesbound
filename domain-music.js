@@ -85,10 +85,24 @@
     return Math.round(Date.UTC(year, month - 1, day) / 86400000);
   }
 
+  function outsideDay(gameYear, kind) {
+    return {
+      year: gameYear,
+      kind: kind,
+      month: null,
+      monthName: null,
+      day: null,
+      dayOfYear: null,
+      bpm: 40,
+      pulseHz: 40 / 60,
+    };
+  }
+
   /**
    * Game calendar. Year 1 opens 1 July AD 33.
    * Months are 28 days and share the Blitz names, so 17 Dec 2026 is
-   * Year 1994, December 2. Feb 29 sits outside the months.
+   * Year 1994, December 2. June 30 is the reset day and Feb 29 is the
+   * leap day. Both sit outside the thirteen months.
    */
   function reckon(input) {
     var year;
@@ -108,17 +122,21 @@
       return reckon(new Date());
     }
     var gameYear = month >= 7 ? year - 32 : year - 33;
+    if (month === 6 && day === 30) return outsideDay(gameYear, "reset");
+    if (month === 2 && day === 29) return outsideDay(gameYear, "leap");
     var openYear = month >= 7 ? year : year - 1;
     var offset = utcDayNumber(year, month, day) - utcDayNumber(openYear, 7, 1);
     if (isLeap(openYear + 1) && month > 2 && month < 7) offset -= 1;
     var monthIndex = Math.floor(offset / 28) + 1;
+    if (monthIndex < 1 || monthIndex > 13) return outsideDay(gameYear, "reset");
     var monthDay = (offset % 28) + 1;
     var dayOfYear = offset + 1;
     var bpm = 40 + ((dayOfYear - 1) % 13) * 3;
     return {
       year: gameYear,
+      kind: "month",
       month: monthIndex,
-      monthName: MONTHS[monthIndex - 1] || null,
+      monthName: MONTHS[monthIndex - 1],
       day: monthDay,
       dayOfYear: dayOfYear,
       bpm: bpm,
@@ -158,8 +176,10 @@
     var dialogue = false;
     var stingerOn = false;
     var stingerPriority = 0;
-    var stingerToken = 0;
+    var claimedPriority = 0;
+    var stingerGen = 0;
     var stingerNode = null;
+    var requestGen = 0;
     var active = null;
     var retiring = null;
     var cache = new Map();
@@ -167,6 +187,13 @@
     var loadedBytes = {};
     var errors = [];
     var manifestCache = null;
+    var playing = true;
+
+    function emitChange() {
+      var target = root.document || root;
+      if (typeof target.dispatchEvent !== "function" || typeof root.CustomEvent !== "function") return;
+      target.dispatchEvent(new root.CustomEvent("planesbound-domain-music"));
+    }
 
     function clock() {
       return reckon(nowFn());
@@ -209,12 +236,19 @@
     }
 
     var pulseTimer = 0;
+    var armedBpm = 0;
     function armPulse() {
       if (pulseTimer) clearInterval(pulseTimer);
-      var beatMs = 60000 / clock().bpm;
+      armedBpm = clock().bpm;
+      var beatMs = 60000 / armedBpm;
       pulseTimer = setInterval(function () {
         if (!ctx || !pulseGain) return;
-        var audible = !muted && !musicMuted && !(active && active.id === "cross");
+        var bpmNow = clock().bpm;
+        if (bpmNow !== armedBpm) {
+          armPulse();
+          return;
+        }
+        var audible = !muted && !musicMuted && !(active && active.id === "cross") && playing;
         var peak = audible ? (active && active.id === "dragon" ? 0.05 : 0.004) : 0.0001;
         var t0 = ctx.currentTime;
         try {
@@ -255,12 +289,15 @@
         manifestPromise = fetchImpl(base + "domain-manifest.json").then(function (res) {
           if (!res.ok) throw new Error("manifest " + res.status);
           return res.json();
+        }).then(function (data) {
+          manifestCache = data;
+          return data;
+        }).catch(function (err) {
+          manifestPromise = null;
+          throw err;
         });
       }
-      return manifestPromise.then(function (data) {
-        manifestCache = data;
-        return data;
-      });
+      return manifestPromise;
     }
 
     function entryById(data, id) {
@@ -289,11 +326,14 @@
       }).then(function (bytes) {
         loadedBytes[id] = bytes.byteLength;
         var copy = bytes.slice(0);
-        return ensure().decodeAudioData(copy);
-      }).then(function (audio) {
+        var decodedIn = ensure();
+        return decodedIn.decodeAudioData(copy).then(function (audio) {
+          return { audio: audio, context: decodedIn };
+        });
+      }).then(function (decoded) {
         loadMs[id] = (root.performance ? root.performance.now() : Date.now()) - started;
-        cache.set(file, audio);
-        return audio;
+        if (ctx === decoded.context) cache.set(file, decoded.audio);
+        return decoded.audio;
       }).catch(function (err) {
         errors.push(String(err.message || err));
         throw err;
@@ -314,15 +354,22 @@
     }
 
     function setDomain(id) {
+      var gen = ++requestGen;
+      playing = true;
       return loadManifest().then(function (data) {
+        if (gen !== requestGen) return snapshot();
         var entry = entryById(data, id);
         if (!entry) {
           var missing = new Error("unknown domain " + id);
           errors.push(missing.message);
           throw missing;
         }
-        if (active && active.id === id) return snapshot();
+        if (active && active.id === id) {
+          emitChange();
+          return snapshot();
+        }
         return loadBuffer(id, entry).then(function (buffer) {
+          if (gen !== requestGen) return snapshot();
           var c = ensure();
           if (c.state === "suspended" && c.resume) c.resume().catch(function () {});
           var slot = c.createGain();
@@ -360,6 +407,7 @@
             var depthNow = c.currentTime;
             tremolo.gain.setValueAtTime(1, depthNow);
           }
+          emitChange();
           return snapshot();
         });
       });
@@ -383,25 +431,26 @@
         errors.push(missing.message);
         throw missing;
       }
-      if (stingerOn && priority < stingerPriority) {
-        return Promise.resolve(snapshot());
-      }
-      if (stingerNode) {
-        try { stingerNode.source.stop(); } catch (_) { /* already ended */ }
-        try { stingerNode.gain.disconnect(); } catch (_) { /* already gone */ }
-        stingerNode = null;
-      }
+      if (priority < claimedPriority) return Promise.resolve(snapshot());
+      var gen = ++stingerGen;
+      claimedPriority = priority;
+      playing = true;
       return loadManifest().then(function (data) {
+        if (gen !== stingerGen) return snapshot();
         var entry = null;
         data.stingers.forEach(function (row) {
           if (row.id === id) entry = row;
         });
         if (!entry) throw new Error("missing stinger " + id);
         return loadBuffer(id, entry).then(function (buffer) {
+          if (gen !== stingerGen || priority < claimedPriority) return snapshot();
+          if (stingerNode) {
+            try { stingerNode.source.stop(); } catch (_) { /* already ended */ }
+            try { stingerNode.gain.disconnect(); } catch (_) { /* already gone */ }
+            stingerNode = null;
+          }
           var c = ensure();
           if (c.state === "suspended" && c.resume) c.resume().catch(function () {});
-          stingerToken += 1;
-          var token = stingerToken;
           stingerOn = true;
           stingerPriority = priority;
           applyDuck();
@@ -414,13 +463,14 @@
           src.connect(g);
           var dur = buffer.duration || entry.seconds || 0.8;
           src.start();
-          stingerNode = { source: src, gain: g, token: token };
+          stingerNode = { source: src, gain: g, gen: gen };
           setTimeout(function () {
-            if (!stingerNode || stingerNode.token !== token) return;
+            if (!stingerNode || stingerNode.gen !== gen) return;
             try { src.stop(); g.disconnect(); } catch (_) { /* ended */ }
             stingerNode = null;
             stingerOn = false;
             stingerPriority = 0;
+            if (claimedPriority === priority) claimedPriority = 0;
             applyDuck();
           }, Math.ceil(dur * 1000) + 40);
           return snapshot();
@@ -473,9 +523,20 @@
       };
     }
 
-    function dispose() {
+    function stop() {
+      requestGen += 1;
+      stingerGen += 1;
+      playing = false;
+      claimedPriority = 0;
+      stingerOn = false;
+      stingerPriority = 0;
       if (pulseTimer) clearInterval(pulseTimer);
       pulseTimer = 0;
+      if (stingerNode) {
+        try { stingerNode.source.stop(); } catch (_) { /* already ended */ }
+        try { stingerNode.gain.disconnect(); } catch (_) { /* already gone */ }
+        stingerNode = null;
+      }
       if (active) stopNode(active);
       if (retiring) stopNode(retiring);
       active = null;
@@ -486,8 +547,14 @@
       } catch (_) {
         /* already stopped */
       }
+      lfo = null;
+      pulse = null;
+      pulseGain = null;
       if (ctx && ctx.close) ctx.close();
       ctx = null;
+      cache.clear();
+      emitChange();
+      return snapshot();
     }
 
     return {
@@ -500,7 +567,8 @@
       setMusicMuted: setMusicMuted,
       isMuted: function () { return muted; },
       snapshot: snapshot,
-      dispose: dispose,
+      stop: stop,
+      dispose: stop,
       domainForPlace: domainForPlace,
     };
   }
