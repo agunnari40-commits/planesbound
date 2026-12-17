@@ -47,7 +47,7 @@ The gazetteer page `wraeclast.html` (linked from the BEYOND plane) reads these f
 | Karui emblem | `gazetteer/assets/war-map/faction-3.svg` | 256×256 |
 | Castle mark | `gazetteer/assets/war-map/castle-icon.svg` | 128×128 |
 
-The files shipped here are procedural placeholders. The live castle feed at `web.poecdn.com` does not send a CORS header, so the browser uses `gazetteer/assets/war-map/snapshot.json` when the request is blocked. Refresh that chart from the repository root:
+The files shipped here are procedural placeholders. The live castle feed at `web.poecdn.com` does not send a CORS header, so the browser uses `gazetteer/assets/war-map/snapshot.json` when the request is blocked. The page’s last-updated stamp is that file’s `fetchedAt`. A workflow on main refreshes the file once a day and commits it when the castles change. Refresh it by hand from the repository root:
 
 ```bash
 node gazetteer/scripts/fetch-castles.mjs

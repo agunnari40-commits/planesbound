@@ -3,6 +3,8 @@ import fs from "node:fs";
 import test from "node:test";
 import {
   adjacencyEdges,
+  castleChartKey,
+  feedFetchedAt,
   parseCastle,
   parseFeed,
   readFlags,
@@ -103,9 +105,28 @@ test("accepts one league payload or a wrapped chart of leagues", () => {
   assert.equal(wrapped[0].castles[0].index, 8);
 });
 
+test("the page stamp uses the snapshot fetch time, not a rewritten chart", () => {
+  const chart = {
+    fetchedAt: "2026-12-17T14:00:00Z",
+    leagues: [{ name: "Conquerors of Wraeclast", label: "Trade", payload: { data: [{ index: 1 }] } }],
+  };
+  assert.equal(feedFetchedAt(chart), "2026-12-17T14:00:00Z");
+  assert.equal(feedFetchedAt({ data: [], meta: { last_update: "2026-12-17T14:22:51Z" } }), "");
+  const later = { ...chart, fetchedAt: "2026-12-17T15:00:00Z" };
+  assert.equal(castleChartKey(chart), castleChartKey(later));
+  assert.notEqual(
+    castleChartKey(chart),
+    castleChartKey({
+      ...chart,
+      leagues: [{ name: "Conquerors of Wraeclast", label: "Trade", payload: { data: [{ index: 2 }] } }],
+    }),
+  );
+});
+
 test("saved chart parses into the leagues the feed exposed", () => {
   const file = new URL("../assets/war-map/snapshot.json", import.meta.url);
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.ok(feedFetchedAt(raw));
   const leagues = parseFeed(raw);
   assert.ok(leagues.length >= 1);
   for (const league of leagues) {
