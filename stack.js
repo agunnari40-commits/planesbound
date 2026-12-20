@@ -473,6 +473,10 @@ function discProfile(kind) {
   points.push(new THREE.Vector2(TONGUE_R - 0.09, bot - drop * 0.55));
   points.push(new THREE.Vector2(TONGUE_R - 0.16, bot));
   points.push(new THREE.Vector2(0.001, bot));
+  // This profile walks the outside clockwise, so LatheGeometry faces point inward.
+  // Hardware glass uses DoubleSide. Software ice uses FrontSide, so reverse the
+  // software profile and keep the outer faces, grooves, and ray hits.
+  if (softwareGl) points.reverse();
   return points;
 }
 
