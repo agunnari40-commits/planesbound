@@ -5,6 +5,16 @@ const UI = Model.UI;
 const WAFERS = Model.WAFERS;
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const softwareGl = detectSoftwareGl();
+const LATHE_SEGMENTS = softwareGl ? 40 : 80;
+const LIP_RADIAL = softwareGl ? 10 : 20;
+const LIP_TUBULAR = softwareGl ? 48 : 96;
+const FROST_RADIAL = softwareGl ? 8 : 12;
+const FROST_TUBULAR = softwareGl ? 40 : 80;
+const KEY_SEGMENTS = softwareGl ? 12 : 24;
+const KEY_RINGS = softwareGl ? 8 : 16;
+const SOCKET_RADIAL = softwareGl ? 6 : 10;
+const SOCKET_TUBULAR = softwareGl ? 16 : 28;
 const DISC = 3.6;
 const DISC_R = DISC / 2;
 const BODY_T = 0.04 * DISC;
@@ -466,8 +476,40 @@ function discProfile(kind) {
   return points;
 }
 
+function detectSoftwareGl() {
+  try {
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
+    if (!gl) return false;
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const label = String(
+      (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ""
+    );
+    return /swiftshader|llvmpipe|softpipe|software/i.test(label);
+  } catch (err) {
+    return false;
+  }
+}
+
+let iceMaterial = null;
+let frostMaterial = null;
+let quartzMaterial = null;
+
 function makeIceMaterial() {
-  return new THREE.MeshPhysicalMaterial({
+  if (iceMaterial) return iceMaterial;
+  if (softwareGl) {
+    iceMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc5e4f4,
+      roughness: 0.2,
+      metalness: 0.02,
+      transparent: true,
+      opacity: 0.58,
+      side: THREE.FrontSide,
+      depthWrite: false,
+    });
+    return iceMaterial;
+  }
+  iceMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xc5e4f4,
     roughness: 0.2,
     metalness: 0,
@@ -480,6 +522,52 @@ function makeIceMaterial() {
     opacity: 1,
     side: THREE.DoubleSide,
   });
+  return iceMaterial;
+}
+
+function makeFrostMaterial() {
+  if (frostMaterial) return frostMaterial;
+  if (softwareGl) {
+    frostMaterial = new THREE.MeshStandardMaterial({
+      color: 0x5a8fb5,
+      roughness: 0.28,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.72,
+    });
+    return frostMaterial;
+  }
+  frostMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x5a8fb5,
+    roughness: 0.28,
+    metalness: 0,
+    ior: 1.31,
+    transmission: 0.7,
+    thickness: 0.06,
+    transparent: true,
+  });
+  return frostMaterial;
+}
+
+function makeQuartzMaterial() {
+  if (quartzMaterial) return quartzMaterial;
+  if (softwareGl) {
+    quartzMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf5f7f6,
+      roughness: 0.42,
+      metalness: 0,
+    });
+    return quartzMaterial;
+  }
+  quartzMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xf5f7f6,
+    roughness: 0.42,
+    metalness: 0,
+    ior: 1.31,
+    transmission: 0.04,
+    thickness: 0.02,
+  });
+  return quartzMaterial;
 }
 
 function makeBrassMaterial() {
@@ -534,14 +622,7 @@ function addFaceRelief(wafer, group, ice) {
   if (wafer.id === "white") {
     const quartz = new THREE.Mesh(
       new THREE.CylinderGeometry(0.74, 0.74, 0.016, 80),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xf5f7f6,
-        roughness: 0.42,
-        metalness: 0,
-        ior: 1.31,
-        transmission: 0.04,
-        thickness: 0.02,
-      })
+      makeQuartzMaterial()
     );
     quartz.position.y = y;
     group.add(quartz);
@@ -597,30 +678,22 @@ function buildWafer(index, brass) {
   const group = new THREE.Group();
   group.rotation.y = index % 2 === 0 ? 0 : Math.PI / 4;
   const ice = makeIceMaterial();
-  const body = new THREE.Mesh(new THREE.LatheGeometry(discProfile(wafer.id), 80), ice);
+  const body = new THREE.Mesh(new THREE.LatheGeometry(discProfile(wafer.id), LATHE_SEGMENTS), ice);
   addPick(body, wafer.id);
   group.add(body);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(DISC_R - LIP_W / 2, LIP_W / 2, 20, 96), brass);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(DISC_R - LIP_W / 2, LIP_W / 2, LIP_RADIAL, LIP_TUBULAR), brass);
   lip.rotation.x = Math.PI / 2;
   lip.scale.z = LIP_H / LIP_W;
   addPick(lip, wafer.id);
   group.add(lip);
   const frost = new THREE.Mesh(
-    new THREE.TorusGeometry(DISC_R - LIP_W - 0.015, 0.018, 12, 80),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x5a8fb5,
-      roughness: 0.28,
-      metalness: 0,
-      ior: 1.31,
-      transmission: 0.7,
-      thickness: 0.06,
-      transparent: true,
-    })
+    new THREE.TorusGeometry(DISC_R - LIP_W - 0.015, 0.018, FROST_RADIAL, FROST_TUBULAR),
+    makeFrostMaterial()
   );
   frost.rotation.x = Math.PI / 2;
   group.add(frost);
-  const keyGeo = new THREE.SphereGeometry(0.075, 24, 16);
-  const socketGeo = new THREE.TorusGeometry(0.085, 0.016, 10, 28);
+  const keyGeo = new THREE.SphereGeometry(0.075, KEY_SEGMENTS, KEY_RINGS);
+  const socketGeo = new THREE.TorusGeometry(0.085, 0.016, SOCKET_RADIAL, SOCKET_TUBULAR);
   const socketShift = index === 0 ? Math.PI / 4 : ((index - 1) % 2 === 0 ? 0 : Math.PI / 4) - (index % 2 === 0 ? 0 : Math.PI / 4);
   const tongueY = -BODY_T / 2 - TONGUE_DROP * 0.72;
   for (let key = 0; key < 4; key += 1) {
@@ -662,7 +735,7 @@ function layout() {
   );
   camera.lookAt(lookX, lookY, 0);
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height, false);
 }
 
@@ -684,7 +757,7 @@ function selectionLift(index, separation) {
 
 function initThree() {
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: false });
+    renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: !softwareGl, alpha: false });
   } catch (err) {
     return false;
   }
