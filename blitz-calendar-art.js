@@ -324,19 +324,44 @@
     ctx.stroke();
 
     // Day ticks: 364 days, week marks every 7, brass spokes at each month seam
+    var dayWidth = Math.max(0.6, r * 0.0025);
+    var weekWidth = dayWidth;
+    var monthWidth = Math.max(1.4, r * 0.007);
+    ctx.strokeStyle = "rgba(197,160,89,0.55)";
+    ctx.lineWidth = dayWidth;
+    ctx.beginPath();
     for (var d = 0; d < Cal.MONTH_DAYS; d += 1) {
-      var f = d / Cal.MONTH_DAYS;
       var inMonth = d % Cal.DAYS_PER_MONTH;
-      var len = inMonth === 0 ? band : inMonth % 7 === 0 ? r * 0.05 : r * 0.026;
+      if (inMonth === 0 || inMonth % 7 === 0) continue;
+      var f = d / Cal.MONTH_DAYS;
       var outer = point(o, f, r * 0.995);
-      var inner = point(o, f, r * 0.995 - len);
-      ctx.beginPath();
+      var inner = point(o, f, r * 0.995 - r * 0.026);
       ctx.moveTo(outer.x, outer.y);
       ctx.lineTo(inner.x, inner.y);
-      ctx.strokeStyle = inMonth === 0 ? COLOR.brassBright : "rgba(197,160,89,0.55)";
-      ctx.lineWidth = inMonth === 0 ? Math.max(1.4, r * 0.007) : Math.max(0.6, r * 0.0025);
-      ctx.stroke();
     }
+    ctx.stroke();
+    ctx.lineWidth = weekWidth;
+    ctx.beginPath();
+    for (var wday = 0; wday < Cal.MONTH_DAYS; wday += 1) {
+      if (wday % Cal.DAYS_PER_MONTH === 0 || wday % 7 !== 0) continue;
+      var wf = wday / Cal.MONTH_DAYS;
+      var wo = point(o, wf, r * 0.995);
+      var wi = point(o, wf, r * 0.995 - r * 0.05);
+      ctx.moveTo(wo.x, wo.y);
+      ctx.lineTo(wi.x, wi.y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = COLOR.brassBright;
+    ctx.lineWidth = monthWidth;
+    ctx.beginPath();
+    for (var monthTick = 0; monthTick < Cal.MONTH_DAYS; monthTick += Cal.DAYS_PER_MONTH) {
+      var mf = monthTick / Cal.MONTH_DAYS;
+      var mo = point(o, mf, r * 0.995);
+      var mi = point(o, mf, r * 0.995 - band);
+      ctx.moveTo(mo.x, mo.y);
+      ctx.lineTo(mi.x, mi.y);
+    }
+    ctx.stroke();
 
     // Days already walked glow along the band
     if (markerF > 0) {

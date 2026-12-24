@@ -137,6 +137,10 @@
     maybeComplete();
   }
 
+  let lastReadout = "";
+  let lastBarWidth = "";
+  let lastBarValue = "";
+
   function refreshChrome() {
     displayProgress += (progress - displayProgress) * 0.12;
     const pct = Math.round(displayProgress * 1000) / 10;
@@ -144,15 +148,27 @@
     const elapsed = ((performance.now() - startedAt) / 1000) * (0.85 + displayProgress);
     const depth = displayProgress * 128.4;
     if (readoutEl) {
-      readoutEl.innerHTML =
+      const html =
         (todayText ? `Blitz reckons: <strong>${todayText}</strong><br>` : "") +
         `Elapsed crossing: <strong>${elapsed.toFixed(1)} ly-echo</strong><br>` +
         `Daystar bearing: <strong>${depth.toFixed(1)} planes</strong><br>` +
         `Manifest: <strong>${pct.toFixed(1)}%</strong>`;
+      if (html !== lastReadout) {
+        readoutEl.innerHTML = html;
+        lastReadout = html;
+      }
     }
-    if (barEl) barEl.style.width = `${Math.max(2, displayProgress * 100)}%`;
+    const barWidth = `${Math.max(2, displayProgress * 100)}%`;
+    if (barEl && barWidth !== lastBarWidth) {
+      barEl.style.width = barWidth;
+      lastBarWidth = barWidth;
+    }
     const barTrack = document.getElementById("pbLoadingBar");
-    if (barTrack) barTrack.setAttribute("aria-valuenow", String(valueNow));
+    const valueText = String(valueNow);
+    if (barTrack && valueText !== lastBarValue) {
+      barTrack.setAttribute("aria-valuenow", valueText);
+      lastBarValue = valueText;
+    }
   }
 
   function markGate(key) {
