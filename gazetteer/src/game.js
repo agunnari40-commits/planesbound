@@ -1,12 +1,20 @@
-import {
-  EffectComposer,
-  EffectPass,
-  NormalPass,
-  RenderPass,
-  SelectiveBloomEffect,
-  SSAOEffect,
-} from 'postprocessing';
 import * as THREE from 'three';
+import {
+  add,
+  diffuseColor,
+  float,
+  mrt,
+  normalView,
+  output,
+  packNormalToRGB,
+  pass,
+  sample,
+  unpackRGBToNormal,
+  vec4,
+} from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { createAudio } from './audio.js';
 import {
   CHART_SECONDS,
@@ -40,16 +48,20 @@ import { createWorld } from './world.js';
 const INTRO_SECONDS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.7 : 5.5;
 const BRINE = new THREE.Color(0xd9fff0);
 
-export function createGame(canvas, root) {
-  const renderer = new THREE.WebGLRenderer({
+export async function createGame(canvas, root) {
+  const forceWebGL = new URLSearchParams(window.location.search).has('webgl');
+  const renderer = new THREE.WebGPURenderer({
     canvas,
     antialias: true,
     powerPreference: 'high-performance',
+    forceWebGL,
   });
+  await renderer.init();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  const webgpu = renderer.backend?.isWebGPUBackend === true;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, webgpu ? 1.25 : 1));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(46, 1, 0.12, 520);
@@ -59,7 +71,7 @@ export function createGame(canvas, root) {
   scene.add(player.group);
   const hazards = createHazards(scene);
   world.bindShadows(scene);
-  const composer = createFrame(renderer, scene, camera, world.highlights);
+  const framePipe = createFrame(renderer, scene, camera, webgpu);
   const audio = createAudio();
   const input = createInput(canvas);
   const hud = createHud(root);
@@ -541,8 +553,8 @@ export function createGame(canvas, root) {
     const height = canvas.clientHeight || window.innerHeight;
     camera.aspect = width / Math.max(1, height);
     camera.updateProjectionMatrix();
-    composer.setSize(width, height, false);
-    world.csm.updateFrustums();
+    renderer.setSize(width, height, false);
+    if (world.csm.mainFrustum) world.csm.updateFrustums();
   }
 
   let last = 0;
@@ -552,8 +564,7 @@ export function createGame(canvas, root) {
     last = now;
     frame(dt);
     camera.updateMatrixWorld();
-    world.csm.update();
-    composer.render(dt);
+    framePipe.render();
   }
 
   return {
@@ -574,61 +585,43 @@ export function createGame(canvas, root) {
   };
 }
 
-function createFrame(renderer, scene, camera, highlights) {
-  const composer = new EffectComposer(renderer, {
-    frameBufferType: THREE.HalfFloatType,
-    multisampling: 4,
-  });
-  const normalPass = new NormalPass(scene, camera, { resolutionScale: 0.75 });
-  omitDepthlessSurfaces(normalPass, scene);
-  const ssao = new SSAOEffect(camera, normalPass.texture, {
-    samples: 9,
-    rings: 7,
-    intensity: 1,
-    radius: 0.14,
-    bias: 0.035,
-    luminanceInfluence: 0.7,
-    resolutionScale: 0.75,
-  });
-  const bloom = new SelectiveBloomEffect(scene, camera, {
-    intensity: 0.55,
-    luminanceThreshold: 0.82,
-    luminanceSmoothing: 0.2,
-    mipmapBlur: true,
-    radius: 0.55,
-  });
-  bloom.ignoreBackground = true;
-  for (const mesh of highlights) bloom.selection.add(mesh);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(normalPass);
-  composer.addPass(new EffectPass(camera, ssao, bloom));
-  return composer;
-}
+function createFrame(renderer, scene, camera, webgpu) {
+  const scenePass = pass(scene, camera);
+  scenePass.setMRT(mrt({
+    output,
+    diffuseColor,
+    normal: packNormalToRGB(normalView),
+    bloomIntensity: float(0),
+  }));
 
-/** The normal pass swaps in MeshNormalMaterial, which writes depth. Surfaces that do not write depth in the beauty pass would otherwise lend SSAO their normals while the depth still belongs to whatever is behind them. */
-function omitDepthlessSurfaces(normalPass, scene) {
-  const depthless = [];
-  scene.traverse((obj) => {
-    if (!obj.isMesh) return;
-    const listed = obj.material;
-    const materials = Array.isArray(listed) ? listed : [listed];
-    if (materials.some((material) => material && material.depthWrite === false)) {
-      depthless.push(obj);
-    }
-  });
-  const render = normalPass.render.bind(normalPass);
-  const hidden = [];
-  normalPass.render = (renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) => {
-    hidden.length = 0;
-    for (const obj of depthless) {
-      if (!obj.visible) continue;
-      obj.visible = false;
-      hidden.push(obj);
-    }
-    try {
-      render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest);
-    } finally {
-      for (const obj of hidden) obj.visible = true;
-    }
-  };
+  const sceneColor = scenePass.getTextureNode('output');
+  const sceneDiffuse = scenePass.getTextureNode('diffuseColor');
+  const sceneDepth = scenePass.getTextureNode('depth');
+  const sceneNormal = sample((sampleUv) => unpackRGBToNormal(scenePass.getTextureNode('normal').sample(sampleUv)));
+  const bloomMask = scenePass.getTextureNode('bloomIntensity');
+
+  scenePass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
+  scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+  scenePass.getTexture('bloomIntensity').type = THREE.UnsignedByteType;
+
+  const gtao = ao(sceneDepth, sceneNormal, camera);
+  gtao.resolutionScale = webgpu ? 0.7 : 0.5;
+  gtao.radius.value = 0.35;
+  gtao.scale.value = 1;
+
+  const giPass = ssgi(sceneColor, sceneDepth, sceneNormal, camera);
+  giPass.sliceCount.value = 1;
+  giPass.stepCount.value = webgpu ? 8 : 6;
+  giPass.resolutionScale = webgpu ? 0.55 : 0.4;
+  giPass.radius.value = 8;
+  giPass.thickness.value = 0.55;
+  giPass.giIntensity.value = webgpu ? 4.5 : 3.2;
+  giPass.aoIntensity.value = 0.3;
+  const occlusion = gtao.getTextureNode().r.mul(giPass.getAONode().r.mul(0.3).add(0.7));
+  const lit = sceneColor.rgb.mul(occlusion).add(sceneDiffuse.rgb.mul(giPass.getGINode().rgb));
+
+  const glow = bloom(sceneColor.mul(bloomMask), 0.55, 0.45, 0.12);
+  const pipeline = new THREE.RenderPipeline(renderer);
+  pipeline.outputNode = vec4(add(lit, glow.rgb), sceneColor.a);
+  return pipeline;
 }

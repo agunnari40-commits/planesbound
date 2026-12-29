@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VENT, WISP, ventState } from './combat.js';
 import { MIN_WALK_Y, PLAY_RADIUS, VENTS, WISPS, heightAt } from './level.js';
 import { saltMaterial, whiteMap } from './materials.js';
+import { ventColumnMaterial, wispShellMaterial } from './nodes.js';
 
 export function createHazards(scene) {
   const wisps = WISPS.map((home, index) => makeWisp(scene, home, index));
@@ -72,25 +73,7 @@ export function createHazards(scene) {
 
 function makeWisp(scene, home, index) {
   const group = new THREE.Group();
-  const shellMat = new THREE.MeshBasicMaterial({
-    color: 0xd9fff0,
-    transparent: true,
-    opacity: 0.38,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  shellMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = { value: 0 };
-    shader.uniforms.uPhase = { value: index * 1.7 };
-    shader.vertexShader = `uniform float uTime;\nuniform float uPhase;\n${shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `vec3 transformed = position + normal * (
-        sin(uTime * 2.4 + position.y * 7.0 + uPhase) * 0.07 +
-        sin(uTime * 3.1 + position.x * 8.0) * 0.035
-      );`,
-    )}`;
-    shellMat.userData.shader = shader;
-  };
+  const shellMat = wispShellMaterial(index * 1.7);
   const shell = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 14), shellMat);
   const core = new THREE.Mesh(
     new THREE.SphereGeometry(0.14, 12, 10),
@@ -280,9 +263,6 @@ function updateWisp(wisp, dt, player, time, active) {
     shard.position.set(Math.cos(ang) * 0.55, lift, Math.sin(ang) * 0.55);
     shard.lookAt(wisp.x, wisp.y + lift, wisp.z);
   });
-  if (wisp.shell.material.userData.shader) {
-    wisp.shell.material.userData.shader.uniforms.uTime.value = time;
-  }
   if (wisp.light) wisp.light.intensity = wind ? 6.5 : 2.2;
   return result;
 }
@@ -302,25 +282,7 @@ function makeVent(scene, spec) {
     }),
   );
   ring.rotation.x = -Math.PI / 2;
-  const columnMat = new THREE.MeshBasicMaterial({
-    color: 0xffb27a,
-    map: whiteMap(),
-    transparent: true,
-    opacity: 0.05,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  columnMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = { value: 0 };
-    shader.fragmentShader = `uniform float uTime;\n${shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      float heat = 0.75 + 0.25 * sin(vMapUv.y * 22.0 - uTime * 5.0) * sin(vMapUv.x * 18.0 + uTime * 2.0);
-      diffuseColor.rgb *= heat;`,
-    )}`;
-    columnMat.userData.shader = shader;
-  };
+  const columnMat = ventColumnMaterial(whiteMap());
   const column = new THREE.Mesh(
     new THREE.CylinderGeometry(VENT.radius * 0.75, VENT.radius * 0.2, 3.4, 16, 1, true),
     columnMat,
@@ -381,9 +343,6 @@ function updateVent(vent, dt, player, time, active) {
   vent.column.material.opacity = burst ? 0.55 : warn ? 0.08 + state.k * 0.32 : 0.012;
   vent.column.scale.y = burst ? 1.4 : 0.65 + (warn ? state.k * 0.5 : 0);
   vent.crystals.emissiveIntensity = burst ? 1.35 : warn ? 0.2 + state.k * 1.05 : 0.12;
-  if (vent.column.material.userData.shader) {
-    vent.column.material.userData.shader.uniforms.uTime.value = time;
-  }
   vent.group.position.y = vent.y + (burst ? Math.sin(time * 30) * 0.02 : 0);
   return result;
 }

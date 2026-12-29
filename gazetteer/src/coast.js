@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import { COAST_STACKS, LIMESTONE_ARCH, heightAt } from './level.js';
+import { applyCoastBedding } from './nodes.js';
 
 const ARCH_SHAPE = { half: 4.2, thick: 1.15, height: 4.4, holeW: 1.65, holeH: 2.55 };
 
@@ -261,60 +262,7 @@ function limestoneMaterial() {
     roughness: 0.84,
     metalness: 0.03,
   });
-  material.customProgramCacheKey = () => 'vellum-limestone-coast';
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.grainMap = { value: grainMap() };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLimeP;\nvarying vec3 vLimeN;')
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vLimeP = (modelMatrix * vec4(position, 1.0)).xyz;
-        vLimeN = mat3(modelMatrix) * normal;`,
-      );
-    shader.fragmentShader = `varying vec3 vLimeP;\nvarying vec3 vLimeN;\nuniform sampler2D grainMap;\n${shader.fragmentShader}`
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec3 n0 = normalize(vLimeN);
-        vec3 w = pow(abs(n0), vec3(4.0));
-        w /= (w.x + w.y + w.z);
-        vec3 p = vLimeP;
-        vec4 tx = texture2D(grainMap, p.zy * 0.22);
-        vec4 ty = texture2D(grainMap, p.xz * 0.22);
-        vec4 tz = texture2D(grainMap, p.xy * 0.22);
-        vec4 big = tx * w.x + ty * w.y + tz * w.z;
-        vec4 fx = texture2D(grainMap, p.zy * vec2(0.9, 1.15));
-        vec4 fy = texture2D(grainMap, p.xz * 1.0);
-        vec4 fz = texture2D(grainMap, p.xy * vec2(0.9, 1.15));
-        vec4 fine = fx * w.x + fy * w.y + fz * w.z;
-        float side = w.x / (w.x + w.z + 0.0001);
-        vec4 streak = mix(
-          texture2D(grainMap, vec2(p.x * 0.31, p.y * 0.05)),
-          texture2D(grainMap, vec2(p.z * 0.31, p.y * 0.05)),
-          side
-        );
-        float ys = p.y + (big.r - 0.5) * 1.4 + (p.x + p.z) * 0.02;
-        float bedA = texture2D(grainMap, vec2(0.31, ys * 0.11)).r;
-        float bedB = texture2D(grainMap, vec2(0.67, ys * 0.24)).r;
-        vec3 bone = vec3(0.93, 0.88, 0.78);
-        vec3 shale = vec3(0.40, 0.44, 0.49);
-        vec3 dusk = vec3(0.62, 0.40, 0.32);
-        vec3 sage = vec3(0.46, 0.50, 0.36);
-        vec3 col = mix(shale, bone, smoothstep(0.52, 0.66, bedB));
-        col = mix(col, dusk, smoothstep(0.44, 0.6, bedA) * 0.55);
-        col = mix(col, shale * 0.72, smoothstep(0.62, 0.78, big.r) * 0.45);
-        col = mix(col, dusk, smoothstep(0.55, 0.8, streak.r) * 0.5);
-        col *= 1.0 - smoothstep(0.52, 0.74, streak.g) * 0.28;
-        float seam = abs(fract(ys / 0.55 + fine.r * 0.35) - 0.5);
-        col *= 1.0 - (1.0 - smoothstep(0.02, 0.09, seam)) * 0.38 * (1.0 - w.y);
-        col *= 0.78 + 0.4 * fine.r;
-        float ledge = smoothstep(0.62, 0.9, n0.y);
-        col = mix(col, sage, ledge * 0.42 * fine.a);
-        diffuseColor.rgb *= col;`,
-      );
-  };
-  return material;
+  return applyCoastBedding(material, grainMap());
 }
 
 export function buildCoast(scene) {

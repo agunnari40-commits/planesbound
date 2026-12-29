@@ -1,6 +1,13 @@
 /** Procedural surfaces for the Isle of Vellum. Every texture is drawn in code. */
 
 import * as THREE from 'three';
+import {
+  applyFoliageWind,
+  applyGroundWetness,
+  causticMaterial as causticNodeMaterial,
+  flameMaterial as flameNodeMaterial,
+  glassMaterial,
+} from './nodes.js';
 
 const TEX = 256;
 
@@ -451,21 +458,7 @@ export function groundMaterial() {
     roughness: 0.94,
     metalness: 0.02,
   });
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vGroundY;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundY = position.y;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGroundY;')
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-        float vellumWet = 1.0 - smoothstep(-0.05, 0.85, vGroundY);
-        roughnessFactor = mix(roughnessFactor, 0.2, vellumWet);`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'vellum-ground';
-  return mat;
+  return applyGroundWetness(mat);
 }
 
 export function foliageMaterial() {
@@ -475,83 +468,15 @@ export function foliageMaterial() {
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
-  const uniforms = { uTime: { value: 0 } };
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.vertexShader = `uniform float uTime;\n${shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `vec3 transformed = vec3(position);
-      float tip = clamp(position.y, 0.0, 1.0);
-      float gust = sin(uTime * 1.55 + instanceMatrix[3].x * 0.57 + instanceMatrix[3].z * 0.41);
-      transformed.x += gust * tip * tip * 0.2;
-      transformed.z += cos(uTime * 1.15 + instanceMatrix[3].z * 0.33) * tip * tip * 0.1;`,
-    )}`;
-  };
-  mat.customProgramCacheKey = () => 'vellum-foliage';
-  return { material: mat, uniforms };
+  applyFoliageWind(mat);
+  return { material: mat };
 }
 
 let glassMat = null;
 
 export function sharedGlass() {
   if (glassMat) return glassMat;
-  glassMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uColor: { value: new THREE.Color(0xd8f6fb) },
-      uGlow: { value: new THREE.Color(0x1c6d78) },
-      uSun: { value: new THREE.Vector3(-38, 30, 16).normalize() },
-    },
-    vertexShader: `
-      #include <common>
-      #include <fog_pars_vertex>
-      varying vec3 vWorld;
-      varying vec3 vNormalW;
-      void main() {
-        #ifdef USE_INSTANCING
-          vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
-          vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-        #else
-          vec4 world = modelMatrix * vec4(position, 1.0);
-          vNormalW = normalize(mat3(modelMatrix) * normal);
-        #endif
-        vWorld = world.xyz;
-        vec4 mvPosition = viewMatrix * world;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <common>
-      #include <fog_pars_fragment>
-      varying vec3 vWorld;
-      varying vec3 vNormalW;
-      uniform float uTime;
-      uniform vec3 uColor;
-      uniform vec3 uGlow;
-      uniform vec3 uSun;
-      void main() {
-        vec3 N = normalize(vNormalW);
-        vec3 V = normalize(cameraPosition - vWorld);
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.15);
-        float film = sin(dot(N, vec3(0.4, 1.0, 0.2)) * 14.0 + vWorld.y * 2.4 + uTime * 0.55);
-        vec3 irid = mix(vec3(0.55, 0.9, 0.95), vec3(0.95, 0.75, 0.9), film * 0.5 + 0.5);
-        float ndl = max(dot(N, uSun), 0.0);
-        float vein = smoothstep(0.72, 0.98, sin(vWorld.y * 7.0 + N.x * 10.0 + uTime * 0.35));
-        vec3 col = mix(uGlow, uColor, 0.35 + fres * 0.65);
-        col = mix(col, irid, fres * 0.55);
-        col += uColor * ndl * 0.28;
-        col += vec3(0.85, 0.97, 1.0) * vein * 0.22;
-        col += vec3(1.0, 0.98, 0.94) * pow(fres, 5.0) * 0.45;
-        float alpha = 0.22 + fres * 0.62;
-        gl_FragColor = vec4(col, alpha);
-        #include <fog_fragment>
-      }
-    `,
-  });
+  glassMat = glassMaterial();
   return glassMat;
 }
 
@@ -559,41 +484,7 @@ let flameMat = null;
 
 export function flameMaterial() {
   if (flameMat) return flameMat;
-  flameMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `
-      #include <common>
-      #include <fog_pars_vertex>
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 transformed = position;
-        vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <fog_pars_fragment>
-      varying vec2 vUv;
-      uniform float uTime;
-      void main() {
-        float n = sin(vUv.x * 18.0 + uTime * 7.0) * sin(vUv.y * 10.0 - uTime * 9.0);
-        float tongue = smoothstep(0.52, 0.12, abs(vUv.x - 0.5) + n * 0.07 * vUv.y);
-        float body = smoothstep(0.02, 0.18, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-        float mask = tongue * body;
-        vec3 hot = mix(vec3(0.85, 0.22, 0.05), vec3(1.0, 0.78, 0.35), smoothstep(0.15, 0.85, vUv.y));
-        hot = mix(hot, vec3(1.0, 0.95, 0.8), smoothstep(0.45, 0.9, vUv.y) * 0.7);
-        gl_FragColor = vec4(hot, mask);
-        #include <fog_fragment>
-      }
-    `,
-  });
+  flameMat = flameNodeMaterial();
   return flameMat;
 }
 
@@ -601,38 +492,7 @@ let causticMat = null;
 
 export function causticMaterial() {
   if (causticMat) return causticMat;
-  causticMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `
-      #include <common>
-      #include <fog_pars_vertex>
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <fog_pars_fragment>
-      varying vec2 vUv;
-      uniform float uTime;
-      void main() {
-        vec2 p = vUv * 2.0 - 1.0;
-        float r = length(p);
-        float rip = sin(r * 28.0 - uTime * 2.4) * sin(p.x * 16.0 + uTime) * sin(p.y * 14.0 - uTime * 0.8);
-        float mask = smoothstep(1.0, 0.2, r) * smoothstep(0.35, 0.7, rip * 0.5 + 0.5);
-        vec3 col = vec3(0.65, 0.85, 0.8) * mask;
-        gl_FragColor = vec4(col, mask * 0.55);
-        #include <fog_fragment>
-      }
-    `,
-  });
+  causticMat = causticNodeMaterial();
   return causticMat;
 }
 
