@@ -155,7 +155,7 @@ export function poseSurveyor(rig, time, walk, speed, swingU) {
   rig.hipL.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, -step) * stride);
   rig.hipR.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, step) * stride);
 
-  rig.armL.rotation.x = step * stride * 0.45 + 0.04;
+  rig.armL.rotation.x = -step * stride * 0.45 + 0.04;
   rig.armL.rotation.z = 0.42;
   rig.armL.userData.elbow.rotation.x = 0.22;
 
@@ -167,10 +167,6 @@ export function poseSurveyor(rig, time, walk, speed, swingU) {
   rig.group.updateWorldMatrix(true, true);
   hand.getWorldQuaternion(staffWorld);
   rig.staffPivot.quaternion.copy(staffWorld.invert());
-  if (swingU > 0.02) {
-    rig.staffPivot.quaternion.identity();
-    rig.staffPivot.rotateX(-0.35 - swingU * 0.55);
-  }
 
   rig.cloak.rotation.x = 0.04 + speed * 0.02;
   rig.cloak.rotation.z = Math.sin(walk) * 0.03 * Math.min(1, speed);
@@ -204,7 +200,7 @@ function buildHead(head, skin, hair, hoodMat) {
     irisMesh.position.set(side * 0.042, 0.012, -0.114);
     head.add(irisMesh);
     const pupilMesh = mesh(new THREE.SphereGeometry(0.007, 8, 6), pupil);
-    pupilMesh.position.set(side * 0.042, 0.012, -0.124);
+    pupilMesh.position.set(side * 0.042, 0.012, -0.132);
     head.add(pupilMesh);
     const brow = mesh(new THREE.BoxGeometry(0.048, 0.01, 0.012), hair);
     brow.position.set(side * 0.044, 0.046, -0.108);
