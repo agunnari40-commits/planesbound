@@ -20,8 +20,10 @@ import {
   normalLocal,
   normalWorld,
   normalize,
+  positionGeometry,
   positionLocal,
   positionWorld,
+  referenceAttribute,
   pow,
   sin,
   smoothstep,
@@ -31,6 +33,7 @@ import {
   uv,
   vec2,
   vec3,
+  vec4,
 } from 'three/tsl';
 
 const SUN = new THREE.Vector3(-38, 30, 16).normalize();
@@ -221,10 +224,13 @@ export function applyGroundWetness(material) {
 
 export function applyFoliageWind(material) {
   material.positionNode = Fn(() => {
-    const tip = clamp(positionLocal.y, 0, 1);
-    const gust = sin(time.mul(1.55).add(positionWorld.x.mul(0.57)).add(positionWorld.z.mul(0.41)));
-    const sway = cos(time.mul(1.15).add(positionWorld.z.mul(0.33)));
-    return positionLocal.add(vec3(gust.mul(tip).mul(tip).mul(0.2), 0, sway.mul(tip).mul(tip).mul(0.1)));
+    const tip = clamp(positionGeometry.y, 0, 1);
+    const instance = referenceAttribute('instanceMatrix', 'mat4');
+    const origin = instance.mul(vec4(0, 0, 0, 1));
+    const gust = sin(time.mul(1.55).add(origin.x.mul(0.57)).add(origin.z.mul(0.41)));
+    const sway = cos(time.mul(1.15).add(origin.z.mul(0.33)));
+    const bent = positionGeometry.add(vec3(gust.mul(tip).mul(tip).mul(0.2), 0, sway.mul(tip).mul(tip).mul(0.1)));
+    return instance.mul(vec4(bent, 1)).xyz;
   })();
   return material;
 }

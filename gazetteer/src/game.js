@@ -71,7 +71,7 @@ export async function createGame(canvas, root) {
   scene.add(player.group);
   const hazards = createHazards(scene);
   world.bindShadows(scene);
-  const framePipe = createFrame(renderer, scene, camera, webgpu);
+  const framePipe = createFrame(renderer, scene, camera, webgpu, world.highlights);
   const audio = createAudio();
   const input = createInput(canvas);
   const hud = createHud(root);
@@ -585,24 +585,48 @@ export async function createGame(canvas, root) {
   };
 }
 
-function createFrame(renderer, scene, camera, webgpu) {
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(mrt({
+function createFrame(renderer, scene, camera, webgpu, highlights) {
+  const depthless = depthlessObjects(scene);
+  const bloomSet = new Set(highlights);
+  const maskHidden = depthless.filter((obj) => !bloomSet.has(obj));
+
+  const effectPass = pass(scene, camera);
+  effectPass.setMRT(mrt({
+    output,
+    diffuseColor,
+    normal: packNormalToRGB(normalView),
+    bloomIntensity: float(0),
+  }));
+  hideDuring(effectPass, depthless);
+
+  const bloomPass = pass(scene, camera);
+  bloomPass.setMRT(mrt({
+    output,
+    diffuseColor,
+    normal: packNormalToRGB(normalView),
+    bloomIntensity: float(0),
+  }));
+  hideDuring(bloomPass, maskHidden);
+
+  const beautyPass = pass(scene, camera);
+  beautyPass.setMRT(mrt({
     output,
     diffuseColor,
     normal: packNormalToRGB(normalView),
     bloomIntensity: float(0),
   }));
 
-  const sceneColor = scenePass.getTextureNode('output');
-  const sceneDiffuse = scenePass.getTextureNode('diffuseColor');
-  const sceneDepth = scenePass.getTextureNode('depth');
-  const sceneNormal = sample((sampleUv) => unpackRGBToNormal(scenePass.getTextureNode('normal').sample(sampleUv)));
-  const bloomMask = scenePass.getTextureNode('bloomIntensity');
+  const sceneColor = beautyPass.getTextureNode('output');
+  const sceneDiffuse = effectPass.getTextureNode('diffuseColor');
+  const sceneDepth = effectPass.getTextureNode('depth');
+  const sceneNormal = sample((sampleUv) => unpackRGBToNormal(effectPass.getTextureNode('normal').sample(sampleUv)));
+  const bloomMask = bloomPass.getTextureNode('bloomIntensity');
 
-  scenePass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
-  scenePass.getTexture('normal').type = THREE.UnsignedByteType;
-  scenePass.getTexture('bloomIntensity').type = THREE.UnsignedByteType;
+  effectPass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
+  effectPass.getTexture('normal').type = THREE.UnsignedByteType;
+  bloomPass.getTexture('diffuseColor').type = THREE.UnsignedByteType;
+  bloomPass.getTexture('normal').type = THREE.UnsignedByteType;
+  bloomPass.getTexture('bloomIntensity').type = THREE.UnsignedByteType;
 
   const gtao = ao(sceneDepth, sceneNormal, camera);
   gtao.resolutionScale = webgpu ? 0.7 : 0.5;
@@ -624,4 +648,33 @@ function createFrame(renderer, scene, camera, webgpu) {
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputNode = vec4(add(lit, glow.rgb), sceneColor.a);
   return pipeline;
+}
+
+function depthlessObjects(scene) {
+  const found = [];
+  scene.traverse((obj) => {
+    if (!obj.isMesh && !obj.isPoints) return;
+    const listed = obj.material;
+    const materials = Array.isArray(listed) ? listed : [listed];
+    if (materials.some((material) => material && material.depthWrite === false)) found.push(obj);
+  });
+  return found;
+}
+
+/** Depthless surfaces do not write depth, so a later transparent draw would stamp their normals and bloom mask over whatever is behind them. */
+function hideDuring(renderPass, objects) {
+  const updateBefore = renderPass.updateBefore.bind(renderPass);
+  renderPass.updateBefore = (frame) => {
+    const hidden = [];
+    for (const obj of objects) {
+      if (!obj.visible) continue;
+      obj.visible = false;
+      hidden.push(obj);
+    }
+    try {
+      return updateBefore(frame);
+    } finally {
+      for (const obj of hidden) obj.visible = true;
+    }
+  };
 }
