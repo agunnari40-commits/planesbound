@@ -120,13 +120,28 @@ export function roomFurnitureOverlaps(x, z) {
   return false;
 }
 
+/** A step into furniture is blocked unless the surveyor is already inside it. */
+export function roomFurnitureBlocks(x, z, nx, nz) {
+  if (!roomFurnitureOverlaps(nx, nz)) return false;
+  return !roomFurnitureOverlaps(x, z);
+}
+
 export function nearDesk(x, z) {
   return Math.hypot(x - DESK.x, z - DESK.z) <= DESK.reach;
 }
 
-export function loadRoomStyle(storage = globalThis.localStorage) {
+function browserStorage() {
   try {
-    const raw = storage?.getItem?.(STORAGE_KEY);
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function loadRoomStyle(storage) {
+  try {
+    const store = storage === undefined ? browserStorage() : storage;
+    const raw = store?.getItem?.(STORAGE_KEY);
     if (!raw) return cloneStyle(DEFAULT_STYLE);
     return sanitizeStyle(JSON.parse(raw));
   } catch {
@@ -134,10 +149,11 @@ export function loadRoomStyle(storage = globalThis.localStorage) {
   }
 }
 
-export function saveRoomStyle(style, storage = globalThis.localStorage) {
+export function saveRoomStyle(style, storage) {
   const clean = sanitizeStyle(style);
   try {
-    storage?.setItem?.(STORAGE_KEY, JSON.stringify(clean));
+    const store = storage === undefined ? browserStorage() : storage;
+    store?.setItem?.(STORAGE_KEY, JSON.stringify(clean));
   } catch {
     /* private mode or missing storage */
   }

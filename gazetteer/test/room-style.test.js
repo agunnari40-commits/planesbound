@@ -15,6 +15,7 @@ import {
   loadRoomStyle,
   nearDesk,
   pathClear,
+  roomFurnitureBlocks,
   roomFurnitureOverlaps,
   sanitizeStyle,
   saveRoomStyle,
@@ -61,6 +62,28 @@ test('saved room choices round-trip and reject unknown ids', () => {
   assert.equal(isDefaultStyle(saved), false);
 });
 
+test('blocked storage falls back to the white room', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('blocked');
+    },
+  });
+  try {
+    assert.deepEqual(loadRoomStyle(), DEFAULT_STYLE);
+    assert.deepEqual(saveRoomStyle({ wall: 'oak', floor: 'walnut', furnish: 'chart', light: 'warm' }), {
+      wall: 'oak',
+      floor: 'walnut',
+      furnish: 'chart',
+      light: 'warm',
+    });
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('furnishings leave the spawn and the north stair path clear', () => {
   const inner = roomInner();
   for (const set of FURNISHINGS) {
@@ -87,5 +110,7 @@ test('active furniture colliders follow the chosen set', () => {
   setActiveRoomColliders(collidersFor('chart'));
   assert.equal(roomFurnitureOverlaps(4.18, 20.45), true);
   assert.equal(roomFurnitureOverlaps(0, 16), false);
+  assert.equal(roomFurnitureBlocks(0, 16, 4.18, 20.45), true);
+  assert.equal(roomFurnitureBlocks(4.18, 20.45, 4.18, 19.6), false);
   setActiveRoomColliders(collidersFor('bare'));
 });

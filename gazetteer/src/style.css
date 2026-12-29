@@ -442,7 +442,7 @@ button:focus-visible { outline: 2px solid #e7b39a; outline-offset: 3px; }
 
 #furnish-open {
   position: absolute;
-  top: 22px;
+  top: 3.55rem;
   right: 22px;
   pointer-events: auto;
   letter-spacing: 0.16em;
@@ -527,7 +527,7 @@ button:focus-visible { outline: 2px solid #e7b39a; outline-offset: 3px; }
   #title { align-items: flex-end; padding: 4vh 6vw 4vh; }
   h1 { font-size: 4.2rem; }
   #controls-hint { display: none; }
-  #furnish-open { top: 12px; right: 12px; }
+  #furnish-open { top: auto; right: 12px; bottom: 148px; }
   #furnish { right: 12px; width: min(22.5rem, calc(100vw - 24px)); }
 }
 

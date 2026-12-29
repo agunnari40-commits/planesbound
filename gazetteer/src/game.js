@@ -343,9 +343,12 @@ export async function createGame(canvas, root) {
     if (muteKey && !prevMute && phase !== 'title') hud.setSound(audio.toggleMute());
     prevMute = muteKey;
 
+    const inWhiteRoom = phase === 'play' && insideWhiteRoom(player.x, player.z, player.y);
+    if (inWhiteRoom && input.locked()) document.exitPointerLock?.();
+
     let attack = false;
     if (phase === 'play' && !journal && !furnish) {
-      if (pointer.primary && !input.locked()) input.lock();
+      if (pointer.primary && !input.locked() && !inWhiteRoom) input.lock();
       else if (pointer.primary) attack = true;
       cameraYaw -= pointer.x * 0.0022;
       cameraPitch -= pointer.y * 0.0016;
