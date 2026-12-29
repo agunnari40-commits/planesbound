@@ -53,10 +53,15 @@ export function buildSurveyor() {
   chest.position.y = 0.4;
   torso.add(chest);
 
-  const shoulders = mesh(new THREE.SphereGeometry(0.2, 16, 12), tunic);
-  shoulders.scale.set(1.38, 0.38, 0.72);
+  const shoulders = mesh(new THREE.SphereGeometry(0.16, 16, 12), tunic);
+  shoulders.scale.set(1.55, 0.42, 0.78);
   shoulders.position.y = 0.5;
   torso.add(shoulders);
+  for (const side of [-1, 1]) {
+    const cap = mesh(new THREE.SphereGeometry(0.075, 12, 10), tunic);
+    cap.position.set(side * 0.2, 0.5, 0);
+    torso.add(cap);
+  }
 
   const neck = mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 12), skin);
   neck.position.y = 0.6;
@@ -73,12 +78,8 @@ export function buildSurveyor() {
   torso.add(scarf);
 
   const cloak = mesh(cloakGeometry(), cloakMat);
-  cloak.position.y = 0.54;
+  cloak.position.set(0, 0.52, 0.04);
   torso.add(cloak);
-  const yoke = mesh(new THREE.SphereGeometry(0.21, 16, 12, 0.4, Math.PI * 1.7, 0.15, Math.PI * 0.55), cloakMat);
-  yoke.scale.set(1.45, 0.62, 1.05);
-  yoke.position.set(0, 0.5, 0.02);
-  torso.add(yoke);
 
   const belt = mesh(new THREE.CylinderGeometry(0.172, 0.176, 0.05, 16), leather);
   belt.position.y = 0.015;
@@ -120,14 +121,17 @@ export function buildSurveyor() {
   hips.add(page);
 
   const lantern = new THREE.Group();
-  lantern.position.set(-0.2, -0.02, 0.02);
-  const hook = mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 10), brass);
-  hook.rotation.y = Math.PI / 2;
-  hook.position.y = -0.01;
-  const cage = mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.08, 8, 1, true), brass);
-  cage.position.y = -0.08;
+  lantern.position.set(-0.19, 0.0, -0.02);
+  const strap = mesh(new THREE.BoxGeometry(0.018, 0.09, 0.012), leather);
+  strap.position.y = -0.045;
+  const hook = mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 10), brass);
+  hook.position.y = -0.095;
+  const lanternCap = mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.018, 8), brass);
+  lanternCap.position.y = -0.12;
+  const cage = mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.07, 8, 1, true), brass);
+  cage.position.y = -0.16;
   const glass = mesh(
-    new THREE.SphereGeometry(0.028, 10, 8),
+    new THREE.SphereGeometry(0.026, 10, 8),
     new THREE.MeshStandardMaterial({
       color: 0xffc27a,
       emissive: new THREE.Color(0xffb15a),
@@ -135,10 +139,10 @@ export function buildSurveyor() {
       roughness: 0.25,
     }),
   );
-  glass.position.y = -0.08;
+  glass.position.y = -0.16;
   const lamp = new THREE.PointLight(0xffb15a, 3.2, 7, 2);
-  lamp.position.y = -0.08;
-  lantern.add(hook, cage, glass, lamp);
+  lamp.position.y = -0.16;
+  lantern.add(strap, hook, lanternCap, cage, glass, lamp);
   hips.add(lantern);
 
   const arc = new THREE.Mesh(
@@ -192,19 +196,19 @@ export function poseSurveyor(rig, time, walk, speed, swingU) {
 
   rig.hipL.rotation.x = step * stride;
   rig.hipR.rotation.x = -step * stride;
-  rig.hipL.userData.knee.rotation.x = Math.max(0.04, Math.max(0, -step) * stride);
-  rig.hipR.userData.knee.rotation.x = Math.max(0.04, Math.max(0, step) * stride);
+  rig.hipL.userData.knee.rotation.x = -Math.max(0.06, Math.max(0, -step) * stride);
+  rig.hipR.userData.knee.rotation.x = -Math.max(0.06, Math.max(0, step) * stride);
 
-  rig.armL.rotation.x = -step * stride * 0.65 - 0.12;
-  rig.armL.rotation.z = 0.18;
-  rig.armL.userData.elbow.rotation.x = -0.42 - Math.max(0, step) * 0.12;
+  rig.armL.rotation.x = step * stride * 0.55 + 0.08;
+  rig.armL.rotation.z = 0.28;
+  rig.armL.userData.elbow.rotation.x = 0.38 + Math.max(0, step) * 0.1;
 
-  rig.armR.rotation.x = -0.15 - swingU * 0.45 + step * stride * 0.04;
-  rig.armR.rotation.z = -0.72;
-  rig.armR.userData.elbow.rotation.x = -1.15 - swingU * 0.1;
+  rig.armR.rotation.x = 0.22 + swingU * 0.85 + step * stride * 0.04;
+  rig.armR.rotation.z = -0.42;
+  rig.armR.userData.elbow.rotation.x = 0.55 + swingU * 0.2;
 
-  rig.staffPivot.rotation.x = 0.35;
-  rig.staffPivot.rotation.z = -0.05 - swingU * 0.9;
+  rig.staffPivot.rotation.x = -0.72 - swingU * 0.15;
+  rig.staffPivot.rotation.z = 0.18 - swingU * 0.55;
 
   rig.cloak.rotation.x = 0.06 + speed * 0.025 + Math.sin(walk * 0.5) * 0.025;
   rig.cloak.rotation.z = Math.sin(walk) * 0.035 * Math.min(1, speed);
@@ -242,9 +246,9 @@ function buildHead(head, skin, hair, hoodMat) {
   const iris = new THREE.MeshStandardMaterial({ color: 0x3d4a38, roughness: 0.4 });
   const pupil = new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: 0.35 });
   for (const side of [-1, 1]) {
-    const white = mesh(new THREE.SphereGeometry(0.028, 10, 8), eyeWhite);
-    white.scale.set(1.2, 0.9, 0.5);
-    white.position.set(side * 0.042, 0.016, -0.102);
+    const white = mesh(new THREE.SphereGeometry(0.032, 10, 8), eyeWhite);
+    white.scale.set(1.25, 0.95, 0.48);
+    white.position.set(side * 0.044, 0.014, -0.1);
     head.add(white);
     const irisMesh = mesh(new THREE.SphereGeometry(0.015, 8, 6), iris);
     irisMesh.position.set(side * 0.042, 0.015, -0.116);
@@ -328,7 +332,7 @@ function leg(cloth, bootMat, x) {
 
 function arm(sleeve, skin, glove, side) {
   const shoulder = new THREE.Group();
-  shoulder.position.set(side * 0.27, 0.5, 0.01);
+  shoulder.position.set(side * 0.29, 0.49, 0.02);
 
   const shoulderJoint = mesh(new THREE.SphereGeometry(0.07, 12, 10), sleeve);
   shoulder.add(shoulderJoint);
@@ -408,22 +412,22 @@ function cloakGeometry() {
   const positions = [];
   const uvs = [];
   const indices = [];
-  const start = Math.PI + 1.15;
-  const span = Math.PI * 2 - 2.3;
+  const start = -1.05;
+  const span = 2.1;
 
   for (let i = 0; i <= rings; i += 1) {
     const t = i / rings;
     const y = 0.02 - t * 0.62;
     const shoulder = Math.max(0, 1 - t * 3.2);
-    const radius = 0.22 + shoulder * 0.1 + t * 0.1 + Math.sin(t * Math.PI) * 0.045;
+    const radius = 0.18 + shoulder * 0.06 + t * 0.08 + Math.sin(t * Math.PI) * 0.05;
     for (let j = 0; j <= segs; j += 1) {
       const u = j / segs;
       const ang = start + u * span;
-      const fold = Math.sin(ang * 7.0) * (0.018 + t * 0.028);
-      const drape = Math.sin(t * Math.PI) * 0.02;
+      const fold = Math.sin(ang * 6.0 + t * 2.0) * (0.04 + t * 0.055);
+      const drape = Math.sin(t * Math.PI) * 0.035;
       const x = Math.sin(ang) * (radius + fold);
-      const z = Math.cos(ang) * (radius + fold) * 0.88 - drape * 0.15;
-      positions.push(x, y - drape * t, z);
+      const z = Math.cos(ang) * (radius + fold * 0.6) + 0.03 + drape;
+      positions.push(x, y - drape * t * 0.4, z);
       uvs.push(u, 1 - t);
     }
   }
