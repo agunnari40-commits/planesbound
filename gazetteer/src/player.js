@@ -14,6 +14,7 @@ import {
   stepFall,
   clearLanding,
 } from './level.js';
+import { roomFurnitureOverlaps } from './room-style.js';
 import {
   brassMaterial,
   clothMaterial,
@@ -297,6 +298,16 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
       if (block.z) {
         nz = player.z;
         player.vz = 0;
+      }
+      if (roomFloorAt(nx, nz) != null && roomFurnitureOverlaps(nx, nz)) {
+        if (!roomFurnitureOverlaps(nx, player.z)) nz = player.z;
+        else if (!roomFurnitureOverlaps(player.x, nz)) nx = player.x;
+        else {
+          nx = player.x;
+          nz = player.z;
+          player.vx = 0;
+          player.vz = 0;
+        }
       }
       if (Math.hypot(nx, nz) > PLAY_RADIUS) {
         nx = player.x;

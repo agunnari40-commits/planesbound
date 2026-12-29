@@ -1,5 +1,6 @@
 import { VENT, facingFromYaw } from './combat.js';
 import { ARCH, COPY, FIRE, PATHS, PLACES, POOL, STAIR, VENTS, WHITE_ROOM, heightAt } from './level.js';
+import { FLOORS, FURNISHINGS, LIGHTS, WALLS } from './room-style.js';
 
 const MAP = 360;
 const MAP_SPAN = 150;
@@ -36,6 +37,16 @@ export function createHud(root) {
   const center = q('#center-note');
   const journal = q('#journal');
   const journalList = q('#journal ol');
+  const furnish = q('#furnish');
+  const furnishOpen = q('#furnish-open');
+  const furnishReset = q('#furnish-reset');
+  const furnishClose = q('#furnish-close');
+  const furnishGroups = {
+    wall: { host: furnish.querySelector('[data-kind="wall"]'), items: WALLS },
+    floor: { host: furnish.querySelector('[data-kind="floor"]'), items: FLOORS },
+    furnish: { host: furnish.querySelector('[data-kind="furnish"]'), items: FURNISHINGS },
+    light: { host: furnish.querySelector('[data-kind="light"]'), items: LIGHTS },
+  };
   const ledger = q('#ledger');
   const map = q('#map');
   const ctx = map.getContext('2d');
@@ -59,6 +70,10 @@ export function createHud(root) {
       caption.hidden = phase !== 'intro';
       letterbox.classList.toggle('on', phase === 'intro' || phase === 'ending');
       if (phase !== 'ending') ending.classList.remove('ready');
+      if (phase !== 'play') {
+        furnish.hidden = true;
+        furnishOpen.hidden = true;
+      }
     },
     setFade(on) {
       fade.classList.toggle('on', on);
@@ -139,6 +154,45 @@ export function createHud(root) {
     },
     setSound(muted) {
       sound.hidden = !muted;
+    },
+    setFurnishButton(visible) {
+      furnishOpen.hidden = !visible;
+    },
+    setFurnish(open, style) {
+      furnish.hidden = !open;
+      if (!open || !style) return;
+      for (const [kind, group] of Object.entries(furnishGroups)) {
+        if (!group.host.childElementCount) {
+          for (const item of group.items) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.kind = kind;
+            button.dataset.id = item.id;
+            if (item.swatch) {
+              const swatch = document.createElement('i');
+              swatch.className = 'furnish-swatch';
+              swatch.style.background = item.swatch;
+              button.append(swatch);
+            }
+            button.append(item.name);
+            if (item.note) button.title = item.note;
+            group.host.appendChild(button);
+          }
+        }
+        for (const button of group.host.children) {
+          button.setAttribute('aria-pressed', button.dataset.id === style[kind] ? 'true' : 'false');
+        }
+      }
+    },
+    bindFurnish({ onOpen, onClose, onReset, onPick }) {
+      furnishOpen.addEventListener('click', onOpen);
+      furnishClose.addEventListener('click', onClose);
+      furnishReset.addEventListener('click', onReset);
+      furnish.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-kind]');
+        if (!button) return;
+        onPick(button.dataset.kind, button.dataset.id);
+      });
     },
     drawMap(state) {
       const { player, charted, wisps, yaw, complete } = state;
