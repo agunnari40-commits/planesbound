@@ -13,6 +13,7 @@ import {
   stepFall,
   clearLanding,
 } from './level.js';
+import { roomFurnitureBlocks } from './room-style.js';
 import { buildSurveyor, poseSurveyor } from './avatar.js';
 
 const WALK_SPEED = 7.35;
@@ -111,6 +112,16 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
       if (block.z) {
         nz = player.z;
         player.vz = 0;
+      }
+      if (roomFloorAt(nx, nz) != null && roomFurnitureBlocks(player.x, player.z, nx, nz)) {
+        if (!roomFurnitureBlocks(player.x, player.z, nx, player.z)) nz = player.z;
+        else if (!roomFurnitureBlocks(player.x, player.z, player.x, nz)) nx = player.x;
+        else {
+          nx = player.x;
+          nz = player.z;
+          player.vx = 0;
+          player.vz = 0;
+        }
       }
       if (Math.hypot(nx, nz) > PLAY_RADIUS) {
         nx = player.x;

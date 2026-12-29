@@ -55,7 +55,7 @@ node gazetteer/scripts/fetch-castles.mjs
 
 ## How to finish
 
-1. **Take up the staff** (or press Enter). You are in a white room above the beastlands. A short approach plays; Enter or a click skips it. Walk north through the door and follow the white stair down. The stair meets the wild on solid ground; stepping off it drops you onto the lands, not into the void.
+1. **Take up the staff** (or press Enter). You are in a white room above the beastlands. A short approach plays; Enter or a click skips it. The room starts plain white. **C**, the Furnish button, or **E** at the writing desk opens a panel for wall and floor finishes, furnishings, and lighting. Choices preview at once, **Restore the white** returns the default, and the room keeps what you chose. Furniture stays off the spawn and the path to the north door. Walk north through the door and follow the white stair down. The stair meets the wild on solid ground; stepping off it drops you onto the lands, not into the void.
 2. Chart the three unwritten places, in any order. Walk to each plinth — the colored marks and the lights lead you — and **hold E** until the line is entered:
    - **The Glass Orchard** (west, pale cyan)
    - **The Drowned Bell** (east, amber, above the pool)
@@ -78,4 +78,5 @@ The page is written when the ending ledger lists all three places.
 | Strike | Space or click (once the mouse is looking) |
 | Chart | Hold E at a plinth |
 | Field notes | J |
+| Furnish the white room | C, or E at the writing desk |
 | Mute | M |

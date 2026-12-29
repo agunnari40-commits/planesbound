@@ -122,6 +122,8 @@ button, kbd {
 #prompt[hidden],
 #channel[hidden],
 #journal[hidden],
+#furnish[hidden],
+#furnish-open[hidden],
 #center-note[hidden],
 #sound[hidden],
 #heal-note[hidden] {
@@ -438,6 +440,76 @@ button:focus-visible { outline: 2px solid #e7b39a; outline-offset: 3px; }
 #journal li { margin: 0.35rem 0; }
 #journal .kicker { color: var(--oxide); }
 
+#furnish-open {
+  position: absolute;
+  top: 3.55rem;
+  right: 22px;
+  pointer-events: auto;
+  letter-spacing: 0.16em;
+  padding: 0.55rem 0.85rem;
+}
+
+#furnish {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(22.5rem, calc(100vw - 36px));
+  max-height: min(86vh, 42rem);
+  overflow: auto;
+  padding: 18px 18px 16px;
+  background: var(--folio);
+  color: var(--ink);
+  border: 1px solid rgba(92, 64, 42, 0.55);
+  box-shadow: var(--shadow), inset 0 0 0 4px rgba(181, 137, 74, 0.15);
+  pointer-events: auto;
+}
+
+#furnish h2 { margin: 0 0 0.35rem; font-weight: 500; }
+#furnish .kicker { color: var(--oxide); }
+#furnish .fine { margin: 0 0 0.8rem; }
+#furnish h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 560;
+}
+.furnish-group { margin: 0 0 0.75rem; }
+.furnish-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.furnish-choices button {
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-size: 0.82rem;
+  padding: 0.42rem 0.55rem 0.42rem 0.42rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.furnish-choices button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--oxide), 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+.furnish-swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid rgba(36, 28, 22, 0.45);
+  background: #f4f4f4;
+}
+.furnish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.furnish-actions button {
+  padding: 0.6rem 0.8rem;
+  letter-spacing: 0.12em;
+}
+
 #center-note {
   display: flex;
   align-items: center;
@@ -455,6 +527,8 @@ button:focus-visible { outline: 2px solid #e7b39a; outline-offset: 3px; }
   #title { align-items: flex-end; padding: 4vh 6vw 4vh; }
   h1 { font-size: 4.2rem; }
   #controls-hint { display: none; }
+  #furnish-open { top: auto; right: 12px; bottom: 148px; }
+  #furnish { right: 12px; width: min(22.5rem, calc(100vw - 24px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

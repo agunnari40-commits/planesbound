@@ -40,6 +40,7 @@
             <li><kbd>Space</kbd> strike</li>
             <li><kbd>E</kbd> hold to chart</li>
             <li><kbd>J</kbd> field notes</li>
+            <li><kbd>C</kbd> furnish the white room</li>
           </ul>
           <button type="button" id="begin">Take up the staff</button>
           <p class="fine">Enter also begins. Click the view to look around.</p>
@@ -86,8 +87,34 @@
           <p id="heal-note" hidden></p>
         </section>
         <canvas id="map" width="360" height="360" aria-hidden="true"></canvas>
-        <p id="controls-hint">WASD move · ← → turn · ↑ ↓ move · Space strike · hold E chart · J notes · M mute</p>
+        <p id="controls-hint">WASD move · ← → turn · ↑ ↓ move · Space strike · hold E chart · J notes · C furnish · M mute</p>
         <p id="sound" hidden>Sound off</p>
+        <button type="button" id="furnish-open" hidden>Furnish the room</button>
+        <aside id="furnish" hidden>
+          <p class="kicker">White room</p>
+          <h2>Furnish the room</h2>
+          <p class="fine">Choices preview at once and stay after you leave.</p>
+          <div class="furnish-group">
+            <h3>Walls</h3>
+            <div class="furnish-choices" data-kind="wall"></div>
+          </div>
+          <div class="furnish-group">
+            <h3>Floor</h3>
+            <div class="furnish-choices" data-kind="floor"></div>
+          </div>
+          <div class="furnish-group">
+            <h3>Furnishings</h3>
+            <div class="furnish-choices" data-kind="furnish"></div>
+          </div>
+          <div class="furnish-group">
+            <h3>Light</h3>
+            <div class="furnish-choices" data-kind="light"></div>
+          </div>
+          <div class="furnish-actions">
+            <button type="button" id="furnish-reset">Restore the white</button>
+            <button type="button" id="furnish-close">Close</button>
+          </div>
+        </aside>
         <aside id="journal" hidden>
           <p class="kicker">Field notes</p>
           <h2>The ledger</h2>

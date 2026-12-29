@@ -22,6 +22,7 @@ import {
   stairFloorAt,
 } from './level.js';
 import { buildCoast } from './coast.js';
+import { createRoomLook } from './room-look.js';
 import { buildStrata } from './strata.js';
 import {
   barkMaterial,
@@ -144,8 +145,8 @@ export function createWorld(scene, renderer, camera, particles) {
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
   buildWaymarks(scene);
-  const lamp = buildWhiteRoom(scene);
-  markBloom(lamp.material);
+  const whiteRoom = buildWhiteRoom(scene);
+  markBloom(whiteRoom.lamp.material);
   scene.add(buildPool());
   buildStrata(scene);
   buildCoast(scene);
@@ -252,7 +253,7 @@ export function createWorld(scene, renderer, camera, particles) {
 
   function bindShadows() {}
 
-  return { update, plinths, csm, bindShadows };
+  return { update, plinths, csm, bindShadows, applyRoomStyle: whiteRoom.apply };
 }
 
 function buildSky() {
@@ -729,6 +730,7 @@ function buildWhiteRoom(scene) {
 
   const slab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.28, halfZ * 2), floorMat);
   slab.position.set(x, floor - 0.14, z);
+  slab.receiveShadow = true;
   room.add(slab);
 
   const ceilingSlab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.24, halfZ * 2), ceilMat);
@@ -754,6 +756,7 @@ function buildWhiteRoom(scene) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorHalf * 2, lintelH, wall), wallMat);
   lintel.position.set(x, ceiling - lintelH / 2, northZ);
   room.add(left, right, lintel);
+  const walls = [south, east, west, left, right, lintel];
 
   const lamp = new THREE.Mesh(
     new THREE.BoxGeometry(2.4, 0.08, 1.6),
@@ -816,7 +819,16 @@ function buildWhiteRoom(scene) {
   room.add(mat);
 
   scene.add(room);
-  return lamp;
+  const look = createRoomLook(scene, room, {
+    floor: slab,
+    ceiling: ceilingSlab,
+    walls,
+    lamp,
+    panel,
+    fill,
+    door,
+  });
+  return { lamp, apply: look.apply };
 }
 
 function buildCairn(scene, material) {

@@ -40,6 +40,13 @@ import {
   smoothstep,
   stairFloorAt,
 } from './level.js';
+import {
+  DEFAULT_STYLE,
+  cloneStyle,
+  loadRoomStyle,
+  nearDesk,
+  saveRoomStyle,
+} from './room-style.js';
 import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
 import { createPlayer, resetPlayer, staffActive, staffFacing, updatePlayer } from './player.js';
@@ -106,18 +113,45 @@ export async function createGame(canvas, root) {
   let channel = 0;
   let channelBroken = false;
   let journal = false;
+  let furnish = false;
+  let roomStyle = loadRoomStyle();
   let sticky = null;
   let trauma = 0;
   let stepAcc = 0;
   let healAcc = 0;
   let prevJournal = false;
+  let prevFurnish = false;
   let prevMute = false;
   let prevEnter = false;
+  let prevEscape = false;
 
   const beginButton = root.querySelector('#begin');
   const againButton = root.querySelector('#again');
   beginButton.addEventListener('click', begin);
   againButton.addEventListener('click', restart);
+
+  function applyRoom(next) {
+    roomStyle = saveRoomStyle(next);
+    world.applyRoomStyle(roomStyle);
+    hud.setFurnish(furnish, roomStyle);
+  }
+
+  function setFurnish(open) {
+    furnish = open && phase === 'play' && insideWhiteRoom(player.x, player.z, player.y);
+    if (furnish) {
+      journal = false;
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    }
+    hud.setFurnish(furnish, roomStyle);
+  }
+
+  hud.bindFurnish({
+    onOpen: () => setFurnish(true),
+    onClose: () => setFurnish(false),
+    onReset: () => applyRoom(cloneStyle(DEFAULT_STYLE)),
+    onPick: (kind, id) => applyRoom({ ...roomStyle, [kind]: id }),
+  });
+  world.applyRoomStyle(roomStyle);
 
   resize();
   hud.setPhase('title');
@@ -153,6 +187,7 @@ export async function createGame(canvas, root) {
     channel = 0;
     channelBroken = false;
     journal = false;
+    furnish = false;
     sticky = null;
     trauma = 0;
     healAcc = 0;
@@ -167,6 +202,8 @@ export async function createGame(canvas, root) {
     hud.setPhase('play');
     hud.setCenter('');
     hud.setJournal(false, []);
+    hud.setFurnish(false, roomStyle);
+    hud.setFurnishButton(false);
     hud.setLesson('');
     hud.hideBanner();
     refreshObjective();
@@ -275,17 +312,43 @@ export async function createGame(canvas, root) {
 
     if (phase === 'play') {
       const journalKey = input.held('KeyJ') || taps.has('KeyJ');
-      if (journalKey && !prevJournal) journal = !journal;
+      if (journalKey && !prevJournal) {
+        journal = !journal;
+        if (journal) setFurnish(false);
+      }
       prevJournal = journalKey;
-    } else prevJournal = false;
+      const furnishKey = input.held('KeyC') || taps.has('KeyC');
+      if (furnishKey && !prevFurnish) setFurnish(!furnish);
+      prevFurnish = furnishKey;
+      const escape = input.held('Escape') || taps.has('Escape');
+      if (escape && !prevEscape && furnish) setFurnish(false);
+      prevEscape = escape;
+      if (
+        taps.has('KeyE')
+        && !furnish
+        && insideWhiteRoom(player.x, player.z, player.y)
+        && nearDesk(player.x, player.z)
+      ) {
+        setFurnish(true);
+      }
+      if (furnish && !insideWhiteRoom(player.x, player.z, player.y)) setFurnish(false);
+    } else {
+      prevJournal = false;
+      prevFurnish = false;
+      prevEscape = false;
+      if (furnish) setFurnish(false);
+    }
 
     const muteKey = input.held('KeyM') || taps.has('KeyM');
     if (muteKey && !prevMute && phase !== 'title') hud.setSound(audio.toggleMute());
     prevMute = muteKey;
 
+    const inWhiteRoom = phase === 'play' && insideWhiteRoom(player.x, player.z, player.y);
+    if (inWhiteRoom && input.locked()) document.exitPointerLock?.();
+
     let attack = false;
-    if (phase === 'play' && !journal) {
-      if (pointer.primary && !input.locked()) input.lock();
+    if (phase === 'play' && !journal && !furnish) {
+      if (pointer.primary && !input.locked() && !inWhiteRoom) input.lock();
       else if (pointer.primary) attack = true;
       cameraYaw -= pointer.x * 0.0022;
       cameraPitch -= pointer.y * 0.0016;
@@ -319,7 +382,7 @@ export async function createGame(canvas, root) {
       iz += rightZ;
     }
     const wishLen = Math.hypot(ix, iz);
-    const allow = phase === 'play' && !journal;
+    const allow = phase === 'play' && !journal && !furnish;
     const moved = updatePlayer(player, dt, {
       allow,
       sprint: input.sprint(),
@@ -440,6 +503,8 @@ export async function createGame(canvas, root) {
       hud.setPrompt(promptText(events));
       hud.setChannel(channel > 0, channel, 'Charting');
       hud.setJournal(journal, entries());
+      hud.setFurnishButton(phase === 'play' && insideWhiteRoom(player.x, player.z, player.y) && !furnish);
+      hud.setFurnish(furnish, roomStyle);
       hud.drawMap({
         player,
         charted,
@@ -466,6 +531,10 @@ export async function createGame(canvas, root) {
       channelBroken = false;
       return;
     }
+    if (furnish) {
+      channel = 0;
+      return;
+    }
     if (!place || channelBroken) {
       channel = 0;
       return;
@@ -485,7 +554,11 @@ export async function createGame(canvas, root) {
 
   function promptText(events) {
     if (journal) return 'J — close the field notes';
-    if (insideWhiteRoom(player.x, player.z, player.y)) return 'North stair — down into the beastlands';
+    if (furnish) return 'C — close the furnish panel';
+    if (insideWhiteRoom(player.x, player.z, player.y)) {
+      if (nearDesk(player.x, player.z)) return 'E — furnish the room';
+      return 'North stair — down into the beastlands · C furnish';
+    }
     const tread = stairFloorAt(player.x, player.z);
     if (tread != null && player.y > heightAt(player.x, player.z) + 1.5) return 'Follow the stair down';
     const place = PLACES.find((item) => inChartRange(player.x, player.z, item));
@@ -507,6 +580,9 @@ export async function createGame(canvas, root) {
     phase = 'ending';
     endingT = 0;
     journal = false;
+    furnish = false;
+    hud.setFurnish(false, roomStyle);
+    hud.setFurnishButton(false);
     endingFrom.copy(camera.position);
     endingLookFrom.copy(lookCurrent);
     hud.setPhase('ending');
@@ -580,6 +656,8 @@ export async function createGame(canvas, root) {
         y: player.y,
         yaw: cameraYaw,
         journal,
+        furnish,
+        roomStyle: cloneStyle(roomStyle),
       };
     },
   };
