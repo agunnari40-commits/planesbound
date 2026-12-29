@@ -235,10 +235,10 @@ export async function createGame(canvas, root) {
   function poseCamera(yaw, pitch) {
     const indoors = insideWhiteRoom(player.x, player.z, player.y);
     const face = facingFromYaw(yaw);
-    const dist = indoors ? 3.15 : 6.7;
+    const dist = indoors ? 3.7 : 7.6;
     const distH = dist * Math.cos(pitch);
-    const lift = (indoors ? 1.15 : 1.5) + Math.sin(pitch) * (indoors ? 1.35 : 3.15);
-    lookDesired.set(player.x, player.y + 1.45, player.z);
+    const lift = (indoors ? 1.35 : 1.7) + Math.sin(pitch) * (indoors ? 1.45 : 3.35);
+    lookDesired.set(player.x, player.y + 1.15, player.z);
     camDesired.set(player.x - face.x * distH, player.y + lift, player.z - face.z * distH);
     const pulled = pullCamera(
       lookDesired.x,
