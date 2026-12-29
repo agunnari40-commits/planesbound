@@ -65,7 +65,6 @@ export function createWorld(scene, renderer, camera, particles) {
   sun.shadow.shadowNode = csm;
   scene.add(sun);
   scene.add(sun.target);
-  const highlights = [];
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.62;
@@ -128,33 +127,24 @@ export function createWorld(scene, renderer, camera, particles) {
     const z = ORCHARD.z + Math.sin(ang) * rad;
     trees.push(addGlassTree(scene, glassMat, x, z, scale));
   }
-  for (const tree of trees) highlights.push(...tree.userData.bright);
-
   const bell = buildBell();
   scene.add(bell.group);
   const spire = buildSpire();
   scene.add(spire.group);
-  highlights.push(spire.gem);
   markBloom(spire.gem.material);
   const arch = buildArch();
   scene.add(arch.group);
-  highlights.push(arch.shaft, ...arch.runes);
   markBloom(arch.shaft.material);
   for (const rune of arch.runes) markBloom(rune.material);
   const plinths = PLACES.map((place) => {
     const plinth = buildPlinth(place);
     scene.add(plinth.group);
-    highlights.push(plinth.beacon);
     markBloom(plinth.beacon.material);
     return plinth;
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
-  cairn.flame.traverse((obj) => {
-    if (obj.isMesh) highlights.push(obj);
-  });
   buildWaymarks(scene);
   const lamp = buildWhiteRoom(scene);
-  highlights.push(lamp);
   markBloom(lamp.material);
   scene.add(buildPool());
   buildStrata(scene);
@@ -262,7 +252,7 @@ export function createWorld(scene, renderer, camera, particles) {
 
   function bindShadows() {}
 
-  return { update, plinths, csm, highlights, bindShadows };
+  return { update, plinths, csm, bindShadows };
 }
 
 function buildSky() {
@@ -457,22 +447,18 @@ function addGlassTree(scene, material, x, z, scale) {
   trunk.castShadow = true;
   group.add(trunk);
   const shards = [];
-  const bright = [];
   for (let i = 0; i < 3; i += 1) {
     const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.52 * scale * (1 - i * 0.18), 1), material);
     shard.position.set(Math.sin(i * 2.2) * 0.18, (1.45 + i * 0.78) * scale, Math.cos(i * 1.7) * 0.12);
     group.add(shard);
     shards.push(shard);
-    bright.push(shard);
     const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * scale, 0.28 * scale), material);
     leaf.position.copy(shard.position);
     leaf.rotation.y = i;
     leaf.rotation.z = 0.4;
     group.add(leaf);
-    bright.push(leaf);
   }
   group.userData.shards = shards;
-  group.userData.bright = bright;
   scene.add(group);
   return group;
 }
