@@ -15,6 +15,8 @@ const SHALE = 0x66707a;
 const DUSK = 0x9e6657;
 const SAGE = 0x7d8566;
 const INK = 0x2c3338;
+const HIP_Y = 0.775;
+const SHOULDER_X = 0.158;
 const staffWorld = new THREE.Quaternion();
 
 export function buildSurveyor() {
@@ -34,7 +36,7 @@ export function buildSurveyor() {
 
   const group = new THREE.Group();
   const hips = new THREE.Group();
-  hips.position.y = 0.92;
+  hips.position.y = HIP_Y;
   group.add(hips);
 
   const torso = new THREE.Group();
@@ -145,7 +147,7 @@ export function poseSurveyor(rig, time, walk, speed, swingU) {
   const stride = Math.min(0.5, speed * 0.065);
   const idle = speed < 0.35 ? 1 : 0;
 
-  rig.hips.position.y = 0.92 + Math.abs(step) * 0.018 * Math.min(1, speed) + Math.sin(time * 1.6) * 0.008 * idle;
+  rig.hips.position.y = HIP_Y + Math.abs(step) * 0.018 * Math.min(1, speed) + Math.sin(time * 1.6) * 0.008 * idle;
   rig.torso.rotation.y = swingU * 0.22;
   rig.torso.rotation.x = speed * 0.02 + swingU * 0.05;
   rig.head.rotation.x = -0.02;
@@ -156,11 +158,11 @@ export function poseSurveyor(rig, time, walk, speed, swingU) {
   rig.hipR.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, step) * stride);
 
   rig.armL.rotation.x = -step * stride * 0.45 + 0.04;
-  rig.armL.rotation.z = 0.42;
+  rig.armL.rotation.z = -0.26;
   rig.armL.userData.elbow.rotation.x = 0.22;
 
   rig.armR.rotation.x = 0.02 + swingU * 0.85;
-  rig.armR.rotation.z = 0.38;
+  rig.armR.rotation.z = 0.3;
   rig.armR.userData.elbow.rotation.x = 0.12 + swingU * 0.35;
 
   const hand = rig.armR.userData.hand;
@@ -263,7 +265,11 @@ function leg(cloth, bootMat, x) {
 
 function arm(sleeve, handMat, side) {
   const shoulder = new THREE.Group();
-  shoulder.position.set(side * (side > 0 ? 0.3 : 0.24), 0.48, 0);
+  shoulder.position.set(side * SHOULDER_X, 0.48, 0);
+
+  const cap = mesh(new THREE.SphereGeometry(0.064, 12, 10), sleeve);
+  cap.scale.set(1.08, 0.9, 0.96);
+  shoulder.add(cap);
 
   const upper = mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.3, 12), sleeve);
   upper.position.y = -0.15;
