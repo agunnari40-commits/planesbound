@@ -8,7 +8,7 @@ Shale spurs on the steeper ground, and the stone shelf beside the orchard, adapt
 
 Limestone stacks in the shallows, and a natural arch east of the spire path, adapt the coast shapes and the bedding shader from [Bottle Sea](https://github.com/StarKnightt/bottle-sea) (MIT; see `licenses/bottle-sea.txt`). The bottle, the island, the village, and the soundtrack were not brought in.
 
-The picture is Three.js r187 (`0.187.0`, MIT) through `WebGLRenderer`. Contact shadows and a selective bloom (the ceiling lamp, orchard glass, the cairn flame, and the plinth beacons) come from [`postprocessing`](https://github.com/pmndrs/postprocessing) 6.39.6 (zlib; see `licenses/postprocessing.txt`). The white-room ceiling is a rect area light. Shore shadows are three cascaded shadow maps. Sky, sea, glass, flame, and caustic shaders stay GLSL.
+The picture is Three.js r187 (`0.187.0`, MIT) through `WebGPURenderer`. Where WebGPU is missing, that renderer falls back to WebGL 2. Sky, sea, glass, flame, caustic, shale, coast, ground, foliage, and the other custom surfaces are TSL. Ground-truth ambient occlusion, screen-space global illumination, and a selective bloom on the ceiling lamp, orchard glass, the cairn flame, and the plinth beacons come from Three’s own node post stack. The white-room ceiling is a rect area light. Shore shadows are three cascaded shadow maps.
 
 ## Install and play
 

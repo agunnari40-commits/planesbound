@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { SHELF, STRATA, heightAt } from './level.js';
 import { limestoneMaterial, stoneMaterial } from './materials.js';
+import { applyShaleWeather } from './nodes.js';
 
 const STRATA_SCALE = 28;
 
@@ -100,45 +101,6 @@ function shaleMap() {
   return map;
 }
 
-const WEATHER = `
- uniform sampler2D shaleMap;
- uniform float uStrataScale;
- vec3 strataPerturb;
- vec3 weatherRock(vec3 p, vec3 n, float r) {
-   vec3 wt = n * n;
-   wt *= wt;
-   wt /= dot(wt, vec3(1.0));
-   vec3 q = p + vec3(0.11 * p.z, 0.14 * p.x - 0.21 * p.z, -0.29 * p.x);
-   float lift = texture2D(shaleMap, vec2(0.73 * q.x - 0.54 * q.z, q.y) * 0.00186 * uStrataScale).a;
-   float fault = texture2D(shaleMap, vec2(q.x * 0.38 + 0.65 * q.z, q.y - 0.48 * q.x) * 0.00314 * uStrataScale).a;
-   q += vec3(0.77 * lift + fault, 0.48 * lift + 0.25 * fault, fault - 0.4 * lift) * 9.0;
-   vec3 uv = q * vec3(0.0104, 0.0128, 0.0095) * uStrataScale;
-   vec4 a = texture2D(shaleMap, uv.zy);
-   vec4 b = texture2D(shaleMap, uv.xz);
-   vec4 c = texture2D(shaleMap, uv.xy);
-   vec4 block = a * wt.x + b * wt.y + c * wt.z;
-   vec3 g = wt.x * vec3(0.0, a.g - 0.5, a.r - 0.5)
-     + wt.y * vec3(b.r - 0.5, 0.0, b.g - 0.5)
-     + wt.z * vec3(c.r - 0.5, c.g - 0.5, 0.0);
-   float detail = 1.0 - smoothstep(70.0, 555.0, r);
-   vec3 uv2 = vec3(q.x - 0.17 * q.y, q.y - 0.15 * q.x + 0.46 * q.z, q.z + 0.19 * q.y) * 0.067 * uStrataScale;
-   a = texture2D(shaleMap, uv2.zy);
-   b = texture2D(shaleMap, uv2.xz);
-   c = texture2D(shaleMap, uv2.xy);
-   vec4 chips = a * wt.x + b * wt.y + c * wt.z;
-   g += detail * 0.76 * (
-     wt.x * vec3(0.0, a.g - 0.5, a.r - 0.5)
-     + wt.y * vec3(b.r - 0.5, 0.0, b.g - 0.5)
-     + wt.z * vec3(c.r - 0.5, c.g - 0.5, 0.0)
-   );
-   strataPerturb = (g - n * dot(n, g)) * 1.56;
-   float recess = block.b * (0.65 + 0.54 * chips.b);
-   float strata = (0.35 + 1.12 * block.a) * (0.56 + 0.84 * chips.a);
-   float ao = clamp(0.05 + strata * (0.26 + recess) * (0.68 + 0.7 * lift), 0.14, 1.48);
-   return vec3(ao, 0.66 * block.a + 0.34 * chips.a, fault);
- }
-`;
-
 function shaleMaterial() {
   const material = new THREE.MeshStandardMaterial({
     color: 0xf3ecdf,
@@ -146,47 +108,7 @@ function shaleMaterial() {
     metalness: 0.04,
     vertexColors: true,
   });
-  material.customProgramCacheKey = () => 'vellum-shale-spur';
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.shaleMap = { value: shaleMap() };
-    shader.uniforms.uStrataScale = { value: STRATA_SCALE };
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying vec3 vStrataP;\nvarying vec3 vStrataN;',
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-          vStrataP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
-          mat3 strataIm = mat3(instanceMatrix);
-          vec3 spurN = normal / vec3(dot(strataIm[0], strataIm[0]), dot(strataIm[1], strataIm[1]), dot(strataIm[2], strataIm[2]));
-          vStrataN = mat3(modelMatrix) * strataIm * spurN;
-        #else
-          vStrataP = (modelMatrix * vec4(position, 1.0)).xyz;
-          vStrataN = mat3(modelMatrix) * normal;
-        #endif`,
-      );
-    shader.fragmentShader = `varying vec3 vStrataP;\nvarying vec3 vStrataN;\n${WEATHER}\n${shader.fragmentShader}`
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec3 rockN = normalize(vStrataN);
-        vec3 rock = weatherRock(vStrataP, rockN, length(cameraPosition - vStrataP));
-        vec3 bone = vec3(0.93, 0.88, 0.78);
-        vec3 shale = vec3(0.40, 0.44, 0.48);
-        vec3 dusk = vec3(0.62, 0.42, 0.34);
-        vec3 sage = vec3(0.50, 0.52, 0.40);
-        vec3 worn = mix(shale, bone, clamp(rock.y, 0.0, 1.0));
-        worn = mix(worn, dusk, smoothstep(0.42, 0.8, rock.z) * 0.62);
-        worn = mix(worn, sage, smoothstep(0.58, 0.9, rock.y) * 0.22);
-        worn *= clamp(rock.x, 0.42, 1.3);
-        worn = mix(worn, dusk * 0.72, clamp(length(strataPerturb) * 0.35, 0.0, 0.45));
-        diffuseColor.rgb *= worn;`,
-      );
-  };
-  return material;
+  return applyShaleWeather(material, shaleMap(), STRATA_SCALE);
 }
 
 function spurGeometry(seed) {

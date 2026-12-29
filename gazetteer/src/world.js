@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { CSM } from 'three/addons/csm/CSM.js';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
+import { archShaftMaterial, markBloom, seaMaterial, skyMaterial } from './nodes.js';
 import {
   ARCH,
   FIRE,
@@ -44,29 +45,26 @@ const SUN_OFFSET = new THREE.Vector3(-38, 30, 16);
 export function createWorld(scene, renderer, camera, particles) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  RectAreaLightUniformsLib.init();
-  const sunDirection = SUN_OFFSET.clone().negate().normalize();
-  const csm = new CSM({
-    camera,
-    parent: scene,
+  THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
+  const sun = new THREE.DirectionalLight(0xffe0c2, 2.75);
+  sun.position.copy(SUN_OFFSET);
+  sun.castShadow = true;
+  const shadowSize = renderer.backend?.isWebGPUBackend === true ? 2048 : 1024;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  sun.shadow.bias = -0.00018;
+  sun.shadow.normalBias = 0.045;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 2000;
+  const csm = new CSMShadowNode(sun, {
     cascades: 3,
     maxFar: 128,
     mode: 'practical',
-    shadowMapSize: 2048,
-    shadowBias: -0.00018,
-    lightDirection: sunDirection,
-    lightIntensity: 2.75,
-    lightNear: 1,
-    lightFar: 2000,
-    lightMargin: 200,
   });
-  csm.fade = true;
-  for (const light of csm.lights) {
-    light.color.set(0xffe0c2);
-    light.shadow.normalBias = 0.045;
-  }
-  csm.updateFrustums();
-  const highlights = [];
+  csm.fade = false;
+  csm.lightMargin = 200;
+  sun.shadow.shadowNode = csm;
+  scene.add(sun);
+  scene.add(sun.target);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.62;
@@ -78,7 +76,7 @@ export function createWorld(scene, renderer, camera, particles) {
   scene.add(sky);
 
   const sea = buildSea();
-  scene.add(sea.mesh);
+  scene.add(sea);
 
   const terrain = buildTerrain();
   scene.add(terrain);
@@ -129,28 +127,25 @@ export function createWorld(scene, renderer, camera, particles) {
     const z = ORCHARD.z + Math.sin(ang) * rad;
     trees.push(addGlassTree(scene, glassMat, x, z, scale));
   }
-  for (const tree of trees) highlights.push(...tree.userData.bright);
-
   const bell = buildBell();
   scene.add(bell.group);
   const spire = buildSpire();
   scene.add(spire.group);
-  highlights.push(spire.gem);
+  markBloom(spire.gem.material);
   const arch = buildArch();
   scene.add(arch.group);
-  highlights.push(arch.shaft, ...arch.runes);
+  markBloom(arch.shaft.material);
+  for (const rune of arch.runes) markBloom(rune.material);
   const plinths = PLACES.map((place) => {
     const plinth = buildPlinth(place);
     scene.add(plinth.group);
-    highlights.push(plinth.beacon);
+    markBloom(plinth.beacon.material);
     return plinth;
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
-  cairn.flame.traverse((obj) => {
-    if (obj.isMesh) highlights.push(obj);
-  });
   buildWaymarks(scene);
-  highlights.push(buildWhiteRoom(scene));
+  const lamp = buildWhiteRoom(scene);
+  markBloom(lamp.material);
   scene.add(buildPool());
   buildStrata(scene);
   buildCoast(scene);
@@ -177,18 +172,8 @@ export function createWorld(scene, renderer, camera, particles) {
   const dust = new THREE.Color(0xf3e6d2);
   const spark = new THREE.Color(0xd7f4f8);
   const focus = new THREE.Vector3();
-  const flame = flameMaterial();
-  const caustic = causticMaterial();
-
   function update(dt, state) {
     const time = state.time;
-    sky.material.uniforms.uTime.value = time;
-    sea.uniforms.uTime.value = time;
-    glassMat.uniforms.uTime.value = time;
-    flame.uniforms.uTime.value = time;
-    caustic.uniforms.uTime.value = time;
-    foliage.uniforms.uTime.value = time;
-    if (arch.shaft.userData.shader) arch.shaft.userData.shader.uniforms.uTime.value = time;
     bell.pivot.rotation.z = Math.sin(time * 0.65) * 0.07;
     cairn.flame.rotation.y = time * 0.8;
     for (const tree of trees) {
@@ -265,168 +250,24 @@ export function createWorld(scene, renderer, camera, particles) {
     }
   }
 
-  function bindShadows(root) {
-    root.traverse((obj) => {
-      const listed = obj.material;
-      if (!listed) return;
-      const materials = Array.isArray(listed) ? listed : [listed];
-      for (const material of materials) {
-        if (!material.isMeshStandardMaterial || material.userData.csmBound) continue;
-        material.userData.csmBound = true;
-        const previous = material.onBeforeCompile;
-        csm.setupMaterial(material);
-        if (previous) {
-          const csmHook = material.onBeforeCompile;
-          material.onBeforeCompile = (shader, gl) => {
-            previous(shader, gl);
-            csmHook(shader, gl);
-          };
-        }
-      }
-    });
-  }
+  function bindShadows() {}
 
-  return { update, plinths, csm, highlights, bindShadows };
+  return { update, plinths, csm, bindShadows };
 }
 
 function buildSky() {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uSun: { value: SUN_OFFSET.clone().normalize() },
-      uHorizon: { value: new THREE.Color(PALETTE.horizon) },
-      uZenith: { value: new THREE.Color(PALETTE.zenith) },
-      uMid: { value: new THREE.Color(PALETTE.midSky) },
-      uBelow: { value: new THREE.Color(PALETTE.below) },
-    },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vDir = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vDir;
-      uniform float uTime;
-      uniform vec3 uSun;
-      uniform vec3 uHorizon;
-      uniform vec3 uZenith;
-      uniform vec3 uMid;
-      uniform vec3 uBelow;
-      void main() {
-        vec3 dir = normalize(vDir);
-        float h = dir.y;
-        vec3 col = mix(uHorizon, uMid, smoothstep(-0.02, 0.22, h));
-        col = mix(col, uZenith, smoothstep(0.05, 0.78, h));
-        col = mix(uBelow, col, smoothstep(-0.22, 0.03, h));
-        float sunDot = max(dot(dir, uSun), 0.0);
-        col += vec3(1.0, 0.9, 0.7) * pow(sunDot, 420.0) * 1.7;
-        col += vec3(1.0, 0.72, 0.42) * pow(sunDot, 36.0) * 0.5;
-        col += vec3(0.86, 0.4, 0.26) * pow(sunDot, 5.0) * 0.4;
-        vec3 moonDir = normalize(vec3(0.42, 0.36, -0.58));
-        float moonDot = max(dot(dir, moonDir), 0.0);
-        col += vec3(0.86, 0.9, 1.0) * pow(moonDot, 480.0) * 1.15;
-        col += vec3(0.55, 0.62, 0.78) * pow(moonDot, 10.0) * 0.1;
-        vec3 cell = floor(dir * 210.0);
-        float n = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-        float star = step(0.993, n) * smoothstep(0.16, 0.5, h) * (1.0 - smoothstep(0.15, 0.8, sunDot));
-        col += vec3(0.9, 0.93, 1.0) * star * (0.4 + 0.6 * fract(n * 19.0));
-        vec2 cuv = dir.xz / max(dir.y, 0.08);
-        float c1 = sin(cuv.x * 1.6 + uTime * 0.018) * sin(cuv.y * 1.25 - uTime * 0.012);
-        float c2 = sin((cuv.x + cuv.y) * 3.1 + uTime * 0.02);
-        float bands = c1 * 0.55 + c2 * 0.35 + sin(cuv.x * 0.4 - cuv.y * 0.55) * 0.3;
-        float cloud = smoothstep(0.22, 0.82, bands);
-        cloud *= smoothstep(0.01, 0.12, h) * smoothstep(0.58, 0.2, h);
-        vec3 cloudCol = mix(vec3(0.98, 0.8, 0.68), vec3(0.62, 0.56, 0.66), smoothstep(0.12, 0.45, h));
-        col = mix(col, cloudCol, cloud * 0.4);
-        float haze = pow(1.0 - clamp(abs(h), 0.0, 1.0), 7.0);
-        col = mix(col, uHorizon, haze * 0.28);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), material);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial(PALETTE));
   sky.frustumCulled = false;
   return sky;
 }
 
 function buildSea() {
-  const uniforms = {
-    uTime: { value: 0 },
-    uSun: { value: SUN_OFFSET.clone().normalize() },
-  };
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    uniforms,
-    vertexShader: `
-      #include <common>
-      #include <fog_pars_vertex>
-      uniform float uTime;
-      varying float vWave;
-      varying vec3 vPos;
-      varying vec3 vNormalW;
-      void main() {
-        vec3 p = position;
-        float w = sin(p.x * 0.16 + uTime * 0.72) * 0.12;
-        w += cos(p.z * 0.13 - uTime * 0.52) * 0.09;
-        w += sin((p.x + p.z) * 0.31 + uTime * 1.15) * 0.04;
-        w += sin(p.x * 0.045 + p.z * 0.04 - uTime * 0.22) * 0.16;
-        float dx = cos(p.x * 0.16 + uTime * 0.72) * 0.16 * 0.12;
-        dx += cos((p.x + p.z) * 0.31 + uTime * 1.15) * 0.31 * 0.04;
-        float dz = -sin(p.z * 0.13 - uTime * 0.52) * 0.13 * 0.09;
-        dz += cos((p.x + p.z) * 0.31 + uTime * 1.15) * 0.31 * 0.04;
-        p.y += w;
-        vWave = w;
-        vNormalW = normalize(vec3(-dx, 1.0, -dz));
-        vec4 world = modelMatrix * vec4(p, 1.0);
-        vPos = world.xyz;
-        vec4 mvPosition = viewMatrix * world;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <fog_pars_fragment>
-      uniform vec3 uSun;
-      varying float vWave;
-      varying vec3 vPos;
-      varying vec3 vNormalW;
-      void main() {
-        vec3 N = normalize(vNormalW);
-        vec3 viewDir = normalize(cameraPosition - vPos);
-        float fres = pow(1.0 - max(dot(N, viewDir), 0.0), 2.6);
-        float isle = length(vPos.xz);
-        float deepK = smoothstep(22.0, 88.0, isle);
-        vec3 deep = vec3(0.05, 0.15, 0.19);
-        vec3 shallow = vec3(0.32, 0.5, 0.5);
-        vec3 col = mix(shallow, deep, deepK);
-        float shore = smoothstep(82.0, 64.0, isle) * smoothstep(46.0, 60.0, isle);
-        float foam = shore * smoothstep(0.0, 0.14, vWave + 0.06);
-        col = mix(col, vec3(0.94, 0.89, 0.8), foam * 0.8);
-        col = mix(col, vec3(0.92, 0.86, 0.76), smoothstep(0.1, 0.2, vWave) * 0.45);
-        vec3 halfV = normalize(uSun + viewDir);
-        float spec = pow(max(dot(N, halfV), 0.0), 160.0);
-        col += vec3(1.0, 0.86, 0.68) * spec * 0.55;
-        col = mix(col, vec3(0.9, 0.74, 0.64), fres * 0.32);
-        float alpha = mix(0.72, 0.92, deepK);
-        gl_FragColor = vec4(col, alpha);
-        #include <fog_fragment>
-      }
-    `,
-  });
   const geometry = new THREE.PlaneGeometry(900, 900, 48, 48);
   geometry.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(geometry, seaMaterial());
   mesh.position.y = -0.48;
   mesh.renderOrder = 2;
-  return { mesh, uniforms };
+  return mesh;
 }
 
 function buildTerrain() {
@@ -606,22 +447,18 @@ function addGlassTree(scene, material, x, z, scale) {
   trunk.castShadow = true;
   group.add(trunk);
   const shards = [];
-  const bright = [];
   for (let i = 0; i < 3; i += 1) {
     const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.52 * scale * (1 - i * 0.18), 1), material);
     shard.position.set(Math.sin(i * 2.2) * 0.18, (1.45 + i * 0.78) * scale, Math.cos(i * 1.7) * 0.12);
     group.add(shard);
     shards.push(shard);
-    bright.push(shard);
     const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * scale, 0.28 * scale), material);
     leaf.position.copy(shard.position);
     leaf.rotation.y = i;
     leaf.rotation.z = 0.4;
     group.add(leaf);
-    bright.push(leaf);
   }
   group.userData.shards = shards;
-  group.userData.bright = bright;
   scene.add(group);
   return group;
 }
@@ -818,25 +655,7 @@ function buildArch() {
     group.add(rune);
     runes.push(rune);
   }
-  const shaftMat = new THREE.MeshBasicMaterial({
-    color: 0xffc48a,
-    map: whiteMap(),
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  shaftMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = { value: 0 };
-    shader.fragmentShader = `uniform float uTime;\n${shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      float streak = 0.82 + 0.18 * sin(vMapUv.y * 36.0 - uTime * 2.2);
-      diffuseColor.rgb *= streak;`,
-    )}`;
-    shaft.userData.shader = shader;
-  };
+  const shaftMat = archShaftMaterial(whiteMap());
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.7, 9, 16, 1, true), shaftMat);
   shaft.position.y = 6.2;
   group.add(shaft);
@@ -940,6 +759,7 @@ function buildWhiteRoom(scene) {
     new THREE.BoxGeometry(2.4, 0.08, 1.6),
     new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
   );
+  markBloom(lamp.material);
   lamp.position.set(x, ceiling - 0.06, z);
   room.add(lamp);
   const panel = new THREE.RectAreaLight(0xfff7ef, 4, 2.4, 1.6);
