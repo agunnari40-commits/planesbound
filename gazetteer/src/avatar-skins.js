@@ -2277,6 +2277,7 @@ function addHeadExtras(head, kind, extras, cloth, accent, metal, glow, skin, pal
     const throat = mesh(new THREE.SphereGeometry(0.06, 8, 6), accent);
     throat.scale.set(1.1, 0.7, 0.8);
     throat.position.set(0, -0.1, -0.08);
+    throat.userData.seatIgnore = true;
     head.add(throat);
   }
   if (extras.has('carved-face') && kind !== 'idol') {
@@ -2474,6 +2475,7 @@ function waxDrip(head, mat) {
   for (const x of [-0.05, 0.04]) {
     const drip = mesh(new THREE.CapsuleGeometry(0.012, 0.08, 3, 6), mat);
     drip.position.set(x, -0.02, -0.08);
+    drip.userData.seatIgnore = true;
     head.add(drip);
   }
 }
@@ -2600,7 +2602,7 @@ function reseatHeadOnNeck(head, body) {
   seatInv.copy(head.matrixWorld).invert();
   let minY = Infinity;
   head.traverse((obj) => {
-    if (!obj.isMesh || !obj.geometry) return;
+    if (!obj.isMesh || !obj.geometry || obj.userData.seatIgnore) return;
     const geo = obj.geometry;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const bb = geo.boundingBox;
@@ -2646,6 +2648,7 @@ function jellyHead(head, glow, accent) {
   for (let i = 0; i < 4; i += 1) {
     const thread = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 5), accent);
     thread.position.set((i - 1.5) * 0.04, -0.08, 0.02);
+    thread.userData.seatIgnore = true;
     head.add(thread);
   }
 }
@@ -2839,6 +2842,7 @@ function rainHead(head, accent, glow) {
   for (let i = 0; i < 4; i += 1) {
     const drop = mesh(new THREE.SphereGeometry(0.015, 6, 5), glow);
     drop.position.set((i - 1.5) * 0.04, -0.08, -0.04);
+    drop.userData.seatIgnore = true;
     head.add(drop);
   }
 }
