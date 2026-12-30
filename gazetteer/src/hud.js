@@ -41,6 +41,15 @@ export function createHud(root) {
   const furnishOpen = q('#furnish-open');
   const furnishReset = q('#furnish-reset');
   const furnishClose = q('#furnish-close');
+  const skins = q('#skins');
+  const skinsOpen = q('#skins-open');
+  const skinsClose = q('#skins-close');
+  const skinsPrev = q('#skins-prev');
+  const skinsNext = q('#skins-next');
+  const skinsList = q('#skins-list');
+  const skinsName = q('#skins-name');
+  const skinsNote = q('#skins-note');
+  const skinsCount = q('#skins-count');
   const furnishGroups = {
     wall: { host: furnish.querySelector('[data-kind="wall"]'), items: WALLS },
     floor: { host: furnish.querySelector('[data-kind="floor"]'), items: FLOORS },
@@ -73,6 +82,8 @@ export function createHud(root) {
       if (phase !== 'play') {
         furnish.hidden = true;
         furnishOpen.hidden = true;
+        skins.hidden = true;
+        skinsOpen.hidden = true;
       }
     },
     setFade(on) {
@@ -183,6 +194,42 @@ export function createHud(root) {
           button.setAttribute('aria-pressed', button.dataset.id === style[kind] ? 'true' : 'false');
         }
       }
+    },
+    setSkinsButton(visible) {
+      skinsOpen.hidden = !visible;
+    },
+    setSkins(open, catalog, currentId) {
+      skins.hidden = !open;
+      if (!open || !catalog) return;
+      const current = catalog.find((item) => item.id === currentId) || catalog[0];
+      skinsName.textContent = current.name;
+      skinsNote.textContent = current.unlockableLater
+        ? `${current.note} Marked for a later unlock.`
+        : current.note;
+      skinsCount.textContent = `${catalog.findIndex((item) => item.id === current.id) + 1} of ${catalog.length}`;
+      if (!skinsList.childElementCount) {
+        for (const item of catalog) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.id = item.id;
+          button.textContent = item.name;
+          skinsList.appendChild(button);
+        }
+      }
+      for (const button of skinsList.children) {
+        button.setAttribute('aria-pressed', button.dataset.id === current.id ? 'true' : 'false');
+      }
+    },
+    bindSkins({ onOpen, onClose, onPrev, onNext, onPick }) {
+      skinsOpen.addEventListener('click', onOpen);
+      skinsClose.addEventListener('click', onClose);
+      skinsPrev.addEventListener('click', onPrev);
+      skinsNext.addEventListener('click', onNext);
+      skinsList.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-id]');
+        if (!button) return;
+        onPick(button.dataset.id);
+      });
     },
     bindFurnish({ onOpen, onClose, onReset, onPick }) {
       furnishOpen.addEventListener('click', onOpen);

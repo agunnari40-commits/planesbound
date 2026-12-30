@@ -49,7 +49,8 @@ import {
 } from './room-style.js';
 import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
-import { createPlayer, resetPlayer, staffActive, staffFacing, updatePlayer } from './player.js';
+import { applyPlayerSkin, createPlayer, resetPlayer, staffActive, staffFacing, updatePlayer } from './player.js';
+import { SKINS, cycleSkinId, loadSkinId, skinById } from './skins.js';
 import { createWorld } from './world.js';
 
 const INTRO_SECONDS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.7 : 5.5;
@@ -78,7 +79,9 @@ export async function createGame(canvas, root) {
   scene.add(player.group);
   const hazards = createHazards(scene);
   world.bindShadows(scene);
-  const framePipe = createFrame(renderer, scene, camera, webgpu);
+  const frameState = createFrame(renderer, scene, camera, webgpu);
+  const framePipe = frameState.pipeline;
+  const depthless = frameState.depthless;
   const audio = createAudio();
   const input = createInput(canvas);
   const hud = createHud(root);
@@ -114,13 +117,18 @@ export async function createGame(canvas, root) {
   let channelBroken = false;
   let journal = false;
   let furnish = false;
+  let skinsOpen = false;
   let roomStyle = loadRoomStyle();
+  let skinId = loadSkinId();
   let sticky = null;
   let trauma = 0;
   let stepAcc = 0;
   let healAcc = 0;
   let prevJournal = false;
   let prevFurnish = false;
+  let prevSkins = false;
+  let prevSkinPrev = false;
+  let prevSkinNext = false;
   let prevMute = false;
   let prevEnter = false;
   let prevEscape = false;
@@ -140,9 +148,29 @@ export async function createGame(canvas, root) {
     furnish = open && phase === 'play' && insideWhiteRoom(player.x, player.z, player.y);
     if (furnish) {
       journal = false;
+      skinsOpen = false;
       if (document.pointerLockElement) document.exitPointerLock?.();
     }
     hud.setFurnish(furnish, roomStyle);
+    hud.setSkins(skinsOpen, SKINS, skinId);
+  }
+
+  function setSkins(open) {
+    skinsOpen = open && phase === 'play';
+    if (skinsOpen) {
+      journal = false;
+      furnish = false;
+      hud.setFurnish(false, roomStyle);
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    }
+    hud.setSkins(skinsOpen, SKINS, skinId);
+  }
+
+  function pickSkin(id) {
+    const previous = player.group;
+    skinId = applyPlayerSkin(player, id, scene);
+    refreshDepthless(depthless, previous, player.group);
+    hud.setSkins(skinsOpen, SKINS, skinId);
   }
 
   hud.bindFurnish({
@@ -151,7 +179,17 @@ export async function createGame(canvas, root) {
     onReset: () => applyRoom(cloneStyle(DEFAULT_STYLE)),
     onPick: (kind, id) => applyRoom({ ...roomStyle, [kind]: id }),
   });
+  hud.bindSkins({
+    onOpen: () => setSkins(true),
+    onClose: () => setSkins(false),
+    onPrev: () => pickSkin(cycleSkinId(skinId, -1)),
+    onNext: () => pickSkin(cycleSkinId(skinId, 1)),
+    onPick: (id) => pickSkin(id),
+  });
   world.applyRoomStyle(roomStyle);
+  const beforeSkin = player.group;
+  applyPlayerSkin(player, skinId, scene);
+  refreshDepthless(depthless, beforeSkin, player.group);
 
   resize();
   hud.setPhase('title');
@@ -188,6 +226,7 @@ export async function createGame(canvas, root) {
     channelBroken = false;
     journal = false;
     furnish = false;
+    skinsOpen = false;
     sticky = null;
     trauma = 0;
     healAcc = 0;
@@ -204,6 +243,8 @@ export async function createGame(canvas, root) {
     hud.setJournal(false, []);
     hud.setFurnish(false, roomStyle);
     hud.setFurnishButton(false);
+    hud.setSkins(false, SKINS, skinId);
+    hud.setSkinsButton(false);
     hud.setLesson('');
     hud.hideBanner();
     refreshObjective();
@@ -314,14 +355,27 @@ export async function createGame(canvas, root) {
       const journalKey = input.held('KeyJ') || taps.has('KeyJ');
       if (journalKey && !prevJournal) {
         journal = !journal;
-        if (journal) setFurnish(false);
+        if (journal) {
+          setFurnish(false);
+          setSkins(false);
+        }
       }
       prevJournal = journalKey;
       const furnishKey = input.held('KeyC') || taps.has('KeyC');
       if (furnishKey && !prevFurnish) setFurnish(!furnish);
       prevFurnish = furnishKey;
+      const skinsKey = input.held('KeyK') || taps.has('KeyK');
+      if (skinsKey && !prevSkins) setSkins(!skinsOpen);
+      prevSkins = skinsKey;
+      const skinPrev = input.held('BracketLeft') || taps.has('BracketLeft');
+      if (skinPrev && !prevSkinPrev) pickSkin(cycleSkinId(skinId, -1));
+      prevSkinPrev = skinPrev;
+      const skinNext = input.held('BracketRight') || taps.has('BracketRight');
+      if (skinNext && !prevSkinNext) pickSkin(cycleSkinId(skinId, 1));
+      prevSkinNext = skinNext;
       const escape = input.held('Escape') || taps.has('Escape');
       if (escape && !prevEscape && furnish) setFurnish(false);
+      if (escape && !prevEscape && skinsOpen) setSkins(false);
       prevEscape = escape;
       if (
         taps.has('KeyE')
@@ -335,8 +389,12 @@ export async function createGame(canvas, root) {
     } else {
       prevJournal = false;
       prevFurnish = false;
+      prevSkins = false;
+      prevSkinPrev = false;
+      prevSkinNext = false;
       prevEscape = false;
       if (furnish) setFurnish(false);
+      if (skinsOpen) setSkins(false);
     }
 
     const muteKey = input.held('KeyM') || taps.has('KeyM');
@@ -347,7 +405,7 @@ export async function createGame(canvas, root) {
     if (inWhiteRoom && input.locked()) document.exitPointerLock?.();
 
     let attack = false;
-    if (phase === 'play' && !journal && !furnish) {
+    if (phase === 'play' && !journal && !furnish && !skinsOpen) {
       if (pointer.primary && !input.locked() && !inWhiteRoom) input.lock();
       else if (pointer.primary) attack = true;
       cameraYaw -= pointer.x * 0.0022;
@@ -505,6 +563,8 @@ export async function createGame(canvas, root) {
       hud.setJournal(journal, entries());
       hud.setFurnishButton(phase === 'play' && insideWhiteRoom(player.x, player.z, player.y) && !furnish);
       hud.setFurnish(furnish, roomStyle);
+      hud.setSkinsButton(phase === 'play' && !skinsOpen);
+      hud.setSkins(skinsOpen, SKINS, skinId);
       hud.drawMap({
         player,
         charted,
@@ -555,6 +615,7 @@ export async function createGame(canvas, root) {
   function promptText(events) {
     if (journal) return 'J — close the field notes';
     if (furnish) return 'C — close the furnish panel';
+    if (skinsOpen) return `K — close skins · ${skinById(skinId).name}`;
     if (insideWhiteRoom(player.x, player.z, player.y)) {
       if (nearDesk(player.x, player.z)) return 'E — furnish the room';
       return 'North stair — down into the beastlands · C furnish';
@@ -581,8 +642,11 @@ export async function createGame(canvas, root) {
     endingT = 0;
     journal = false;
     furnish = false;
+    skinsOpen = false;
     hud.setFurnish(false, roomStyle);
     hud.setFurnishButton(false);
+    hud.setSkins(false, SKINS, skinId);
+    hud.setSkinsButton(false);
     endingFrom.copy(camera.position);
     endingLookFrom.copy(lookCurrent);
     hud.setPhase('ending');
@@ -657,6 +721,10 @@ export async function createGame(canvas, root) {
         yaw: cameraYaw,
         journal,
         furnish,
+        skinsOpen,
+        skinId,
+        skinName: skinById(skinId).name,
+        skinCount: SKINS.length,
         roomStyle: cloneStyle(roomStyle),
       };
     },
@@ -671,7 +739,8 @@ function createFrame(renderer, scene, camera, webgpu) {
     normal: packNormalToRGB(normalView),
     bloomIntensity: float(0),
   }));
-  hideDuring(effectPass, depthlessObjects(scene));
+  const depthless = depthlessObjects(scene);
+  hideDuring(effectPass, depthless);
 
   const beautyPass = pass(scene, camera);
   beautyPass.setMRT(mrt({
@@ -710,7 +779,29 @@ function createFrame(renderer, scene, camera, webgpu) {
   const glow = bloom(sceneColor.mul(bloomMask), 0.55, 0.45, 0.12);
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputNode = vec4(add(lit, glow.rgb), sceneColor.a);
-  return pipeline;
+  return { pipeline, depthless };
+}
+
+function refreshDepthless(list, previous, next) {
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (!list[i].parent || belongsTo(previous, list[i])) list.splice(i, 1);
+  }
+  if (!next) return;
+  next.traverse((obj) => {
+    if (!obj.isMesh && !obj.isPoints) return;
+    const listed = obj.material;
+    const materials = Array.isArray(listed) ? listed : [listed];
+    if (materials.some((material) => material && material.depthWrite === false)) list.push(obj);
+  });
+}
+
+function belongsTo(root, obj) {
+  let node = obj;
+  while (node) {
+    if (node === root) return true;
+    node = node.parent;
+  }
+  return false;
 }
 
 function depthlessObjects(scene) {

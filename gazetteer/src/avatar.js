@@ -9,6 +9,8 @@ import {
   skinMaterial,
   woodMaterial,
 } from './materials.js';
+import { buildSkinAvatar, poseSkinAvatar } from './avatar-skins.js';
+import { DEFAULT_SKIN_ID, KEPT_SKIN_ID, skinById } from './skins.js';
 
 const BONE = 0xede0c7;
 const SHALE = 0x66707a;
@@ -139,7 +141,36 @@ export function buildSurveyor() {
   ground.position.y = 0.04;
   group.add(ground);
 
-  return { group, cloak, cloakMat, hips, torso, head, hipL, hipR, armL, armR, staffPivot, arc };
+  return {
+    group,
+    cloak,
+    cloakMat,
+    hips,
+    torso,
+    head,
+    hipL,
+    hipR,
+    armL,
+    armR,
+    staffPivot,
+    arc,
+    hipY: HIP_Y,
+    skinId: KEPT_SKIN_ID,
+  };
+}
+
+export function buildAvatar(id = DEFAULT_SKIN_ID) {
+  const spec = skinById(id);
+  if (spec.id === KEPT_SKIN_ID) return buildSurveyor();
+  return buildSkinAvatar(spec.id);
+}
+
+export function poseAvatar(rig, time, walk, speed, swingU) {
+  if (rig.skinId === KEPT_SKIN_ID) {
+    poseSurveyor(rig, time, walk, speed, swingU);
+    return;
+  }
+  poseSkinAvatar(rig, time, walk, speed, swingU);
 }
 
 export function poseSurveyor(rig, time, walk, speed, swingU) {

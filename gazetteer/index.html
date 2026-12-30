@@ -41,6 +41,7 @@
             <li><kbd>E</kbd> hold to chart</li>
             <li><kbd>J</kbd> field notes</li>
             <li><kbd>C</kbd> furnish the white room</li>
+            <li><kbd>K</kbd> choose a surveyor skin · <kbd>[</kbd> <kbd>]</kbd> cycle</li>
           </ul>
           <button type="button" id="begin">Take up the staff</button>
           <p class="fine">Enter also begins. Click the view to look around.</p>
@@ -87,9 +88,10 @@
           <p id="heal-note" hidden></p>
         </section>
         <canvas id="map" width="360" height="360" aria-hidden="true"></canvas>
-        <p id="controls-hint">WASD move · ← → turn · ↑ ↓ move · Space strike · hold E chart · J notes · C furnish · M mute</p>
+        <p id="controls-hint">WASD move · ← → turn · ↑ ↓ move · Space strike · hold E chart · J notes · C furnish · K skins · M mute</p>
         <p id="sound" hidden>Sound off</p>
         <button type="button" id="furnish-open" hidden>Furnish the room</button>
+        <button type="button" id="skins-open" hidden>Skins</button>
         <aside id="furnish" hidden>
           <p class="kicker">White room</p>
           <h2>Furnish the room</h2>
@@ -114,6 +116,19 @@
             <button type="button" id="furnish-reset">Restore the white</button>
             <button type="button" id="furnish-close">Close</button>
           </div>
+        </aside>
+        <aside id="skins" hidden>
+          <p class="kicker">Surveyor</p>
+          <h2 id="skins-name">Skin</h2>
+          <p class="fine" id="skins-note"></p>
+          <p class="fine" id="skins-count"></p>
+          <div class="skins-nav">
+            <button type="button" id="skins-prev">Previous</button>
+            <button type="button" id="skins-next">Next</button>
+            <button type="button" id="skins-close">Close</button>
+          </div>
+          <div id="skins-list" class="skins-list"></div>
+          <p class="fine">K closes. [ and ] cycle. The choice stays after you leave. Walking, the north door, and charting stay open.</p>
         </aside>
         <aside id="journal" hidden>
           <p class="kicker">Field notes</p>
