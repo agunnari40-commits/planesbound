@@ -116,8 +116,14 @@ function flashAvatar(player, intensity) {
         mat.userData.restIntensity = mat.emissiveIntensity;
       }
       if (intensity > 0) {
-        mat.emissive.setHex(0x6a1c14);
-        mat.emissiveIntensity = Math.max(intensity, mat.userData.restIntensity);
+        const glowing = mat.userData.restEmissive !== 0 && mat.userData.restIntensity > 0;
+        if (glowing) {
+          mat.emissive.setHex(mat.userData.restEmissive);
+          mat.emissiveIntensity = mat.userData.restIntensity;
+        } else {
+          mat.emissive.setHex(0x6a1c14);
+          mat.emissiveIntensity = intensity;
+        }
       } else {
         mat.emissive.setHex(mat.userData.restEmissive);
         mat.emissiveIntensity = mat.userData.restIntensity;
