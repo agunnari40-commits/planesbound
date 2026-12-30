@@ -61,6 +61,7 @@ export function buildSkinAvatar(id = DEFAULT_SKIN_ID) {
   cloakMat.side = THREE.DoubleSide;
   const cloak = addCloak(torso, spec, extras, cloakMat, accent);
   addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, metal, glow, pal);
+  reseatHeadOnNeck(head, body);
 
   const hipL = leg(pants, bootMat, -0.08 * body.bulk, body, extras);
   const hipR = leg(pants, bootMat, 0.08 * body.bulk, body, extras);
@@ -176,9 +177,9 @@ const OVERLAY_HEADS = new Set([
   'desert-wrap', 'night-hood', 'orchard-wreath', 'bell-cap', 'rain-hood', 'kelp-cut', 'tide-hat', 'glass-visor',
   'meridia-cap', 'binder-hat', 'dusk-hood', 'moss-hood', 'moon-hood', 'storm-hood', 'ledger-hat', 'chef',
   'potter', 'glass-pipe', 'thatch', 'falcon', 'spyglass', 'rake', 'cairn', 'lantern-pole', 'bell-rope',
-  'folded-map', 'ink-vat', 'wax-block', 'compass-tools', 'spire-needle', 'ink-helm', 'salt-helm', 'reed-helm',
+  'compass-tools', 'spire-needle', 'ink-helm', 'salt-helm', 'reed-helm',
   'coral-helm', 'ember-helm', 'frost-helm', 'sun-helm', 'thorn-helm', 'pearl-helm', 'amber-helm', 'quartz-helm',
-  'drowned', 'prayer-wheel', 'compass-tools',
+  'drowned', 'prayer-wheel', 'helm-glass',
 ]);
 
 function headSeatY(spec, body) {
@@ -617,7 +618,7 @@ function addHead(head, kind, body, pal, skin, cloth, accent, metal, glow, extras
       tallEars(head, accent, 0.22);
       break;
     case 'swan':
-      longNeckBird(head, cloth, accent, 0.22, 0.1);
+      swanHead(head, cloth, accent);
       break;
     case 'penguin':
       penguinHead(head, cloth, accent);
@@ -659,9 +660,8 @@ function addHead(head, kind, body, pal, skin, cloth, accent, metal, glow, extras
       crest(head, accent);
       break;
     case 'peacock':
-      birdHead(head, skin, accent, 0.1);
-      crest(head, accent);
-      cranium(head, cloth, 1, 1, 1);
+      birdHead(head, cloth, accent, 0.12);
+      crest(head, glow);
       break;
     case 'dragonfly':
       bugHead(head, skin, accent, false);
@@ -1019,15 +1019,18 @@ function addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, me
     pack.position.set(0, 0.32 * body.limb, 0.16);
     torso.add(pack);
   }
-  if (extras.has('tail-bushy') || extras.has('tail-puff') || extras.has('tail-thin') || extras.has('tail-thick') || extras.has('tail-fan')) {
+  if (extras.has('tail-bushy') || extras.has('tail-puff') || extras.has('tail-thin') || extras.has('tail-thick')) {
     const thick = extras.has('tail-thick') || extras.has('tail-bushy');
     const tail = mesh(
-      extras.has('tail-fan') ? new THREE.ConeGeometry(0.1, 0.22, 8) : new THREE.CapsuleGeometry(thick ? 0.05 : 0.025, thick ? 0.28 : 0.34, 4, 8),
+      new THREE.CapsuleGeometry(thick ? 0.05 : 0.025, thick ? 0.28 : 0.34, 4, 8),
       accent,
     );
     tail.position.set(0, 0.02, 0.2);
-    tail.rotation.x = extras.has('tail-fan') ? 0.8 : 1.1;
+    tail.rotation.x = 1.1;
     hips.add(tail);
+  }
+  if (extras.has('tail-fan')) {
+    addPlumeFan(hips, cloth, accent, { count: 9, length: 0.36, spread: 1.85, lift: 0.04, eyes: false });
   }
   if (extras.has('wings-fold')) {
     for (const side of [-1, 1]) {
@@ -1189,7 +1192,7 @@ function addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, me
     scope.position.set(0.1, 0.42, -0.12);
     torso.add(scope);
   }
-  if (extras.has('goggles')) {
+  if (extras.has('goggles') && spec.head !== 'glass-pipe') {
     const g = mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 10), metal);
     g.position.set(0, 0.78, -0.1);
     torso.add(g);
@@ -1767,6 +1770,9 @@ function riteMask(head, cloth, accent) {
 }
 
 function candleHead(head, accent, glow) {
+  const stem = mesh(new THREE.CylinderGeometry(0.04, 0.052, 0.28, 8), accent);
+  stem.position.y = -0.12;
+  head.add(stem);
   const wax = mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 10), accent);
   wax.position.y = 0.08;
   head.add(wax);
@@ -2195,14 +2201,16 @@ function addConstructTorso(torso, spec, body, cloth, accent, metal) {
     return true;
   }
   if (spec.head === 'chest' || spec.id === 'chest-mimic') {
-    const box = mesh(new THREE.BoxGeometry(0.36 * b, 0.28 * limb, 0.24 * b), cloth);
-    box.position.y = 0.22 * limb;
+    const height = 0.52 * limb;
+    const box = mesh(new THREE.BoxGeometry(0.36 * b, height, 0.24 * b), cloth);
+    box.position.y = 0.04 + height * 0.5;
     torso.add(box);
     return true;
   }
   if (spec.head === 'barrel' || spec.id === 'barrel-stout') {
-    const barrel = mesh(new THREE.CylinderGeometry(0.18 * b, 0.16 * b, 0.42 * limb, 12), cloth);
-    barrel.position.y = 0.24 * limb;
+    const height = 0.52 * limb;
+    const barrel = mesh(new THREE.CylinderGeometry(0.18 * b, 0.16 * b, height, 12), cloth);
+    barrel.position.y = 0.04 + height * 0.5;
     torso.add(barrel);
     return true;
   }
@@ -2413,13 +2421,7 @@ function addNamedExtras(torso, hips, head, spec, body, extras, cloth, accent, me
     }
   }
   if (extras.has('fan-tail')) {
-    for (let i = 0; i < 5; i += 1) {
-      const feather = mesh(new THREE.SphereGeometry(0.05, 8, 6), i % 2 ? glow : accent);
-      feather.scale.set(0.35, 1.4, 0.2);
-      feather.position.set((i - 2) * 0.05, 0.08, 0.2);
-      feather.rotation.x = 0.6;
-      hips.add(feather);
-    }
+    addPlumeFan(hips, accent, glow, { count: 11, length: 0.5, spread: 2.35, lift: 0.1, eyes: true });
   }
   if (extras.has('chimney')) {
     const pipe = mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8), cloth);
@@ -2545,6 +2547,76 @@ function longNeckBird(head, cloth, accent, neckH, beakLen) {
   beak.rotation.x = Math.PI / 2;
   beak.position.set(0, neckH * 0.82, -0.1);
   head.add(beak);
+}
+
+function swanHead(head, cloth, accent) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.0, 0.02),
+    new THREE.Vector3(0.05, 0.16, 0.14),
+    new THREE.Vector3(-0.07, 0.34, 0.02),
+    new THREE.Vector3(0.06, 0.52, -0.16),
+    new THREE.Vector3(0.04, 0.66, -0.28),
+  ]);
+  const neck = mesh(new THREE.TubeGeometry(curve, 24, 0.04, 8, false), cloth);
+  head.add(neck);
+  cranium(head, cloth, 0.7, 0.76, 1.08, 0.68);
+  const skull = head.children[head.children.length - 1];
+  skull.position.set(0.04, 0.68, -0.3);
+  const mask = mesh(new THREE.SphereGeometry(0.048, 8, 6), accent);
+  mask.scale.set(1.15, 0.7, 0.95);
+  mask.position.set(0.04, 0.69, -0.4);
+  head.add(mask);
+  const beak = mesh(new THREE.ConeGeometry(0.03, 0.22, 6), accent);
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0.04, 0.67, -0.54);
+  head.add(beak);
+}
+
+function addPlumeFan(hips, primary, secondary, { count, length, spread, lift, eyes }) {
+  for (let i = 0; i < count; i += 1) {
+    const t = count === 1 ? 0.5 : i / (count - 1);
+    const ang = (t - 0.5) * spread;
+    const feather = mesh(new THREE.SphereGeometry(0.05, 8, 6), i % 2 ? secondary : primary);
+    feather.scale.set(0.32, length / 0.1, 0.14);
+    feather.position.set(Math.sin(ang) * 0.26, 0.1 + lift + Math.cos(ang * 0.7) * 0.1, 0.28);
+    feather.rotation.z = -ang * 0.85;
+    feather.rotation.x = 0.42;
+    hips.add(feather);
+    if (eyes) {
+      const eye = mesh(new THREE.SphereGeometry(0.03, 8, 6), secondary);
+      eye.scale.set(1, 1.15, 0.45);
+      eye.position.set(Math.sin(ang) * 0.34, 0.22 + lift + Math.cos(ang * 0.7) * 0.12, 0.32);
+      hips.add(eye);
+    }
+  }
+}
+
+const seatCorner = new THREE.Vector3();
+const seatInv = new THREE.Matrix4();
+
+function reseatHeadOnNeck(head, body) {
+  head.position.y = 0;
+  head.updateMatrixWorld(true);
+  seatInv.copy(head.matrixWorld).invert();
+  let minY = Infinity;
+  head.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const geo = obj.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    if (!bb) return;
+    for (const x of [bb.min.x, bb.max.x]) {
+      for (const y of [bb.min.y, bb.max.y]) {
+        for (const z of [bb.min.z, bb.max.z]) {
+          seatCorner.set(x, y, z).applyMatrix4(obj.matrixWorld).applyMatrix4(seatInv);
+          if (seatCorner.y < -0.22) continue;
+          if (seatCorner.y < minY) minY = seatCorner.y;
+        }
+      }
+    }
+  });
+  const neckTop = 0.56 * body.limb + 0.06;
+  head.position.y = Number.isFinite(minY) ? neckTop - minY - 0.02 : neckTop + 0.09;
 }
 
 function penguinHead(head, cloth, accent) {
