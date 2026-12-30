@@ -47,19 +47,20 @@ export function buildSkinAvatar(id = DEFAULT_SKIN_ID) {
   hips.add(torso);
   addTorso(torso, spec, body, cloth, pants, accent, metal, skin);
 
-  const neck = mesh(new THREE.CylinderGeometry(0.046 * body.bulk, 0.056 * body.bulk, 0.1, 10), skin);
-  neck.position.y = 0.58 * body.limb;
+  const neckMat = usesSolidTorso(spec) ? cloth : skin;
+  const neck = mesh(new THREE.CylinderGeometry(0.046 * body.bulk, 0.056 * body.bulk, 0.12, 10), neckMat);
+  neck.position.y = 0.56 * body.limb;
   torso.add(neck);
 
   const head = new THREE.Group();
-  head.position.y = 0.72 * body.limb;
+  head.position.y = headSeatY(spec, body);
   torso.add(head);
   addHead(head, spec.head, body, pal, skin, cloth, accent, metal, glow, extras);
 
   const cloakMat = clothMaterial(pal.cloth);
   cloakMat.side = THREE.DoubleSide;
   const cloak = addCloak(torso, spec, extras, cloakMat, accent);
-  addTorsoExtras(torso, hips, spec, body, extras, cloth, accent, metal, glow, pal);
+  addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, metal, glow, pal);
 
   const hipL = leg(pants, bootMat, -0.08 * body.bulk, body, extras);
   const hipR = leg(pants, bootMat, 0.08 * body.bulk, body, extras);
@@ -155,18 +156,65 @@ export function poseSkinAvatar(rig, time, walk, speed, swingU) {
   if (orbs) orbs.rotation.y = time * 1.4;
 }
 
+function usesBlockTorso(spec) {
+  return spec.body === 'block' || spec.head === 'golem' || spec.head === 'idol' || spec.head === 'salt' || spec.head === 'totem' || spec.head === 'obelisk' || spec.head === 'wall';
+}
+
+function usesRoundTorso(spec) {
+  return spec.body === 'round' || spec.head === 'barrel' || spec.head === 'chest' || spec.head === 'urchin' || spec.head === 'jelly' || spec.head === 'sheet';
+}
+
+function usesSolidTorso(spec) {
+  return usesBlockTorso(spec) || usesRoundTorso(spec);
+}
+
+const SOLID_HEADS = new Set(['golem', 'gear-head', 'idol', 'salt', 'totem', 'obelisk', 'chest', 'barrel']);
+
+function headSeatY(spec, body) {
+  if (!usesSolidTorso(spec) && !SOLID_HEADS.has(spec.head)) return 0.72 * body.limb;
+  const neckTop = 0.56 * body.limb + 0.06;
+  if (spec.head === 'chest') return neckTop + headBottomOffset('chest') - 0.07;
+  return neckTop + headBottomOffset(spec.head) - 0.02;
+}
+
+function headBottomOffset(kind) {
+  switch (kind) {
+    case 'golem':
+    case 'idol':
+    case 'salt':
+    case 'totem':
+      return 0.09;
+    case 'gear-head':
+      return 0.08;
+    case 'obelisk':
+      return 0.02;
+    case 'chest':
+      return 0.07;
+    case 'barrel':
+      return 0.08;
+    default:
+      return 0.1;
+  }
+}
+
 function addTorso(torso, spec, body, cloth, pants, accent, metal, skin) {
   const b = body.bulk;
-  if (spec.body === 'block' || spec.head === 'golem' || spec.head === 'idol' || spec.head === 'salt' || spec.head === 'totem' || spec.head === 'obelisk' || spec.head === 'wall') {
-    const chest = mesh(new THREE.BoxGeometry(0.34 * b, 0.42 * body.limb, 0.22 * b), spec.head === 'salt' ? accent : cloth);
-    chest.position.y = 0.28 * body.limb;
+  if (usesBlockTorso(spec)) {
+    const bottom = 0.02;
+    const top = 0.56 * body.limb + 0.02;
+    const height = Math.max(0.42 * body.limb, top - bottom);
+    const chest = mesh(new THREE.BoxGeometry(0.34 * b, height, 0.22 * b), spec.head === 'salt' ? accent : cloth);
+    chest.position.y = bottom + height / 2;
     torso.add(chest);
     return;
   }
-  if (spec.body === 'round' || spec.head === 'barrel' || spec.head === 'chest' || spec.head === 'urchin' || spec.head === 'jelly' || spec.head === 'sheet') {
-    const chest = mesh(new THREE.SphereGeometry(0.2 * b, 14, 12), cloth);
-    chest.scale.set(1.05, 1.2, 0.9);
-    chest.position.y = 0.28 * body.limb;
+  if (usesRoundTorso(spec)) {
+    const radius = 0.2 * b;
+    const bottom = 0.04;
+    const top = 0.56 * body.limb + 0.05;
+    const chest = mesh(new THREE.SphereGeometry(radius, 14, 12), cloth);
+    chest.scale.set(1.05, (top - bottom) / (radius * 2), 0.9);
+    chest.position.y = (top + bottom) / 2;
     torso.add(chest);
     return;
   }
@@ -193,9 +241,11 @@ function addTorso(torso, spec, body, cloth, pants, accent, metal, skin) {
 
 function addHead(head, kind, body, pal, skin, cloth, accent, metal, glow, extras) {
   const s = body.head;
-  const skull = mesh(new THREE.SphereGeometry(0.12 * s, 14, 12), skin);
-  skull.scale.set(0.94, 1.05, 0.96);
-  head.add(skull);
+  if (!SOLID_HEADS.has(kind)) {
+    const skull = mesh(new THREE.SphereGeometry(0.12 * s, 14, 12), skin);
+    skull.scale.set(0.94, 1.05, 0.96);
+    head.add(skull);
+  }
 
   switch (kind) {
     case 'point-hat':
@@ -549,7 +599,7 @@ function addCloak(torso, spec, extras, cloakMat, accent) {
   return cloak;
 }
 
-function addTorsoExtras(torso, hips, spec, body, extras, cloth, accent, metal, glow, pal) {
+function addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, metal, glow, pal) {
   const b = body.bulk;
   if (extras.has('scarf') || extras.has('fleece') || extras.has('fur-collar') || extras.has('ruff')) {
     const scarf = mesh(new THREE.TorusGeometry(0.08 * b, 0.024, 8, 14), extras.has('fur-collar') || extras.has('fleece') ? accent : cloth);
@@ -719,10 +769,10 @@ function addTorsoExtras(torso, hips, spec, body, extras, cloth, accent, metal, g
     torso.add(bar);
   }
   if (extras.has('lid')) {
-    const lid = mesh(new THREE.BoxGeometry(0.28, 0.04, 0.2), cloth);
-    lid.position.set(0, 0.5, 0.02);
-    lid.rotation.x = -0.5;
-    torso.add(lid);
+    const lid = mesh(new THREE.BoxGeometry(0.22, 0.035, 0.16), cloth);
+    lid.position.set(0, 0.07, 0.02);
+    lid.rotation.x = -0.55;
+    head.add(lid);
   }
   if (extras.has('hoops')) {
     for (const y of [0.16, 0.32, 0.46]) {
@@ -1176,20 +1226,23 @@ function spiderHead(head, skin, glow) {
 
 function blockHead(head, mat, accent) {
   const box = mesh(new THREE.BoxGeometry(0.2, 0.18, 0.18), mat);
-  box.position.y = 0.02;
+  box.position.y = 0.0;
   head.add(box);
   const brow = mesh(new THREE.BoxGeometry(0.16, 0.03, 0.04), accent);
-  brow.position.set(0, 0.04, -0.1);
+  brow.position.set(0, 0.02, -0.1);
   head.add(brow);
 }
 
 function gearHead(head, metal, accent) {
-  const gear = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8), metal);
+  const block = mesh(new THREE.BoxGeometry(0.2, 0.16, 0.18), metal);
+  block.position.y = 0.0;
+  head.add(block);
+  const gear = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8), metal);
   gear.rotation.x = Math.PI / 2;
-  gear.position.y = 0.04;
+  gear.position.set(0, 0.02, -0.1);
   head.add(gear);
   const eye = mesh(new THREE.SphereGeometry(0.03, 8, 6), accent);
-  eye.position.set(0, 0.04, -0.1);
+  eye.position.set(0, 0.02, -0.13);
   head.add(eye);
 }
 
@@ -1621,14 +1674,14 @@ function obeliskHead(head, cloth, glow) {
 }
 
 function chestHead(head, cloth, metal) {
-  const box = mesh(new THREE.BoxGeometry(0.2, 0.12, 0.16), cloth);
-  box.position.y = 0.04;
+  const box = mesh(new THREE.BoxGeometry(0.24, 0.14, 0.18), cloth);
+  box.position.y = 0.0;
   head.add(box);
 }
 
 function barrelHead(head, cloth, metal) {
   const barrel = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 10), cloth);
-  barrel.position.y = 0.04;
+  barrel.position.y = 0.0;
   head.add(barrel);
 }
 

@@ -15,6 +15,7 @@ import {
 } from './level.js';
 import { roomFurnitureBlocks } from './room-style.js';
 import { buildAvatar, poseAvatar } from './avatar.js';
+import { sharedGlass } from './materials.js';
 import { DEFAULT_SKIN_ID, loadSkinId, saveSkinId, skinById } from './skins.js';
 
 const WALK_SPEED = 7.35;
@@ -64,12 +65,65 @@ export function applyPlayerSkin(player, skinId, scene) {
   const next = saveSkinId(skinId);
   if (player.skinId === next && player.rig) return next;
   const parent = scene || player.group?.parent;
-  if (parent && player.group) parent.remove(player.group);
+  const previous = player.group;
+  if (parent && previous) parent.remove(previous);
   bindRig(player, buildAvatar(next));
   player.skinId = next;
   place(player);
   if (parent) parent.add(player.group);
+  disposeAvatar(previous);
   return next;
+}
+
+function disposeAvatar(group) {
+  if (!group) return;
+  const shared = sharedGlass();
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  group.traverse((obj) => {
+    if (obj.geometry && !geometries.has(obj.geometry)) {
+      geometries.add(obj.geometry);
+      obj.geometry.dispose();
+    }
+    const listed = obj.material;
+    const mats = Array.isArray(listed) ? listed : listed ? [listed] : [];
+    for (const mat of mats) {
+      if (!mat || mat === shared || materials.has(mat)) continue;
+      materials.add(mat);
+      for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+        const tex = mat[key];
+        if (!tex || textures.has(tex)) continue;
+        textures.add(tex);
+        tex.dispose();
+      }
+      mat.dispose();
+    }
+  });
+}
+
+function flashAvatar(player, intensity) {
+  const shared = sharedGlass();
+  player.group.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const listed = obj.material;
+    const mats = Array.isArray(listed) ? listed : listed ? [listed] : [];
+    for (const mat of mats) {
+      if (!mat || mat === shared || !mat.emissive) continue;
+      if (mat.depthWrite === false) continue;
+      if (mat.userData.restEmissive == null) {
+        mat.userData.restEmissive = mat.emissive.getHex();
+        mat.userData.restIntensity = mat.emissiveIntensity;
+      }
+      if (intensity > 0) {
+        mat.emissive.setHex(0x6a1c14);
+        mat.emissiveIntensity = Math.max(intensity, mat.userData.restIntensity);
+      } else {
+        mat.emissive.setHex(mat.userData.restEmissive);
+        mat.emissiveIntensity = mat.userData.restIntensity;
+      }
+    }
+  });
 }
 
 function place(player) {
@@ -100,9 +154,7 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
   player.iframes = Math.max(0, player.iframes - dt);
   player.cooldown = Math.max(0, player.cooldown - dt);
   player.hurt = Math.max(0, player.hurt - dt);
-  if (player.cloakMat) {
-    player.cloakMat.emissiveIntensity = player.hurt > 0 ? 0.7 : player.iframes > 0 ? 0.18 : 0;
-  }
+  flashAvatar(player, player.hurt > 0 ? 0.7 : player.iframes > 0 ? 0.18 : 0);
 
   if (intent.allow) {
     const max = intent.sprint ? SPRINT_SPEED : WALK_SPEED;

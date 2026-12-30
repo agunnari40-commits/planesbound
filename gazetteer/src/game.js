@@ -79,7 +79,9 @@ export async function createGame(canvas, root) {
   scene.add(player.group);
   const hazards = createHazards(scene);
   world.bindShadows(scene);
-  const framePipe = createFrame(renderer, scene, camera, webgpu);
+  const frameState = createFrame(renderer, scene, camera, webgpu);
+  const framePipe = frameState.pipeline;
+  const depthless = frameState.depthless;
   const audio = createAudio();
   const input = createInput(canvas);
   const hud = createHud(root);
@@ -165,7 +167,9 @@ export async function createGame(canvas, root) {
   }
 
   function pickSkin(id) {
+    const previous = player.group;
     skinId = applyPlayerSkin(player, id, scene);
+    refreshDepthless(depthless, previous, player.group);
     hud.setSkins(skinsOpen, SKINS, skinId);
   }
 
@@ -183,7 +187,9 @@ export async function createGame(canvas, root) {
     onPick: (id) => pickSkin(id),
   });
   world.applyRoomStyle(roomStyle);
+  const beforeSkin = player.group;
   applyPlayerSkin(player, skinId, scene);
+  refreshDepthless(depthless, beforeSkin, player.group);
 
   resize();
   hud.setPhase('title');
@@ -733,7 +739,8 @@ function createFrame(renderer, scene, camera, webgpu) {
     normal: packNormalToRGB(normalView),
     bloomIntensity: float(0),
   }));
-  hideDuring(effectPass, depthlessObjects(scene));
+  const depthless = depthlessObjects(scene);
+  hideDuring(effectPass, depthless);
 
   const beautyPass = pass(scene, camera);
   beautyPass.setMRT(mrt({
@@ -772,7 +779,29 @@ function createFrame(renderer, scene, camera, webgpu) {
   const glow = bloom(sceneColor.mul(bloomMask), 0.55, 0.45, 0.12);
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputNode = vec4(add(lit, glow.rgb), sceneColor.a);
-  return pipeline;
+  return { pipeline, depthless };
+}
+
+function refreshDepthless(list, previous, next) {
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (!list[i].parent || belongsTo(previous, list[i])) list.splice(i, 1);
+  }
+  if (!next) return;
+  next.traverse((obj) => {
+    if (!obj.isMesh && !obj.isPoints) return;
+    const listed = obj.material;
+    const materials = Array.isArray(listed) ? listed : [listed];
+    if (materials.some((material) => material && material.depthWrite === false)) list.push(obj);
+  });
+}
+
+function belongsTo(root, obj) {
+  let node = obj;
+  while (node) {
+    if (node === root) return true;
+    node = node.parent;
+  }
+  return false;
 }
 
 function depthlessObjects(scene) {
