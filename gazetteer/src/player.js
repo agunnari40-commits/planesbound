@@ -14,26 +14,14 @@ import {
   clearLanding,
 } from './level.js';
 import { roomFurnitureBlocks } from './room-style.js';
-import { buildSurveyor, poseSurveyor } from './avatar.js';
+import { buildAvatar, poseAvatar } from './avatar.js';
+import { DEFAULT_SKIN_ID, loadSkinId, saveSkinId, skinById } from './skins.js';
 
 const WALK_SPEED = 7.35;
 const SPRINT_SPEED = 11.15;
 
-export function createPlayer() {
-  const rig = buildSurveyor();
-  const { group, cloak, cloakMat, hipL, hipR, armL, armR, staffPivot, arc } = rig;
-
+export function createPlayer(skinId = loadSkinId()) {
   const player = {
-    group,
-    rig,
-    cloak,
-    cloakMat,
-    hipL,
-    hipR,
-    armL,
-    armR,
-    staffPivot,
-    arc,
     x: SPAWN.x,
     z: SPAWN.z,
     y: SPAWN.y,
@@ -51,9 +39,37 @@ export function createPlayer() {
     walk: 0,
     hurt: 0,
     speed: 0,
+    skinId: DEFAULT_SKIN_ID,
   };
+  bindRig(player, buildAvatar(skinId));
+  player.skinId = skinById(skinId).id;
   place(player);
   return player;
+}
+
+function bindRig(player, rig) {
+  player.rig = rig;
+  player.group = rig.group;
+  player.cloak = rig.cloak;
+  player.cloakMat = rig.cloakMat;
+  player.hipL = rig.hipL;
+  player.hipR = rig.hipR;
+  player.armL = rig.armL;
+  player.armR = rig.armR;
+  player.staffPivot = rig.staffPivot;
+  player.arc = rig.arc;
+}
+
+export function applyPlayerSkin(player, skinId, scene) {
+  const next = saveSkinId(skinId);
+  if (player.skinId === next && player.rig) return next;
+  const parent = scene || player.group?.parent;
+  if (parent && player.group) parent.remove(player.group);
+  bindRig(player, buildAvatar(next));
+  player.skinId = next;
+  place(player);
+  if (parent) parent.add(player.group);
+  return next;
 }
 
 function place(player) {
@@ -84,7 +100,9 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
   player.iframes = Math.max(0, player.iframes - dt);
   player.cooldown = Math.max(0, player.cooldown - dt);
   player.hurt = Math.max(0, player.hurt - dt);
-  player.cloakMat.emissiveIntensity = player.hurt > 0 ? 0.7 : player.iframes > 0 ? 0.18 : 0;
+  if (player.cloakMat) {
+    player.cloakMat.emissiveIntensity = player.hurt > 0 ? 0.7 : player.iframes > 0 ? 0.18 : 0;
+  }
 
   if (intent.allow) {
     const max = intent.sprint ? SPRINT_SPEED : WALK_SPEED;
@@ -179,7 +197,7 @@ export function updatePlayer(player, dt, intent, cameraYaw) {
 
   if (player.speed > 0.45 && intent.allow) player.walk += dt * (6 + player.speed * 0.45);
   const swingU = player.swing >= 0 ? Math.sin((player.swing / STAFF.duration) * Math.PI) : 0;
-  poseSurveyor(player.rig, performance.now() * 0.001, player.walk, player.speed, swingU);
+  poseAvatar(player.rig, performance.now() * 0.001, player.walk, player.speed, swingU);
 
   resolveVertical(player, dt);
   place(player);
