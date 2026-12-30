@@ -25,12 +25,12 @@ function memoryStorage(seed = {}) {
   };
 }
 
-test('the skin catalog ships one hundred distinct surveyor types', () => {
-  assert.equal(SKINS.length, 100);
+test('the skin catalog ships two hundred distinct surveyor types', () => {
+  assert.equal(SKINS.length, 200);
   const ids = new Set(SKINS.map((item) => item.id));
   const keys = new Set(SKINS.map(silhouetteKey));
-  assert.equal(ids.size, 100);
-  assert.equal(keys.size, 100);
+  assert.equal(ids.size, 200);
+  assert.equal(keys.size, 200);
   assert.equal(DEFAULT_SKIN_ID, 'vellum-cartographer');
   assert.equal(KEPT_SKIN_ID, 'roblox-surveyor');
   assert.equal(skinById(DEFAULT_SKIN_ID).id, DEFAULT_SKIN_ID);
