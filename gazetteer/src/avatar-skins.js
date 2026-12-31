@@ -180,6 +180,10 @@ const OVERLAY_HEADS = new Set([
   'compass-tools', 'spire-needle', 'ink-helm', 'salt-helm', 'reed-helm',
   'coral-helm', 'ember-helm', 'frost-helm', 'sun-helm', 'thorn-helm', 'pearl-helm', 'amber-helm', 'quartz-helm',
   'drowned', 'prayer-wheel', 'helm-glass',
+  'orchard-picker', 'tide-cartographer', 'orchard-surveyor', 'cairn-surveyor', 'glass-surveyor',
+  'salt-surveyor', 'vellum-scribe', 'ledger-runner', 'chart-holder', 'sextant-reader',
+  'compass-walker', 'ink-courier', 'map-courier',
+  'coral-fan', 'quill-stand', 'willow', 'ivy', 'lotus', 'heather',
 ]);
 
 function headSeatY(spec, body) {
@@ -277,6 +281,24 @@ function addHead(head, kind, body, pal, skin, cloth, accent, metal, glow, extras
     skull.scale.set(0.94, 1.05, 0.96);
     skull.userData.defaultSkull = true;
     head.add(skull);
+  }
+
+  if (SHAPED_HEADS.has(kind)) {
+    drawShapedHead(head, kind, pal, skin, cloth, accent, metal, glow);
+    if (extras.has('hat-wide') && kind === 'beak-mask') {
+      brim(head, cloth, 0.26);
+    }
+    if (extras.has('ear-tufts') && kind === 'owl') {
+      tallEars(head, accent, 0.12);
+    }
+    if (extras.has('crown')) {
+      circlet(head, metal);
+      const tip = mesh(new THREE.ConeGeometry(0.03, 0.08, 5), metal);
+      tip.position.y = 0.16;
+      head.add(tip);
+    }
+    addHeadExtras(head, kind, extras, cloth, accent, metal, glow, skin, pal);
+    return;
   }
 
   switch (kind) {
@@ -2236,6 +2258,7 @@ function addConstructTorso(torso, spec, body, cloth, accent, metal) {
 }
 
 function addHeadExtras(head, kind, extras, cloth, accent, metal, glow, skin, pal) {
+  if (SHAPED_HEADS.has(kind) && !OVERLAY_HEADS.has(kind)) return;
   if (extras.has('antlers') && kind !== 'stag') antlers(head, accent);
   if (extras.has('antlers-palm')) palmAntlers(head, accent);
   if (extras.has('horns-curl') && kind !== 'ram') curlHorns(head, accent);
@@ -2937,4 +2960,1105 @@ function barnacleHead(head, cloth, accent) {
     barn.position.set(Math.cos(a) * 0.1, 0.06, Math.sin(a) * 0.1);
     head.add(barn);
   }
+}
+
+const SHAPED_HEADS = new Set([
+  'weasel', 'badger', 'lynx', 'panther', 'hyena', 'jackal', 'coyote', 'bison', 'elk', 'ibex',
+  'gazelle', 'tapir', 'armadillo', 'porcupine', 'skunk', 'raccoon', 'lemur', 'koala', 'sloth',
+  'pangolin', 'hawk', 'eagle', 'raven', 'magpie', 'parrot', 'toucan', 'pelican', 'stork', 'crane',
+  'gull', 'starfish', 'eel', 'ray', 'walrus', 'manatee', 'narwhal', 'squid', 'clam', 'coral-fan',
+  'kelp-eel', 'wasp', 'bee', 'ant', 'cricket', 'grasshopper', 'cicada', 'ladybug', 'scorpion',
+  'teapot', 'lantern-box', 'crate', 'organ', 'gramophone', 'typewriter', 'inkwell', 'quill-stand',
+  'compass-box', 'sextant-arc', 'telescope', 'pendulum', 'metronome', 'bellows-organ', 'thunder',
+  'dew', 'pollen', 'ash-fall', 'steam', 'geode', 'amber-fossil', 'pearl-orb', 'moonstone',
+  'sunstone', 'void-lantern', 'echo-bell', 'orchard-picker', 'tide-cartographer', 'orchard-surveyor',
+  'cairn-surveyor', 'glass-surveyor', 'salt-surveyor', 'vellum-scribe', 'ledger-runner',
+  'chart-holder', 'sextant-reader', 'compass-walker', 'ink-courier', 'map-courier', 'willow',
+  'oak', 'birch', 'ivy', 'lotus', 'lily', 'thistle', 'heather', 'moss-stone', 'lichen', 'ibis',
+  'puffin', 'albatross',
+]);
+
+function drawShapedHead(head, kind, pal, skin, cloth, accent, metal, glow) {
+  const eye = new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 0.4 });
+  const ink = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.45 });
+  switch (kind) {
+    case 'weasel':
+      beastSnout(head, skin, accent, eye, { skull: [0.78, 0.92, 1.18], snout: 0.18, ears: 'round', earH: 0.05 });
+      break;
+    case 'badger':
+      beastSnout(head, skin, accent, eye, { skull: [1.08, 0.96, 1.02], snout: 0.1, ears: 'round', earH: 0.05 });
+      stripeBand(head, cloth, 0.02);
+      break;
+    case 'lynx':
+      beastSnout(head, skin, accent, eye, { skull: [0.92, 1.02, 0.96], snout: 0.08, ears: 'tuft', earH: 0.16 });
+      break;
+    case 'panther':
+      beastSnout(head, cloth, accent, eye, { skull: [0.9, 0.94, 1.08], snout: 0.1, ears: 'round', earH: 0.06 });
+      break;
+    case 'hyena':
+      beastSnout(head, skin, accent, eye, { skull: [1.02, 0.9, 1.1], snout: 0.12, ears: 'round', earH: 0.08 });
+      maneRidge(head, accent);
+      break;
+    case 'jackal':
+      beastSnout(head, skin, accent, eye, { skull: [0.86, 1.04, 1.04], snout: 0.14, ears: 'point', earH: 0.18 });
+      break;
+    case 'coyote':
+      beastSnout(head, skin, accent, eye, { skull: [0.94, 1.0, 1.06], snout: 0.13, ears: 'point', earH: 0.14 });
+      cheekPuffs(head, accent);
+      break;
+    case 'bison':
+      beastSnout(head, cloth, accent, eye, { skull: [1.18, 1.02, 1.08], snout: 0.1, ears: 'round', earH: 0.05 });
+      horns(head, accent, 0.12, 0.045);
+      shagBrow(head, cloth);
+      break;
+    case 'elk':
+      beastSnout(head, skin, accent, eye, { skull: [0.96, 1.04, 1.1], snout: 0.12, ears: 'point', earH: 0.1 });
+      antlers(head, accent);
+      break;
+    case 'ibex':
+      beastSnout(head, skin, accent, eye, { skull: [0.94, 1.0, 1.02], snout: 0.09, ears: 'point', earH: 0.08 });
+      backHorns(head, accent, 0.28);
+      break;
+    case 'gazelle':
+      beastSnout(head, skin, accent, eye, { skull: [0.84, 1.08, 0.98], snout: 0.08, ears: 'point', earH: 0.12 });
+      lyreHorns(head, accent);
+      break;
+    case 'tapir':
+      beastSnout(head, skin, accent, eye, { skull: [1.04, 0.96, 1.12], snout: 0.08, ears: 'round', earH: 0.06 });
+      trunk(head, skin);
+      break;
+    case 'armadillo':
+      beastSnout(head, cloth, accent, eye, { skull: [1.02, 0.88, 1.16], snout: 0.12, ears: 'round', earH: 0.04 });
+      bandPlates(head, accent);
+      break;
+    case 'porcupine':
+      beastSnout(head, skin, accent, eye, { skull: [0.96, 0.94, 1.0], snout: 0.08, ears: 'round', earH: 0.04 });
+      quillCrown(head, accent);
+      break;
+    case 'skunk':
+      beastSnout(head, cloth, accent, eye, { skull: [0.92, 0.96, 1.04], snout: 0.1, ears: 'round', earH: 0.06 });
+      stripeBand(head, accent, 0.04);
+      break;
+    case 'raccoon':
+      beastSnout(head, skin, accent, eye, { skull: [0.98, 0.98, 1.02], snout: 0.09, ears: 'round', earH: 0.07 });
+      maskBand(head, ink);
+      break;
+    case 'lemur':
+      beastSnout(head, skin, accent, eye, { skull: [0.9, 1.02, 0.96], snout: 0.07, ears: 'round', earH: 0.08 });
+      wideEyes(head, glow);
+      break;
+    case 'koala':
+      cranium(head, skin, 1.08, 1.0, 0.98);
+      roundEars(head, accent, 0.07);
+      ovalNose(head, cloth);
+      pairEyes(head, eye, 0.05);
+      break;
+    case 'sloth':
+      beastSnout(head, skin, accent, eye, { skull: [0.96, 0.9, 1.04], snout: 0.06, ears: 'none', earH: 0 });
+      sleepyMask(head, accent);
+      break;
+    case 'pangolin':
+      beastSnout(head, cloth, accent, eye, { skull: [0.92, 0.9, 1.14], snout: 0.14, ears: 'none', earH: 0 });
+      scalePlates(head, accent);
+      break;
+    case 'hawk':
+      birdBill(head, cloth, accent, 0.12, true);
+      browRidge(head, accent);
+      break;
+    case 'eagle':
+      birdBill(head, cloth, accent, 0.14, true);
+      crest(head, accent);
+      break;
+    case 'raven':
+      birdBill(head, cloth, accent, 0.16, false);
+      break;
+    case 'magpie':
+      birdBill(head, cloth, accent, 0.12, false);
+      stripeBand(head, accent, 0.0);
+      break;
+    case 'parrot':
+      birdBill(head, cloth, accent, 0.1, true);
+      crest(head, glow);
+      break;
+    case 'toucan':
+      cranium(head, cloth, 0.96, 1.0, 0.94);
+      hugeBill(head, accent, 0.28, 0.08);
+      pairEyes(head, eye, 0.04);
+      break;
+    case 'pelican':
+      birdBill(head, cloth, accent, 0.2, false);
+      pouch(head, accent);
+      break;
+    case 'stork':
+      longNeckBird(head, cloth, accent, 0.22, 0.22);
+      break;
+    case 'crane':
+      longNeckBird(head, cloth, accent, 0.24, 0.16);
+      crest(head, accent);
+      break;
+    case 'gull':
+      birdBill(head, cloth, accent, 0.11, false);
+      break;
+    case 'starfish':
+      starCrown(head, accent, glow);
+      break;
+    case 'eel':
+      beastSnout(head, cloth, accent, eye, { skull: [0.78, 0.86, 1.28], snout: 0.2, ears: 'none', earH: 0 });
+      break;
+    case 'ray':
+      flatHead(head, cloth, accent);
+      break;
+    case 'walrus':
+      beastSnout(head, skin, accent, eye, { skull: [1.16, 0.96, 1.08], snout: 0.08, ears: 'none', earH: 0 });
+      downTusks(head, accent);
+      whiskerPad(head, cloth);
+      break;
+    case 'manatee':
+      cranium(head, skin, 1.14, 0.92, 1.16);
+      ovalNose(head, cloth);
+      pairEyes(head, eye, 0.055);
+      break;
+    case 'narwhal':
+      cranium(head, cloth, 0.92, 0.96, 1.12);
+      spiralHorn(head, accent);
+      pairEyes(head, eye, 0.045);
+      break;
+    case 'squid':
+      mantleHead(head, cloth, glow);
+      break;
+    case 'clam':
+      clamHead(head, cloth, accent);
+      break;
+    case 'coral-fan':
+      face(head, skin, pal);
+      fanCrown(head, accent);
+      break;
+    case 'kelp-eel':
+      beastSnout(head, cloth, accent, eye, { skull: [0.8, 0.88, 1.22], snout: 0.18, ears: 'none', earH: 0 });
+      fronds(head, accent);
+      break;
+    case 'wasp':
+      bugHead(head, cloth, accent, false);
+      stinger(head, accent);
+      break;
+    case 'bee':
+      bugHead(head, cloth, glow, false);
+      fuzzBands(head, accent);
+      antennae(head, accent, false);
+      break;
+    case 'ant':
+      bugHead(head, cloth, accent, false);
+      mandibles(head, accent);
+      antennae(head, accent, false);
+      break;
+    case 'cricket':
+      bugHead(head, cloth, accent, false);
+      antennae(head, accent, true);
+      break;
+    case 'grasshopper':
+      bugHead(head, cloth, accent, false);
+      antennae(head, accent, false);
+      browRidge(head, accent);
+      break;
+    case 'cicada':
+      bugHead(head, cloth, accent, false);
+      wideEyes(head, glow);
+      break;
+    case 'ladybug':
+      cranium(head, cloth, 1.12, 0.92, 1.08);
+      spotDots(head, accent);
+      pairEyes(head, eye, 0.05);
+      break;
+    case 'scorpion':
+      bugHead(head, cloth, accent, false);
+      mandibles(head, accent);
+      break;
+    case 'teapot':
+      teapotHead(head, cloth, accent, glow);
+      break;
+    case 'lantern-box':
+      lanternBoxHead(head, metal, glow);
+      break;
+    case 'crate':
+      crateHead(head, cloth, accent);
+      break;
+    case 'organ':
+      organHead(head, metal, accent);
+      break;
+    case 'gramophone':
+      gramophoneHead(head, metal, accent);
+      break;
+    case 'typewriter':
+      typewriterHead(head, cloth, metal);
+      break;
+    case 'inkwell':
+      inkwellHead(head, cloth, accent);
+      break;
+    case 'quill-stand':
+      face(head, skin, pal);
+      quillStand(head, accent, cloth);
+      break;
+    case 'compass-box':
+      compassBoxHead(head, metal, accent);
+      break;
+    case 'sextant-arc':
+      sextantArcHead(head, metal, accent);
+      break;
+    case 'telescope':
+      telescopeHead(head, metal, cloth);
+      break;
+    case 'pendulum':
+      pendulumHead(head, metal, accent);
+      break;
+    case 'metronome':
+      metronomeHead(head, cloth, accent);
+      break;
+    case 'bellows-organ':
+      bellowsHead(head, cloth, metal);
+      organPipes(head, accent, 3);
+      break;
+    case 'thunder':
+      cloudHead(head, accent);
+      boltCrown(head, glow);
+      break;
+    case 'dew':
+      dewHead(head, glow, accent);
+      break;
+    case 'pollen':
+      pollenHead(head, glow, accent);
+      break;
+    case 'ash-fall':
+      ashHead(head, cloth, accent);
+      break;
+    case 'steam':
+      steamHead(head, cloth, glow);
+      break;
+    case 'geode':
+      geodeHead(head, cloth, glow);
+      break;
+    case 'amber-fossil':
+      amberHead(head, glow, accent);
+      break;
+    case 'pearl-orb':
+      pearlHead(head, glow, accent);
+      break;
+    case 'moonstone':
+      moonstoneHead(head, glow, metal);
+      break;
+    case 'sunstone':
+      sunstoneHead(head, glow, accent);
+      break;
+    case 'void-lantern':
+      voidLanternHead(head, cloth, glow);
+      break;
+    case 'echo-bell':
+      echoBellHead(head, metal, glow);
+      break;
+    case 'orchard-picker':
+      face(head, skin, pal);
+      basketHat(head, cloth, accent);
+      break;
+    case 'tide-cartographer':
+      face(head, skin, pal);
+      chartRollHat(head, cloth, accent);
+      break;
+    case 'orchard-surveyor':
+      face(head, skin, pal);
+      glassLeafHat(head, glow, accent);
+      break;
+    case 'cairn-surveyor':
+      face(head, skin, pal);
+      cairnHat(head, cloth, accent);
+      break;
+    case 'glass-surveyor':
+      face(head, skin, pal);
+      glassPane(head, glow, metal);
+      break;
+    case 'salt-surveyor':
+      face(head, skin, pal);
+      crystalCrown(head, glow);
+      brim(head, cloth, 0.2);
+      break;
+    case 'vellum-scribe':
+      hood(head, cloth);
+      face(head, skin, pal);
+      break;
+    case 'ledger-runner':
+      face(head, skin, pal);
+      ledgerCap(head, cloth, accent);
+      break;
+    case 'chart-holder':
+      face(head, skin, pal);
+      openChart(head, cloth, accent);
+      break;
+    case 'sextant-reader':
+      face(head, skin, pal);
+      sextantArcHead(head, metal, accent);
+      break;
+    case 'compass-walker':
+      face(head, skin, pal);
+      brim(head, cloth, 0.22);
+      compassHead(head, metal, accent);
+      break;
+    case 'ink-courier':
+      face(head, skin, pal);
+      cap(head, cloth);
+      stripeBand(head, accent, 0.06);
+      break;
+    case 'map-courier':
+      face(head, skin, pal);
+      cap(head, cloth);
+      foldedMapBit(head, accent);
+      break;
+    case 'willow':
+      face(head, skin, pal);
+      willowStrands(head, accent);
+      break;
+    case 'oak':
+      barkHead(head, cloth, accent);
+      oakCrown(head, accent);
+      break;
+    case 'birch':
+      barkHead(head, cloth, accent);
+      birchStripes(head, accent);
+      break;
+    case 'ivy':
+      face(head, skin, pal);
+      ivyCrown(head, accent);
+      break;
+    case 'lotus':
+      face(head, skin, pal);
+      lotusBloom(head, accent, glow);
+      break;
+    case 'lily':
+      lilyPadHead(head, cloth, accent);
+      break;
+    case 'thistle':
+      thistleHead(head, cloth, accent);
+      break;
+    case 'heather':
+      face(head, skin, pal);
+      heatherBells(head, accent, glow);
+      break;
+    case 'moss-stone':
+      blockHead(head, cloth, accent);
+      mossCap(head, accent);
+      break;
+    case 'lichen':
+      lichenHead(head, cloth, accent);
+      break;
+    case 'ibis':
+      longNeckBird(head, cloth, accent, 0.18, 0.2);
+      curveBill(head, accent);
+      break;
+    case 'puffin':
+      birdBill(head, cloth, accent, 0.1, true);
+      cheekPuffs(head, accent);
+      break;
+    case 'albatross':
+      birdBill(head, cloth, accent, 0.18, false);
+      browRidge(head, accent);
+      break;
+    default: {
+      const _never = kind;
+      cranium(head, skin);
+      face(head, skin, pal);
+      void _never;
+      break;
+    }
+  }
+}
+
+function beastSnout(head, skinMat, accent, eye, spec) {
+  cranium(head, skinMat, spec.skull[0], spec.skull[1], spec.skull[2]);
+  const snout = mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
+  snout.scale.set(0.78, 0.68, 1.2 + spec.snout);
+  snout.position.set(0, -0.03, -0.12 - spec.snout * 0.35);
+  head.add(snout);
+  if (spec.ears === 'round') roundEars(head, accent, spec.earH);
+  if (spec.ears === 'point') pointEars(head, accent, spec.earH);
+  if (spec.ears === 'tuft') tuftEars(head, accent, spec.earH);
+  pairEyes(head, eye, 0.045);
+}
+
+function pairEyes(head, eye, spread) {
+  for (const side of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(0.016, 8, 6), eye);
+    e.position.set(side * spread, 0.02, -0.11);
+    head.add(e);
+  }
+}
+
+function roundEars(head, mat, h) {
+  for (const side of [-1, 1]) {
+    const ear = mesh(new THREE.SphereGeometry(Math.max(0.03, h), 8, 6), mat);
+    ear.position.set(side * 0.09, 0.1, 0);
+    head.add(ear);
+  }
+}
+
+function pointEars(head, mat, h) {
+  for (const side of [-1, 1]) {
+    const ear = mesh(new THREE.ConeGeometry(0.032, h, 6), mat);
+    ear.position.set(side * 0.08, 0.12 + h * 0.2, 0);
+    head.add(ear);
+  }
+}
+
+function tuftEars(head, mat, h) {
+  pointEars(head, mat, h);
+  for (const side of [-1, 1]) {
+    const tuft = mesh(new THREE.ConeGeometry(0.012, 0.06, 5), mat);
+    tuft.position.set(side * 0.08, 0.12 + h * 0.55, 0);
+    head.add(tuft);
+  }
+}
+
+function stripeBand(head, mat, y) {
+  const band = mesh(new THREE.BoxGeometry(0.04, 0.16, 0.18), mat);
+  band.position.set(0, y, -0.02);
+  head.add(band);
+}
+
+function maneRidge(head, mat) {
+  const ridge = mesh(new THREE.BoxGeometry(0.04, 0.08, 0.16), mat);
+  ridge.position.set(0, 0.12, 0.02);
+  head.add(ridge);
+}
+
+function cheekPuffs(head, mat) {
+  for (const side of [-1, 1]) {
+    const puff = mesh(new THREE.SphereGeometry(0.04, 8, 6), mat);
+    puff.position.set(side * 0.09, -0.02, -0.06);
+    head.add(puff);
+  }
+}
+
+function shagBrow(head, mat) {
+  const brow = mesh(new THREE.SphereGeometry(0.1, 8, 6), mat);
+  brow.scale.set(1.2, 0.45, 0.7);
+  brow.position.set(0, 0.08, -0.06);
+  head.add(brow);
+}
+
+function backHorns(head, mat, len) {
+  for (const side of [-1, 1]) {
+    const horn = mesh(new THREE.ConeGeometry(0.025, len, 6), mat);
+    horn.position.set(side * 0.07, 0.12, 0.06);
+    horn.rotation.x = 0.9;
+    horn.rotation.z = side * 0.25;
+    head.add(horn);
+  }
+}
+
+function lyreHorns(head, mat) {
+  for (const side of [-1, 1]) {
+    const horn = mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 10, Math.PI), mat);
+    horn.position.set(side * 0.06, 0.12, 0);
+    horn.rotation.z = side * 0.4;
+    head.add(horn);
+  }
+}
+
+function trunk(head, mat) {
+  const t = mesh(new THREE.CapsuleGeometry(0.025, 0.1, 4, 8), mat);
+  t.position.set(0, -0.08, -0.14);
+  t.rotation.x = 0.7;
+  t.userData.seatIgnore = true;
+  head.add(t);
+}
+
+function bandPlates(head, mat) {
+  for (let i = 0; i < 3; i += 1) {
+    const band = mesh(new THREE.TorusGeometry(0.1 - i * 0.01, 0.012, 6, 12), mat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 0.02 + i * 0.04;
+    head.add(band);
+  }
+}
+
+function quillCrown(head, mat) {
+  for (let i = 0; i < 9; i += 1) {
+    const quill = mesh(new THREE.ConeGeometry(0.01, 0.12, 5), mat);
+    const a = (i / 9) * Math.PI - Math.PI / 2;
+    quill.position.set(Math.sin(a) * 0.08, 0.12, Math.cos(a) * 0.04);
+    quill.rotation.x = -0.4;
+    head.add(quill);
+  }
+}
+
+function maskBand(head, mat) {
+  const mask = mesh(new THREE.BoxGeometry(0.18, 0.05, 0.04), mat);
+  mask.position.set(0, 0.02, -0.11);
+  head.add(mask);
+}
+
+function wideEyes(head, glow) {
+  for (const side of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(0.028, 8, 6), glow);
+    e.position.set(side * 0.05, 0.03, -0.11);
+    head.add(e);
+  }
+}
+
+function ovalNose(head, mat) {
+  const nose = mesh(new THREE.SphereGeometry(0.04, 8, 6), mat);
+  nose.scale.set(1.2, 0.8, 0.9);
+  nose.position.set(0, -0.03, -0.12);
+  head.add(nose);
+}
+
+function sleepyMask(head, mat) {
+  const mask = mesh(new THREE.SphereGeometry(0.08, 8, 6), mat);
+  mask.scale.set(1.1, 0.45, 0.4);
+  mask.position.set(0, 0.02, -0.1);
+  head.add(mask);
+}
+
+function scalePlates(head, mat) {
+  for (let i = 0; i < 4; i += 1) {
+    const plate = mesh(new THREE.BoxGeometry(0.12 - i * 0.015, 0.03, 0.08), mat);
+    plate.position.set(0, 0.08 - i * 0.035, 0.04);
+    head.add(plate);
+  }
+}
+
+function birdBill(head, cloth, accent, len, hook) {
+  cranium(head, cloth, 0.94, 1.02, 0.96);
+  const bill = mesh(new THREE.ConeGeometry(0.03, len, 6), accent);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, -0.01, -0.12 - len * 0.35);
+  head.add(bill);
+  if (hook) {
+    const tip = mesh(new THREE.ConeGeometry(0.018, 0.05, 5), accent);
+    tip.rotation.x = Math.PI / 1.4;
+    tip.position.set(0, -0.04, -0.12 - len * 0.7);
+    head.add(tip);
+  }
+}
+
+function browRidge(head, mat) {
+  const brow = mesh(new THREE.BoxGeometry(0.14, 0.025, 0.04), mat);
+  brow.position.set(0, 0.06, -0.1);
+  head.add(brow);
+}
+
+function hugeBill(head, mat, len, thick) {
+  const bill = mesh(new THREE.BoxGeometry(thick, thick * 0.7, len), mat);
+  bill.position.set(0, -0.02, -0.1 - len * 0.4);
+  head.add(bill);
+}
+
+function pouch(head, mat) {
+  const bag = mesh(new THREE.SphereGeometry(0.06, 8, 6), mat);
+  bag.scale.set(0.9, 0.7, 1.1);
+  bag.position.set(0, -0.08, -0.12);
+  bag.userData.seatIgnore = true;
+  head.add(bag);
+}
+
+function starCrown(head, accent, glow) {
+  cranium(head, glow, 0.7, 0.7, 0.7);
+  for (let i = 0; i < 5; i += 1) {
+    const arm = mesh(new THREE.ConeGeometry(0.035, 0.16, 5), accent);
+    const a = (i / 5) * Math.PI * 2;
+    arm.position.set(Math.cos(a) * 0.1, 0.02, Math.sin(a) * 0.1);
+    arm.rotation.z = Math.cos(a) * 1.1;
+    arm.rotation.x = Math.sin(a) * 1.1;
+    head.add(arm);
+  }
+}
+
+function flatHead(head, cloth, accent) {
+  const disc = mesh(new THREE.SphereGeometry(0.14, 12, 8), cloth);
+  disc.scale.set(1.35, 0.38, 1.05);
+  head.add(disc);
+  const tail = mesh(new THREE.ConeGeometry(0.03, 0.16, 5), accent);
+  tail.rotation.x = Math.PI / 2;
+  tail.position.set(0, 0, 0.16);
+  head.add(tail);
+}
+
+function downTusks(head, mat) {
+  for (const side of [-1, 1]) {
+    const tusk = mesh(new THREE.ConeGeometry(0.018, 0.14, 6), mat);
+    tusk.position.set(side * 0.05, -0.1, -0.1);
+    tusk.rotation.x = Math.PI;
+    tusk.userData.seatIgnore = true;
+    head.add(tusk);
+  }
+}
+
+function whiskerPad(head, mat) {
+  const pad = mesh(new THREE.SphereGeometry(0.07, 8, 6), mat);
+  pad.scale.set(1.2, 0.6, 0.8);
+  pad.position.set(0, -0.04, -0.12);
+  head.add(pad);
+}
+
+function spiralHorn(head, mat) {
+  const horn = mesh(new THREE.ConeGeometry(0.035, 0.38, 7), mat);
+  horn.position.set(0, 0.24, -0.1);
+  horn.rotation.x = -0.55;
+  head.add(horn);
+  const ridge = mesh(new THREE.TorusGeometry(0.028, 0.008, 5, 8), mat);
+  ridge.position.set(0, 0.16, -0.12);
+  ridge.rotation.x = Math.PI / 2.4;
+  head.add(ridge);
+}
+
+function mantleHead(head, cloth, glow) {
+  const mantle = mesh(new THREE.ConeGeometry(0.12, 0.22, 8), cloth);
+  mantle.position.y = 0.06;
+  head.add(mantle);
+  const eye = mesh(new THREE.SphereGeometry(0.03, 8, 6), glow);
+  eye.position.set(0.05, 0.02, -0.08);
+  head.add(eye);
+}
+
+function clamHead(head, cloth, accent) {
+  const top = mesh(new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), cloth);
+  top.position.y = 0.02;
+  head.add(top);
+  const lip = mesh(new THREE.TorusGeometry(0.11, 0.016, 6, 12), accent);
+  lip.rotation.x = Math.PI / 2;
+  head.add(lip);
+}
+
+function fanCrown(head, mat) {
+  for (let i = 0; i < 7; i += 1) {
+    const blade = mesh(new THREE.BoxGeometry(0.02, 0.16, 0.06), mat);
+    const a = (i / 6 - 0.5) * 1.4;
+    blade.position.set(Math.sin(a) * 0.08, 0.14, Math.cos(a) * 0.02);
+    blade.rotation.z = a;
+    head.add(blade);
+  }
+}
+
+function stinger(head, mat) {
+  const sting = mesh(new THREE.ConeGeometry(0.016, 0.1, 5), mat);
+  sting.position.set(0, -0.02, 0.12);
+  sting.rotation.x = -1.1;
+  head.add(sting);
+}
+
+function fuzzBands(head, mat) {
+  for (const y of [-0.02, 0.04]) {
+    const band = mesh(new THREE.TorusGeometry(0.1, 0.016, 6, 12), mat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = y;
+    head.add(band);
+  }
+}
+
+function mandibles(head, mat) {
+  for (const side of [-1, 1]) {
+    const jaw = mesh(new THREE.ConeGeometry(0.016, 0.08, 5), mat);
+    jaw.position.set(side * 0.04, -0.04, -0.12);
+    jaw.rotation.x = Math.PI / 2;
+    jaw.rotation.z = side * 0.4;
+    head.add(jaw);
+  }
+}
+
+function spotDots(head, mat) {
+  for (const [x, y] of [[-0.05, 0.06], [0.05, 0.06], [0, 0.1], [-0.07, 0.0], [0.07, 0.0]]) {
+    const dot = mesh(new THREE.SphereGeometry(0.018, 6, 5), mat);
+    dot.position.set(x, y, -0.08);
+    head.add(dot);
+  }
+}
+
+function teapotHead(head, cloth, accent, glow) {
+  const pot = mesh(new THREE.SphereGeometry(0.11, 12, 10), cloth);
+  pot.scale.set(1.05, 0.9, 1);
+  head.add(pot);
+  const spout = mesh(new THREE.CylinderGeometry(0.018, 0.028, 0.12, 8), accent);
+  spout.rotation.z = 1.1;
+  spout.position.set(-0.12, 0.02, -0.04);
+  head.add(spout);
+  const handle = mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 10, Math.PI), accent);
+  handle.position.set(0.12, 0.02, 0);
+  handle.rotation.y = Math.PI / 2;
+  head.add(handle);
+  const lid = mesh(new THREE.SphereGeometry(0.03, 8, 6), glow);
+  lid.position.y = 0.1;
+  head.add(lid);
+}
+
+function lanternBoxHead(head, metal, glow) {
+  const box = mesh(new THREE.BoxGeometry(0.16, 0.18, 0.16), metal);
+  box.position.y = 0.02;
+  head.add(box);
+  const pane = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), glow);
+  pane.position.set(0, 0.02, -0.09);
+  head.add(pane);
+}
+
+function crateHead(head, cloth, accent) {
+  const box = mesh(new THREE.BoxGeometry(0.18, 0.16, 0.16), cloth);
+  box.position.y = 0.02;
+  head.add(box);
+  const band = mesh(new THREE.BoxGeometry(0.19, 0.02, 0.17), accent);
+  band.position.y = 0.02;
+  head.add(band);
+}
+
+function organHead(head, metal, accent) {
+  cranium(head, metal, 0.9, 0.85, 0.9);
+  organPipes(head, accent, 5);
+}
+
+function organPipes(head, mat, count) {
+  for (let i = 0; i < count; i += 1) {
+    const pipe = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12 + i * 0.03, 6), mat);
+    pipe.position.set((i - (count - 1) / 2) * 0.035, 0.14 + i * 0.015, 0.02);
+    head.add(pipe);
+  }
+}
+
+function gramophoneHead(head, metal, accent) {
+  cranium(head, metal, 0.88, 0.9, 0.88);
+  const horn = mesh(new THREE.ConeGeometry(0.1, 0.16, 10, 1, true), accent);
+  horn.rotation.x = -0.8;
+  horn.position.set(0, 0.12, -0.04);
+  head.add(horn);
+}
+
+function typewriterHead(head, cloth, metal) {
+  const body = mesh(new THREE.BoxGeometry(0.2, 0.1, 0.14), cloth);
+  body.position.y = 0.02;
+  head.add(body);
+  for (let i = 0; i < 5; i += 1) {
+    const key = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), metal);
+    key.position.set((i - 2) * 0.03, 0.08, -0.04);
+    head.add(key);
+  }
+}
+
+function inkwellHead(head, cloth, accent) {
+  const well = mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 10), cloth);
+  well.position.y = 0.02;
+  head.add(well);
+  const ink = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), accent);
+  ink.position.y = 0.08;
+  head.add(ink);
+}
+
+function quillStand(head, accent, cloth) {
+  const stand = mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.08, 8), cloth);
+  stand.position.set(0.08, 0.1, 0.04);
+  head.add(stand);
+  quill(head, accent);
+}
+
+function compassBoxHead(head, metal, accent) {
+  const box = mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), metal);
+  box.position.y = 0.04;
+  head.add(box);
+  compassHead(head, metal, accent);
+}
+
+function sextantArcHead(head, metal, accent) {
+  const arc = mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 12, Math.PI), metal);
+  arc.position.y = 0.06;
+  head.add(arc);
+  const arm = mesh(new THREE.BoxGeometry(0.02, 0.12, 0.02), accent);
+  arm.position.set(0, 0.08, -0.02);
+  head.add(arm);
+}
+
+function telescopeHead(head, metal, cloth) {
+  cranium(head, cloth, 0.86, 0.9, 0.86);
+  const tube = mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.28, 8), metal);
+  tube.rotation.x = Math.PI / 2;
+  tube.position.set(0, 0.04, -0.08);
+  head.add(tube);
+}
+
+function pendulumHead(head, metal, accent) {
+  cranium(head, metal, 0.88, 0.92, 0.88);
+  const rod = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), metal);
+  rod.position.set(0, -0.1, 0.02);
+  rod.userData.seatIgnore = true;
+  head.add(rod);
+  const bob = mesh(new THREE.SphereGeometry(0.035, 8, 6), accent);
+  bob.position.set(0, -0.18, 0.02);
+  bob.userData.seatIgnore = true;
+  head.add(bob);
+}
+
+function metronomeHead(head, cloth, accent) {
+  const body = mesh(new THREE.ConeGeometry(0.1, 0.2, 4), cloth);
+  body.position.y = 0.04;
+  head.add(body);
+  const arm = mesh(new THREE.BoxGeometry(0.015, 0.16, 0.015), accent);
+  arm.position.set(0.02, 0.1, -0.02);
+  arm.rotation.z = 0.3;
+  head.add(arm);
+}
+
+function boltCrown(head, glow) {
+  const bolt = mesh(new THREE.ConeGeometry(0.03, 0.16, 4), glow);
+  bolt.position.set(0.02, 0.16, 0);
+  bolt.rotation.z = 0.4;
+  head.add(bolt);
+}
+
+function dewHead(head, glow, accent) {
+  const drop = mesh(new THREE.SphereGeometry(0.11, 12, 10), glow);
+  drop.scale.set(0.9, 1.2, 0.9);
+  drop.position.y = 0.02;
+  head.add(drop);
+  const drip = mesh(new THREE.SphereGeometry(0.03, 8, 6), accent);
+  drip.position.set(0, -0.12, -0.02);
+  drip.userData.seatIgnore = true;
+  head.add(drip);
+}
+
+function pollenHead(head, glow, accent) {
+  cranium(head, glow, 1.05, 1.0, 1.05);
+  for (let i = 0; i < 6; i += 1) {
+    const puff = mesh(new THREE.SphereGeometry(0.03, 6, 5), accent);
+    const a = (i / 6) * Math.PI * 2;
+    puff.position.set(Math.cos(a) * 0.1, 0.08, Math.sin(a) * 0.1);
+    head.add(puff);
+  }
+}
+
+function ashHead(head, cloth, accent) {
+  cranium(head, cloth, 0.96, 0.94, 0.96);
+  for (let i = 0; i < 5; i += 1) {
+    const flake = mesh(new THREE.BoxGeometry(0.04, 0.01, 0.03), accent);
+    flake.position.set((i - 2) * 0.03, 0.12, 0.02);
+    flake.rotation.y = i * 0.4;
+    head.add(flake);
+  }
+}
+
+function steamHead(head, cloth, glow) {
+  const stack = mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 8), cloth);
+  stack.position.y = 0.04;
+  head.add(stack);
+  const puff = mesh(new THREE.SphereGeometry(0.06, 8, 6), glow);
+  puff.position.y = 0.16;
+  head.add(puff);
+}
+
+function geodeHead(head, cloth, glow) {
+  const rock = mesh(new THREE.SphereGeometry(0.12, 8, 6), cloth);
+  rock.scale.set(1.05, 0.95, 1);
+  head.add(rock);
+  const core = mesh(new THREE.OctahedronGeometry(0.06, 0), glow);
+  core.position.set(0, 0.02, -0.08);
+  head.add(core);
+}
+
+function amberHead(head, glow, accent) {
+  const lump = mesh(new THREE.SphereGeometry(0.12, 10, 8), glow);
+  lump.scale.set(1.05, 0.95, 1.1);
+  head.add(lump);
+  const bug = mesh(new THREE.SphereGeometry(0.025, 6, 5), accent);
+  bug.position.set(0, 0.02, -0.06);
+  head.add(bug);
+}
+
+function pearlHead(head, glow, accent) {
+  const pearl = mesh(new THREE.SphereGeometry(0.12, 14, 12), glow);
+  head.add(pearl);
+  const band = mesh(new THREE.TorusGeometry(0.12, 0.01, 6, 14), accent);
+  band.rotation.x = Math.PI / 2;
+  head.add(band);
+}
+
+function moonstoneHead(head, glow, metal) {
+  cranium(head, glow, 0.96, 1.0, 0.96);
+  crescent(head, metal);
+}
+
+function sunstoneHead(head, glow, accent) {
+  cranium(head, glow, 1.0, 1.0, 1.0);
+  const disc = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12), accent);
+  disc.rotation.x = Math.PI / 2;
+  disc.position.set(0, 0.04, 0.1);
+  head.add(disc);
+}
+
+function voidLanternHead(head, cloth, glow) {
+  const box = mesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), cloth);
+  box.position.y = 0.02;
+  head.add(box);
+  const core = mesh(new THREE.SphereGeometry(0.04, 8, 6), glow);
+  core.position.y = 0.02;
+  head.add(core);
+}
+
+function echoBellHead(head, metal, glow) {
+  bellHead(head, metal);
+  for (const r of [0.12, 0.16]) {
+    const ring = mesh(new THREE.TorusGeometry(r, 0.008, 6, 14), glow);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.04;
+    head.add(ring);
+  }
+}
+
+function basketHat(head, cloth, accent) {
+  const basket = mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.1, 10), cloth);
+  basket.position.y = 0.12;
+  head.add(basket);
+  brim(head, accent, 0.16);
+}
+
+function chartRollHat(head, cloth, accent) {
+  const roll = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8), cloth);
+  roll.rotation.z = Math.PI / 2;
+  roll.position.y = 0.12;
+  head.add(roll);
+  const band = mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 10), accent);
+  band.rotation.y = Math.PI / 2;
+  band.position.y = 0.12;
+  head.add(band);
+}
+
+function glassLeafHat(head, glow, accent) {
+  glassHelm(head, glow, accent);
+  fernCrown(head, accent);
+}
+
+function cairnHat(head, cloth, accent) {
+  for (let i = 0; i < 3; i += 1) {
+    const stone = mesh(new THREE.SphereGeometry(0.07 - i * 0.012, 8, 6), i === 1 ? accent : cloth);
+    stone.scale.set(1.1, 0.55, 1);
+    stone.position.y = 0.1 + i * 0.05;
+    head.add(stone);
+  }
+}
+
+function glassPane(head, glow, metal) {
+  const pane = mesh(new THREE.BoxGeometry(0.16, 0.1, 0.02), glow);
+  pane.position.set(0, 0.02, -0.12);
+  head.add(pane);
+  const frame = mesh(new THREE.BoxGeometry(0.18, 0.12, 0.015), metal);
+  frame.position.set(0, 0.02, -0.11);
+  head.add(frame);
+}
+
+function ledgerCap(head, cloth, accent) {
+  const capMesh = mesh(new THREE.BoxGeometry(0.16, 0.04, 0.14), cloth);
+  capMesh.position.y = 0.12;
+  head.add(capMesh);
+  const mark = mesh(new THREE.BoxGeometry(0.08, 0.01, 0.02), accent);
+  mark.position.set(0, 0.145, -0.04);
+  head.add(mark);
+}
+
+function openChart(head, cloth, accent) {
+  const sheet = mesh(new THREE.BoxGeometry(0.22, 0.02, 0.16), cloth);
+  sheet.position.y = 0.12;
+  sheet.rotation.x = -0.2;
+  head.add(sheet);
+  const line = mesh(new THREE.BoxGeometry(0.16, 0.005, 0.01), accent);
+  line.position.set(0, 0.132, -0.02);
+  head.add(line);
+}
+
+function foldedMapBit(head, mat) {
+  const bit = mesh(new THREE.BoxGeometry(0.08, 0.02, 0.06), mat);
+  bit.position.set(0.06, 0.12, 0.02);
+  head.add(bit);
+}
+
+function willowStrands(head, mat) {
+  for (let i = 0; i < 7; i += 1) {
+    const strand = mesh(new THREE.CapsuleGeometry(0.008, 0.16, 3, 6), mat);
+    strand.position.set((i - 3) * 0.03, -0.04, 0.08);
+    strand.userData.seatIgnore = true;
+    head.add(strand);
+  }
+}
+
+function oakCrown(head, mat) {
+  for (let i = 0; i < 6; i += 1) {
+    const leaf = mesh(new THREE.SphereGeometry(0.04, 6, 5), mat);
+    leaf.scale.set(0.6, 1.1, 0.35);
+    const a = (i / 6) * Math.PI * 2;
+    leaf.position.set(Math.cos(a) * 0.1, 0.12, Math.sin(a) * 0.1);
+    head.add(leaf);
+  }
+}
+
+function birchStripes(head, mat) {
+  for (const y of [-0.02, 0.04, 0.1]) {
+    const stripe = mesh(new THREE.BoxGeometry(0.16, 0.015, 0.02), mat);
+    stripe.position.set(0, y, -0.1);
+    head.add(stripe);
+  }
+}
+
+function ivyCrown(head, mat) {
+  const coil = mesh(new THREE.TorusGeometry(0.11, 0.016, 6, 12), mat);
+  coil.rotation.x = Math.PI / 2.2;
+  coil.position.y = 0.08;
+  head.add(coil);
+  fernCrown(head, mat);
+}
+
+function lotusBloom(head, accent, glow) {
+  for (let i = 0; i < 6; i += 1) {
+    const petal = mesh(new THREE.SphereGeometry(0.04, 6, 5), accent);
+    petal.scale.set(0.5, 1.2, 0.3);
+    const a = (i / 6) * Math.PI * 2;
+    petal.position.set(Math.cos(a) * 0.07, 0.12, Math.sin(a) * 0.07);
+    head.add(petal);
+  }
+  const heart = mesh(new THREE.SphereGeometry(0.03, 8, 6), glow);
+  heart.position.y = 0.12;
+  head.add(heart);
+}
+
+function lilyPadHead(head, cloth, accent) {
+  const pad = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), cloth);
+  pad.position.y = 0.1;
+  head.add(pad);
+  const notch = mesh(new THREE.BoxGeometry(0.04, 0.035, 0.08), accent);
+  notch.position.set(0, 0.1, -0.12);
+  head.add(notch);
+}
+
+function thistleHead(head, cloth, accent) {
+  cranium(head, cloth, 0.9, 0.95, 0.9);
+  for (let i = 0; i < 8; i += 1) {
+    const burr = mesh(new THREE.ConeGeometry(0.012, 0.08, 5), accent);
+    const a = (i / 8) * Math.PI * 2;
+    burr.position.set(Math.cos(a) * 0.08, 0.1, Math.sin(a) * 0.08);
+    head.add(burr);
+  }
+}
+
+function heatherBells(head, accent, glow) {
+  for (let i = 0; i < 6; i += 1) {
+    const bell = mesh(new THREE.SphereGeometry(0.018, 6, 5), i % 2 ? glow : accent);
+    const a = (i / 6) * Math.PI * 2;
+    bell.position.set(Math.cos(a) * 0.1, 0.1, Math.sin(a) * 0.1);
+    head.add(bell);
+  }
+}
+
+function lichenHead(head, cloth, accent) {
+  cranium(head, cloth, 1.02, 0.96, 1.02);
+  for (let i = 0; i < 5; i += 1) {
+    const crust = mesh(new THREE.SphereGeometry(0.035, 6, 5), accent);
+    crust.scale.set(1.2, 0.4, 1);
+    const a = (i / 5) * Math.PI * 2;
+    crust.position.set(Math.cos(a) * 0.08, 0.06, Math.sin(a) * 0.08);
+    head.add(crust);
+  }
+}
+
+function curveBill(head, mat) {
+  const bill = mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 10, Math.PI * 0.7), mat);
+  bill.position.set(0, -0.04, -0.12);
+  bill.rotation.y = Math.PI / 2;
+  head.add(bill);
 }
