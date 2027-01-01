@@ -22,7 +22,7 @@ import {
   stairFloorAt,
 } from './level.js';
 import { buildCoast } from './coast.js';
-import { createRoomLook } from './room-look.js';
+import { createRoomLook, whiteRoomSurface } from './room-look.js';
 import { buildStrata } from './strata.js';
 import {
   barkMaterial,
@@ -709,24 +709,23 @@ function buildPlinth(place) {
   return { group, ring, column, light, beacon, id: place.id, phase: place.x * 0.1 };
 }
 
-function whiteMat(emissiveIntensity) {
-  return new THREE.MeshStandardMaterial({
-    color: 0xf4f4f4,
-    emissive: 0xffffff,
-    emissiveIntensity,
-    roughness: 0.86,
-    metalness: 0,
-    fog: false,
-  });
-}
-
 function buildWhiteRoom(scene) {
   const room = new THREE.Group();
-  const floorMat = whiteMat(0.22);
-  const wallMat = whiteMat(0.16);
-  const ceilMat = whiteMat(0.42);
+  const floorMat = whiteRoomSurface('floor', 0.03);
+  const wallMat = whiteRoomSurface('wall', 0.045);
+  const ceilMat = whiteRoomSurface('ceiling', 0.16);
+  const trimMat = whiteRoomSurface('wall', 0.02);
+  const railMat = new THREE.MeshStandardMaterial({
+    color: 0xd9cfc2,
+    roughness: 0.42,
+    metalness: 0.08,
+    fog: false,
+  });
+  const panelMat = whiteRoomSurface('wall', 0.02);
   const { x, z, floor, ceiling, halfX, halfZ, wall, doorHalf } = WHITE_ROOM;
   const innerH = ceiling - floor;
+  const trim = [];
+  const steps = [];
 
   const slab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.28, halfZ * 2), floorMat);
   slab.position.set(x, floor - 0.14, z);
@@ -735,6 +734,7 @@ function buildWhiteRoom(scene) {
 
   const ceilingSlab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.24, halfZ * 2), ceilMat);
   ceilingSlab.position.set(x, ceiling + 0.12, z);
+  ceilingSlab.receiveShadow = true;
   room.add(ceilingSlab);
 
   const wallY = floor + innerH / 2;
@@ -757,32 +757,85 @@ function buildWhiteRoom(scene) {
   lintel.position.set(x, ceiling - lintelH / 2, northZ);
   room.add(left, right, lintel);
   const walls = [south, east, west, left, right, lintel];
+  for (const wallMesh of walls) {
+    wallMesh.receiveShadow = true;
+    wallMesh.castShadow = true;
+  }
+
+  const innerSouth = z + halfZ - wall;
+  const innerNorth = z - halfZ + wall;
+  const innerEast = x + halfX - wall;
+  const innerWest = x - halfX + wall;
+  const addTrim = (geo, px, py, pz) => {
+    const piece = new THREE.Mesh(geo, trimMat);
+    piece.position.set(px, py, pz);
+    piece.castShadow = true;
+    piece.receiveShadow = true;
+    room.add(piece);
+    trim.push(piece);
+    return piece;
+  };
+  addTrim(new THREE.BoxGeometry(halfX * 2 - wall * 2, 0.16, 0.07), x, floor + 0.08, innerSouth - 0.02);
+  addTrim(new THREE.BoxGeometry(0.07, 0.16, halfZ * 2 - wall * 2), innerEast - 0.02, floor + 0.08, z);
+  addTrim(new THREE.BoxGeometry(0.07, 0.16, halfZ * 2 - wall * 2), innerWest + 0.02, floor + 0.08, z);
+  addTrim(new THREE.BoxGeometry(sideW - 0.04, 0.16, 0.07), x - halfX + sideW / 2, floor + 0.08, innerNorth + 0.02);
+  addTrim(new THREE.BoxGeometry(sideW - 0.04, 0.16, 0.07), x + halfX - sideW / 2, floor + 0.08, innerNorth + 0.02);
+  addTrim(new THREE.BoxGeometry(halfX * 2 - wall * 2, 0.12, 0.1), x, ceiling - 0.08, innerSouth - 0.03);
+  addTrim(new THREE.BoxGeometry(0.1, 0.12, halfZ * 2 - wall * 2), innerEast - 0.03, ceiling - 0.08, z);
+  addTrim(new THREE.BoxGeometry(0.1, 0.12, halfZ * 2 - wall * 2), innerWest + 0.03, ceiling - 0.08, z);
+  addTrim(new THREE.BoxGeometry(sideW - 0.04, 0.12, 0.1), x - halfX + sideW / 2, ceiling - 0.08, innerNorth + 0.03);
+  addTrim(new THREE.BoxGeometry(sideW - 0.04, 0.12, 0.1), x + halfX - sideW / 2, ceiling - 0.08, innerNorth + 0.03);
+  addTrim(new THREE.BoxGeometry(0.12, WHITE_ROOM.doorHeight, 0.16), x - doorHalf - 0.04, floor + WHITE_ROOM.doorHeight / 2, innerNorth + 0.02);
+  addTrim(new THREE.BoxGeometry(0.12, WHITE_ROOM.doorHeight, 0.16), x + doorHalf + 0.04, floor + WHITE_ROOM.doorHeight / 2, innerNorth + 0.02);
+  addTrim(new THREE.BoxGeometry(doorHalf * 2 + 0.28, 0.14, 0.16), x, floor + WHITE_ROOM.doorHeight + 0.05, innerNorth + 0.02);
+  addTrim(new THREE.BoxGeometry(halfX * 2 - wall * 2, 0.06, 0.05), x, floor + 1.18, innerSouth - 0.015);
+  addTrim(new THREE.BoxGeometry(0.05, 0.06, halfZ * 2 - wall * 2), innerEast - 0.015, floor + 1.18, z);
+  addTrim(new THREE.BoxGeometry(0.05, 0.06, halfZ * 2 - wall * 2), innerWest + 0.015, floor + 1.18, z);
+
+  const addPanel = (geo, px, py, pz) => {
+    const piece = new THREE.Mesh(geo, panelMat);
+    piece.position.set(px, py, pz);
+    piece.castShadow = true;
+    piece.receiveShadow = true;
+    room.add(piece);
+    trim.push(piece);
+  };
+  for (const px of [-3.15, -1.05, 1.05, 3.15]) {
+    addPanel(new THREE.BoxGeometry(1.55, 2.15, 0.045), px, floor + 2.35, innerSouth - 0.03);
+  }
+  for (const pz of [15.4, 18.0, 20.6]) {
+    addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerEast - 0.03, floor + 2.35, pz);
+    addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerWest + 0.03, floor + 2.35, pz);
+  }
 
   const lamp = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 0.08, 1.6),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
+    new THREE.BoxGeometry(2.15, 0.04, 1.35),
+    new THREE.MeshBasicMaterial({ color: 0xfff8f1, fog: false }),
   );
   markBloom(lamp.material);
-  lamp.position.set(x, ceiling - 0.06, z);
+  lamp.position.set(x, ceiling - 0.08, z);
   room.add(lamp);
-  const panel = new THREE.RectAreaLight(0xfff7ef, 4, 2.4, 1.6);
-  panel.position.set(x, ceiling - 0.18, z);
+  addTrim(new THREE.BoxGeometry(2.42, 0.06, 1.62), x, ceiling - 0.05, z);
+  const panel = new THREE.RectAreaLight(0xfff4ea, 5.2, 2.2, 1.4);
+  panel.position.set(x, ceiling - 0.2, z);
   panel.lookAt(x, floor + 0.2, z);
   room.add(panel);
 
-  const fill = new THREE.PointLight(0xffffff, 5.5, 14, 2);
-  fill.position.set(x, floor + 2.3, z);
+  const fill = new THREE.PointLight(0xfff6ee, 2.15, 13, 2);
+  fill.position.set(x, floor + 2.15, z + 0.4);
   scene.add(fill);
-  const door = new THREE.PointLight(0xffffff, 3.2, 11, 2);
+  const door = new THREE.PointLight(0xfff1e4, 2.4, 10, 2);
   door.position.set(STAIR.x, floor + 2.1, STAIR.zTop - 0.2);
   scene.add(door);
+  const bounce = new THREE.PointLight(0xf3e2d2, 1.15, 8, 2);
+  bounce.position.set(x, floor + 0.55, z + 1.6);
+  scene.add(bounce);
 
-  const stepMat = whiteMat(0.2);
-  const steps = 32;
+  const stepCount = 32;
   const span = STAIR.zTop - STAIR.zBottom;
-  for (let i = 0; i < steps; i += 1) {
-    const t0 = i / steps;
-    const t1 = (i + 1) / steps;
+  for (let i = 0; i < stepCount; i += 1) {
+    const t0 = i / stepCount;
+    const t1 = (i + 1) / stepCount;
     const z0 = STAIR.zTop - span * t0;
     const z1 = STAIR.zTop - span * t1;
     const y0 = stairFloorAt(STAIR.x, z0);
@@ -790,39 +843,72 @@ function buildWhiteRoom(scene) {
     const depth = Math.abs(z0 - z1) + 0.02;
     const rise = Math.max(0.08, y0 - y1);
     const height = rise + 0.12;
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2, height, depth), stepMat);
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2, height, depth), floorMat);
     tread.position.set(STAIR.x, (y0 + y1) / 2 - height / 2, (z0 + z1) / 2);
+    tread.castShadow = true;
+    tread.receiveShadow = true;
     room.add(tread);
+    steps.push(tread);
+    const nosing = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.04, 0.035, 0.05), railMat);
+    nosing.position.set(STAIR.x, y0 - 0.01, z0 + 0.01);
+    nosing.castShadow = true;
+    nosing.receiveShadow = true;
+    room.add(nosing);
   }
 
   for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), wallMat);
-    post.position.set(side * STAIR.halfWidth, floor + 0.72, STAIR.zTop - 0.2);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 1.42, 12), railMat);
+    post.position.set(side * STAIR.halfWidth, floor + 0.71, STAIR.zTop - 0.2);
+    post.castShadow = true;
+    post.receiveShadow = true;
     room.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), railMat);
+    cap.position.set(side * STAIR.halfWidth, floor + 1.46, STAIR.zTop - 0.2);
+    cap.castShadow = true;
+    room.add(cap);
   }
 
   const yBot = stairBottomY();
   const railLen = Math.hypot(span, STAIR.yTop - yBot);
   const tilt = -Math.atan2(STAIR.yTop - yBot, span);
   for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, railLen), wallMat);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, railLen, 10), railMat);
     rail.position.set(side * (STAIR.halfWidth - 0.08), (STAIR.yTop + yBot) / 2 + 0.92, (STAIR.zTop + STAIR.zBottom) / 2);
-    rail.rotation.x = tilt;
-    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, railLen), wallMat);
+    rail.rotation.x = tilt + Math.PI / 2;
+    rail.castShadow = true;
+    rail.receiveShadow = true;
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, railLen), railMat);
     stringer.position.set(side * (STAIR.halfWidth - 0.06), (STAIR.yTop + yBot) / 2 - 0.05, (STAIR.zTop + STAIR.zBottom) / 2);
     stringer.rotation.x = tilt;
+    stringer.castShadow = true;
+    stringer.receiveShadow = true;
     room.add(rail, stringer);
+    for (let i = 1; i < 8; i += 1) {
+      const t = i / 8;
+      const baluster = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.86, 8), railMat);
+      baluster.position.set(
+        side * (STAIR.halfWidth - 0.08),
+        STAIR.yTop + (yBot - STAIR.yTop) * t + 0.48,
+        STAIR.zTop + (STAIR.zBottom - STAIR.zTop) * t,
+      );
+      baluster.castShadow = true;
+      room.add(baluster);
+    }
   }
 
   const mat = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.4, 0.08, 1.8), floorMat);
   mat.position.set(STAIR.x, heightAt(STAIR.x, STAIR.zBottom) + 0.05, STAIR.zBottom - 0.7);
+  mat.receiveShadow = true;
   room.add(mat);
+  steps.push(mat);
 
   scene.add(room);
   const look = createRoomLook(scene, room, {
     floor: slab,
     ceiling: ceilingSlab,
     walls,
+    trim,
+    steps,
     lamp,
     panel,
     fill,
