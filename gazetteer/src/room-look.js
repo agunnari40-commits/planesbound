@@ -570,22 +570,34 @@ export function createRoomLook(scene, room, parts) {
     if (!ceilCache[id]) ceilCache[id] = (CEIL_FINISH[id] || CEIL_FINISH.white)();
     return ceilCache[id];
   }
-  function stepMat(id, floor, width, depth) {
-    const key = `${id}:${width.toFixed(3)}:${depth.toFixed(3)}`;
+  function scaledFloor(floor, repeatX, repeatY) {
+    const mat = floor.clone();
+    const scaleMap = (src) => {
+      if (!src) return src;
+      const map = src.clone();
+      map.repeat.set(repeatX, repeatY);
+      map.needsUpdate = true;
+      return map;
+    };
+    mat.map = scaleMap(floor.map);
+    mat.normalMap = scaleMap(floor.normalMap);
+    return mat;
+  }
+  function stepMat(id, floor, width, depth, height) {
+    const key = `${id}:${width.toFixed(3)}:${depth.toFixed(3)}:${height.toFixed(3)}`;
     if (!stepCache[key]) {
-      const mat = floor.clone();
       const roomW = WHITE_ROOM.halfX * 2;
       const roomD = WHITE_ROOM.halfZ * 2;
-      const scaleMap = (src) => {
-        if (!src) return src;
-        const map = src.clone();
-        map.repeat.set(src.repeat.x * (width / roomW), src.repeat.y * (depth / roomD));
-        map.needsUpdate = true;
-        return map;
-      };
-      mat.map = scaleMap(floor.map);
-      mat.normalMap = scaleMap(floor.normalMap);
-      stepCache[key] = mat;
+      const repeatX = floor.map ? floor.map.repeat.x : 1;
+      const repeatY = floor.map ? floor.map.repeat.y : 1;
+      const perX = repeatX / roomW;
+      const perZ = repeatY / roomD;
+      const perY = (perX + perZ) / 2;
+      const top = scaledFloor(floor, perX * width, perZ * depth);
+      const sideX = scaledFloor(floor, perZ * depth, perY * height);
+      const sideZ = scaledFloor(floor, perX * width, perY * height);
+      // BoxGeometry faces: +x, -x, +y, -y, +z, -z.
+      stepCache[key] = [sideX, sideX, top, top, sideZ, sideZ];
     }
     return stepCache[key];
   }
@@ -600,7 +612,7 @@ export function createRoomLook(scene, room, parts) {
     for (const trimMesh of parts.trim || []) trimMesh.material = wall;
     for (const stepMesh of parts.steps || []) {
       const size = stepMesh.userData.tileSize;
-      stepMesh.material = size ? stepMat(style.floor, floor, size.w, size.d) : floor;
+      stepMesh.material = size ? stepMat(style.floor, floor, size.w, size.d, size.h || 0.2) : floor;
     }
 
     const mood = LIGHT_MOODS[style.light] || LIGHT_MOODS.day;
