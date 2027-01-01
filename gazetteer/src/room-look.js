@@ -52,6 +52,146 @@ function plaster(base, fleck) {
   });
 }
 
+function fade(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function vnoise(x, y) {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const fx = fade(x - x0);
+  const fy = fade(y - y0);
+  const h = (ix, iy) => hash2(ix, iy);
+  const a = h(x0, y0);
+  const b = h(x0 + 1, y0);
+  const c = h(x0, y0 + 1);
+  const d = h(x0 + 1, y0 + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+
+function fbm(x, y) {
+  let amp = 0.5;
+  let freq = 1;
+  let sum = 0;
+  let norm = 0;
+  for (let i = 0; i < 4; i += 1) {
+    sum += vnoise(x * freq, y * freq) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / norm;
+}
+
+function surfaceMaps(paintPixel) {
+  const color = canvas();
+  const normal = canvas();
+  const colorCtx = color.getContext('2d');
+  const normalCtx = normal.getContext('2d');
+  const colorImage = colorCtx.createImageData(TEX, TEX);
+  const normalImage = normalCtx.createImageData(TEX, TEX);
+  const height = new Float32Array(TEX * TEX);
+  for (let y = 0; y < TEX; y += 1) {
+    for (let x = 0; x < TEX; x += 1) {
+      const sample = paintPixel(x, y);
+      const i = (y * TEX + x) * 4;
+      colorImage.data[i] = sample.r;
+      colorImage.data[i + 1] = sample.g;
+      colorImage.data[i + 2] = sample.b;
+      colorImage.data[i + 3] = 255;
+      height[y * TEX + x] = sample.h;
+    }
+  }
+  const at = (x, y) => height[((y + TEX) % TEX) * TEX + ((x + TEX) % TEX)];
+  for (let y = 0; y < TEX; y += 1) {
+    for (let x = 0; x < TEX; x += 1) {
+      const dx = (at(x - 1, y) - at(x + 1, y)) * 2.4;
+      const dy = (at(x, y - 1) - at(x, y + 1)) * 2.4;
+      const inv = 1 / Math.hypot(dx, dy, 1);
+      const i = (y * TEX + x) * 4;
+      normalImage.data[i] = (dx * inv * 0.5 + 0.5) * 255;
+      normalImage.data[i + 1] = (dy * inv * 0.5 + 0.5) * 255;
+      normalImage.data[i + 2] = (inv * 0.5 + 0.5) * 255;
+      normalImage.data[i + 3] = 255;
+    }
+  }
+  colorCtx.putImageData(colorImage, 0, 0);
+  normalCtx.putImageData(normalImage, 0, 0);
+  const map = tex(color, 1, 1);
+  const normalMap = new THREE.CanvasTexture(normal);
+  normalMap.colorSpace = THREE.LinearSRGBColorSpace;
+  normalMap.wrapS = THREE.RepeatWrapping;
+  normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.anisotropy = 4;
+  return { map, normalMap };
+}
+
+let whiteWallMaps = null;
+let whiteFloorMaps = null;
+let whiteCeilMaps = null;
+
+function mapsForWhite(kind) {
+  if (kind === 'floor') {
+    if (!whiteFloorMaps) {
+      whiteFloorMaps = surfaceMaps((x, y) => {
+        const n = fbm(x * 0.035, y * 0.035);
+        const tileX = x % 64;
+        const tileY = y % 64;
+        const grout = tileX < 3 || tileY < 3;
+        const shade = grout ? 196 : 232 + n * 16;
+        return {
+          r: shade,
+          g: shade - (grout ? 4 : 1),
+          b: shade - (grout ? 10 : 4),
+          h: grout ? 0.18 : 0.55 + n * 0.2,
+        };
+      });
+      whiteFloorMaps.map.repeat.set(3.2, 3.4);
+      whiteFloorMaps.normalMap.repeat.set(3.2, 3.4);
+    }
+    return whiteFloorMaps;
+  }
+  if (kind === 'ceiling') {
+    if (!whiteCeilMaps) {
+      whiteCeilMaps = surfaceMaps((x, y) => {
+        const n = fbm(x * 0.05, y * 0.05);
+        const shade = 242 + n * 10;
+        return { r: shade, g: shade - 1, b: shade - 4, h: 0.42 + n * 0.18 };
+      });
+      whiteCeilMaps.map.repeat.set(2.4, 2.6);
+      whiteCeilMaps.normalMap.repeat.set(2.4, 2.6);
+    }
+    return whiteCeilMaps;
+  }
+  if (!whiteWallMaps) {
+    whiteWallMaps = surfaceMaps((x, y) => {
+      const n = fbm(x * 0.045, y * 0.045);
+      const fleck = hash2(x, y) > 0.985 ? -10 : 0;
+      const shade = 238 + n * 12 + fleck;
+      return { r: shade, g: shade - 1, b: shade - 3, h: 0.4 + n * 0.28 };
+    });
+    whiteWallMaps.map.repeat.set(2.2, 1.6);
+    whiteWallMaps.normalMap.repeat.set(2.2, 1.6);
+  }
+  return whiteWallMaps;
+}
+
+export function whiteRoomSurface(kind, emissiveIntensity) {
+  const maps = mapsForWhite(kind);
+  const mat = new THREE.MeshStandardMaterial({
+    map: maps.map,
+    normalMap: maps.normalMap,
+    normalScale: new THREE.Vector2(kind === 'floor' ? 0.42 : 0.28, kind === 'floor' ? 0.42 : 0.28),
+    color: 0xffffff,
+    roughness: kind === 'floor' ? 0.62 : 0.84,
+    metalness: 0.02,
+    emissive: kind === 'ceiling' ? 0xfff6ee : 0xfffaf6,
+    emissiveIntensity,
+    fog: false,
+  });
+  return mat;
+}
+
 function boards(base, line, gap) {
   return paint((ctx) => {
     ctx.fillStyle = base;
@@ -190,19 +330,8 @@ function finishMat(map, color, roughness, emit, emitI, rx, ry) {
   });
 }
 
-function plainWhite(emissiveIntensity) {
-  return new THREE.MeshStandardMaterial({
-    color: 0xf4f4f4,
-    emissive: 0xffffff,
-    emissiveIntensity,
-    roughness: 0.86,
-    metalness: 0,
-    fog: false,
-  });
-}
-
 const WALL_FINISH = {
-  white: () => plainWhite(0.16),
+  white: () => whiteRoomSurface('wall', 0.045),
   limewash: () => finishMat(MAPS.limeWall(), 0xffffff, 0.9, 0xf3e6cf, 0.08, 2, 2),
   sage: () => finishMat(MAPS.sageWall(), 0xffffff, 0.88, 0xdde4cc, 0.05, 2, 2),
   ink: () => finishMat(MAPS.inkWall(), 0xffffff, 0.78, 0x1a2430, 0.04, 2, 2),
@@ -210,7 +339,7 @@ const WALL_FINISH = {
 };
 
 const FLOOR_FINISH = {
-  white: () => plainWhite(0.22),
+  white: () => whiteRoomSurface('floor', 0.03),
   oak: () => finishMat(MAPS.oakFloor(), 0xffffff, 0.62, 0x3a2810, 0.04, 4, 4),
   walnut: () => finishMat(MAPS.walnutFloor(), 0xffffff, 0.55, 0x1a1008, 0.03, 3, 3),
   limestone: () => finishMat(MAPS.limeFloor(), 0xffffff, 0.74, 0x2a2820, 0.04, 3, 3),
@@ -218,7 +347,7 @@ const FLOOR_FINISH = {
 };
 
 const CEIL_FINISH = {
-  white: () => plainWhite(0.42),
+  white: () => whiteRoomSurface('ceiling', 0.16),
   limewash: () => finishMat(MAPS.limeWall(), 0xfff6ea, 0.9, 0xfff1dc, 0.22, 2, 2),
   sage: () => finishMat(MAPS.sageWall(), 0xf4f6ee, 0.88, 0xe8eedc, 0.18, 2, 2),
   ink: () => finishMat(MAPS.inkWall(), 0xd8dee6, 0.82, 0xc8d0dc, 0.16, 2, 2),
@@ -227,13 +356,13 @@ const CEIL_FINISH = {
 
 export const LIGHT_MOODS = {
   day: {
-    lamp: 0xffffff,
-    panel: 0xfff7ef,
-    panelI: 4,
-    fill: 0xffffff,
-    fillI: 5.5,
-    door: 0xffffff,
-    doorI: 3.2,
+    lamp: 0xfff8f1,
+    panel: 0xfff4ea,
+    panelI: 6.1,
+    fill: 0xfff6ee,
+    fillI: 2.15,
+    door: 0xfff1e4,
+    doorI: 2.4,
     hearth: 0,
   },
   warm: {
@@ -432,6 +561,8 @@ export function createRoomLook(scene, room, parts) {
     parts.floor.material = floor;
     parts.ceiling.material = ceil;
     for (const wallMesh of parts.walls) wallMesh.material = wall;
+    for (const trimMesh of parts.trim || []) trimMesh.material = wall;
+    for (const stepMesh of parts.steps || []) stepMesh.material = floor;
 
     const mood = LIGHT_MOODS[style.light] || LIGHT_MOODS.day;
     parts.lamp.material.color.setHex(mood.lamp);
