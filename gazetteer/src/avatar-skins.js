@@ -1301,7 +1301,9 @@ function leg(cloth, bootMat, x, body, extras, lilyPadMat = null) {
     const kneeY = body.hipY - 0.02 - len;
     const padH = 0.032;
     const pad = mesh(new THREE.CylinderGeometry(0.078, 0.086, padH, 12), lilyPadMat);
-    pad.position.set(Math.sign(x) * 0.012, padH * 0.5 - kneeY, -0.03);
+    // Keep the stance narrow, but stretch the pad along the foot so the squat shin stays covered.
+    pad.scale.z = 1.4;
+    pad.position.set(Math.sign(x) * 0.012, padH * 0.5 - kneeY, -0.02);
     knee.add(pad);
     hip.userData.pad = pad;
   } else {
@@ -3242,7 +3244,7 @@ function drawShapedHead(head, kind, pal, skin, cloth, accent, metal, glow) {
       break;
     case 'sextant-arc':
       face(head, skin, pal);
-      sextantArcHead(head, metal, accent);
+      sextantArcHead(head, metal, accent, true);
       break;
     case 'telescope':
       telescopeHead(head, metal, cloth);
@@ -3800,14 +3802,14 @@ function compassBoxHead(head, metal, accent) {
   compassHead(head, metal, accent);
 }
 
-function sextantArcHead(head, metal, accent) {
-  // Overlay skulls occupy the old floating-instrument volume, so seat the
-  // arc and index arm on the crown where both pieces stay visible.
+function sextantArcHead(head, metal, accent, raised = false) {
+  // sextant-arc gained a skull in this change, so its crest sits on the crown.
+  // sextant-reader already had that skull and keeps the original hat height.
   const arc = mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 12, Math.PI), metal);
-  arc.position.y = 0.145;
+  arc.position.y = raised ? 0.145 : 0.06;
   head.add(arc);
   const arm = mesh(new THREE.BoxGeometry(0.02, 0.12, 0.02), accent);
-  arm.position.set(0, 0.165, -0.02);
+  arm.position.set(0, raised ? 0.165 : 0.08, -0.02);
   head.add(arm);
 }
 
