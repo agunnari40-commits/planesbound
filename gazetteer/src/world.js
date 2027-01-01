@@ -145,17 +145,16 @@ export function createWorld(scene, renderer, camera, particles) {
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
   buildWaymarks(scene);
-  const whiteRoom = buildWhiteRoom(scene);
-  markBloom(whiteRoom.lamp.material);
-  scene.add(buildPool());
-  buildStrata(scene);
-  buildCoast(scene);
-
   const hemi = new THREE.HemisphereLight(0xfff1e4, 0x6e5344, 0.92);
   scene.add(hemi);
   const rim = new THREE.DirectionalLight(0x8eb4c9, 0.42);
   scene.add(rim);
   scene.add(rim.target);
+  const whiteRoom = buildWhiteRoom(scene, { sun, hemi, rim });
+  markBloom(whiteRoom.lamp.material);
+  scene.add(buildPool());
+  buildStrata(scene);
+  buildCoast(scene);
 
   const fireY = heightAt(FIRE.x, FIRE.z);
   const fireLight = new THREE.PointLight(0xff9340, 6.4, 12, 2);
@@ -709,7 +708,7 @@ function buildPlinth(place) {
   return { group, ring, column, light, beacon, id: place.id, phase: place.x * 0.1 };
 }
 
-function buildWhiteRoom(scene) {
+function buildWhiteRoom(scene, sceneLights) {
   const room = new THREE.Group();
   const floorMat = whiteRoomSurface('floor', 0.03);
   const wallMat = whiteRoomSurface('wall', 0.045);
@@ -918,7 +917,7 @@ function buildWhiteRoom(scene) {
     fill,
     door,
     bounce,
-  });
+  }, sceneLights);
   return { lamp, apply: look.apply };
 }
 
