@@ -800,9 +800,10 @@ function buildWhiteRoom(scene) {
     room.add(piece);
     trim.push(piece);
   };
-  for (const px of [-3.15, -1.05, 1.05, 3.15]) {
+  for (const px of [-3.15, -1.05, 1.05]) {
     addPanel(new THREE.BoxGeometry(1.55, 2.15, 0.045), px, floor + 2.35, innerSouth - 0.03);
   }
+  addPanel(new THREE.BoxGeometry(1.15, 2.15, 0.045), 2.15, floor + 2.35, innerSouth - 0.03);
   for (const pz of [15.4, 18.0, 20.6]) {
     addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerEast - 0.03, floor + 2.35, pz);
     addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerWest + 0.03, floor + 2.35, pz);
@@ -845,12 +846,14 @@ function buildWhiteRoom(scene) {
     const height = rise + 0.12;
     const tread = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2, height, depth), floorMat);
     tread.position.set(STAIR.x, (y0 + y1) / 2 - height / 2, (z0 + z1) / 2);
+    tread.userData.tileSize = { w: STAIR.halfWidth * 2, d: depth };
     tread.castShadow = true;
     tread.receiveShadow = true;
     room.add(tread);
     steps.push(tread);
+    const treadTop = (y0 + y1) / 2;
     const nosing = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.04, 0.035, 0.05), railMat);
-    nosing.position.set(STAIR.x, y0 - 0.01, z0 + 0.01);
+    nosing.position.set(STAIR.x, treadTop + 0.0175, z1 + 0.025);
     nosing.castShadow = true;
     nosing.receiveShadow = true;
     room.add(nosing);
@@ -898,6 +901,7 @@ function buildWhiteRoom(scene) {
 
   const mat = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.4, 0.08, 1.8), floorMat);
   mat.position.set(STAIR.x, heightAt(STAIR.x, STAIR.zBottom) + 0.05, STAIR.zBottom - 0.7);
+  mat.userData.tileSize = { w: STAIR.halfWidth * 2 + 0.4, d: 1.8 };
   mat.receiveShadow = true;
   room.add(mat);
   steps.push(mat);
@@ -913,6 +917,7 @@ function buildWhiteRoom(scene) {
     panel,
     fill,
     door,
+    bounce,
   });
   return { lamp, apply: look.apply };
 }
