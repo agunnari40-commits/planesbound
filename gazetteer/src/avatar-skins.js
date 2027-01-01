@@ -63,8 +63,9 @@ export function buildSkinAvatar(id = DEFAULT_SKIN_ID) {
   addTorsoExtras(torso, hips, head, spec, body, extras, cloth, accent, metal, glow, pal);
   reseatHeadOnNeck(head, body);
 
-  const hipL = leg(pants, bootMat, -0.08 * body.bulk, body, extras);
-  const hipR = leg(pants, bootMat, 0.08 * body.bulk, body, extras);
+  const lilyPads = spec.head === 'lily' ? accent : null;
+  const hipL = leg(pants, bootMat, -0.08 * body.bulk, body, extras, lilyPads);
+  const hipR = leg(pants, bootMat, 0.08 * body.bulk, body, extras, lilyPads);
   hips.add(hipL, hipR);
 
   const armL = arm(cloth, skin, -1, body, extras);
@@ -131,6 +132,8 @@ export function poseSkinAvatar(rig, time, walk, speed, swingU) {
   rig.hipR.rotation.x = -step * stride;
   rig.hipL.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, -step) * stride);
   rig.hipR.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, step) * stride);
+  keepLilyPadFlat(rig.hipL);
+  keepLilyPadFlat(rig.hipR);
 
   rig.armL.rotation.x = -step * stride * 0.45 + 0.04;
   rig.armL.rotation.z = -0.26;
@@ -184,6 +187,7 @@ const OVERLAY_HEADS = new Set([
   'salt-surveyor', 'vellum-scribe', 'ledger-runner', 'chart-holder', 'sextant-reader',
   'compass-walker', 'ink-courier', 'map-courier',
   'coral-fan', 'quill-stand', 'willow', 'ivy', 'lotus', 'heather',
+  'lily', 'sextant-arc',
 ]);
 
 function headSeatY(spec, body) {
@@ -1274,7 +1278,7 @@ function addStaff(armR) {
   return staffPivot;
 }
 
-function leg(cloth, bootMat, x, body, extras) {
+function leg(cloth, bootMat, x, body, extras, lilyPadMat = null) {
   const hip = new THREE.Group();
   hip.position.set(x, -0.02, 0);
   const len = 0.4 * body.limb;
@@ -1290,11 +1294,31 @@ function leg(cloth, bootMat, x, body, extras) {
   const shin = mesh(new THREE.CylinderGeometry(thick * 0.82, thick * 0.92, shinLen, 10), cloth);
   shin.position.y = -shinLen * 0.45;
   knee.add(shin);
-  const boot = mesh(new THREE.SphereGeometry(0.06 * body.bulk * (extras.has('wide-feet') ? 1.35 : 1), 10, 8), bootMat);
-  boot.scale.set(1, 0.55, extras.has('boots-high') ? 1.5 : 1.3);
-  boot.position.set(0, -shinLen - 0.02, -0.02);
-  knee.add(boot);
+  if (lilyPadMat) {
+    // Squat legs reach past the floor, so the usual boot sits underground.
+    // Seat a wide pad on the floor instead, matching the lily-pad hat.
+    // Keep the discs inside half the stance so the left and right pads do not overlap.
+    const kneeY = body.hipY - 0.02 - len;
+    const padH = 0.032;
+    const pad = mesh(new THREE.CylinderGeometry(0.078, 0.086, padH, 12), lilyPadMat);
+    // Keep the stance narrow, but stretch the pad along the foot so the squat shin stays covered.
+    pad.scale.z = 1.4;
+    pad.position.set(Math.sign(x) * 0.012, padH * 0.5 - kneeY, -0.02);
+    knee.add(pad);
+    hip.userData.pad = pad;
+  } else {
+    const boot = mesh(new THREE.SphereGeometry(0.06 * body.bulk * (extras.has('wide-feet') ? 1.35 : 1), 10, 8), bootMat);
+    boot.scale.set(1, 0.55, extras.has('boots-high') ? 1.5 : 1.3);
+    boot.position.set(0, -shinLen - 0.02, -0.02);
+    knee.add(boot);
+  }
   return hip;
+}
+
+function keepLilyPadFlat(hip) {
+  const pad = hip.userData.pad;
+  if (!pad) return;
+  pad.rotation.x = -(hip.rotation.x + hip.userData.knee.rotation.x);
 }
 
 function arm(sleeve, handMat, side, body, extras) {
@@ -1998,6 +2022,20 @@ function veil(head, mat) {
   head.add(v);
 }
 
+function dewVeil(head, mat) {
+  // The stock veil is sized for a skull and would swallow the droplet.
+  // Drape a sheer cloth just outside the dew so the droplet stays readable.
+  const sheer = mat.clone();
+  sheer.transparent = true;
+  sheer.opacity = 0.7;
+  sheer.depthWrite = false;
+  sheer.side = THREE.DoubleSide;
+  const v = mesh(new THREE.CylinderGeometry(0.128, 0.168, 0.24, 14, 1, true), sheer);
+  v.position.y = -0.06;
+  v.userData.seatIgnore = true;
+  head.add(v);
+}
+
 function hardhat(head, mat) {
   const h = mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
   h.position.y = 0.04;
@@ -2258,7 +2296,10 @@ function addConstructTorso(torso, spec, body, cloth, accent, metal) {
 }
 
 function addHeadExtras(head, kind, extras, cloth, accent, metal, glow, skin, pal) {
-  if (SHAPED_HEADS.has(kind) && !OVERLAY_HEADS.has(kind)) return;
+  if (SHAPED_HEADS.has(kind) && !OVERLAY_HEADS.has(kind)) {
+    if (kind === 'dew' && extras.has('veil')) dewVeil(head, accent);
+    return;
+  }
   if (extras.has('antlers') && kind !== 'stag') antlers(head, accent);
   if (extras.has('antlers-palm')) palmAntlers(head, accent);
   if (extras.has('horns-curl') && kind !== 'ram') curlHorns(head, accent);
@@ -3202,7 +3243,8 @@ function drawShapedHead(head, kind, pal, skin, cloth, accent, metal, glow) {
       compassBoxHead(head, metal, accent);
       break;
     case 'sextant-arc':
-      sextantArcHead(head, metal, accent);
+      face(head, skin, pal);
+      sextantArcHead(head, metal, accent, true);
       break;
     case 'telescope':
       telescopeHead(head, metal, cloth);
@@ -3331,6 +3373,7 @@ function drawShapedHead(head, kind, pal, skin, cloth, accent, metal, glow) {
       lotusBloom(head, accent, glow);
       break;
     case 'lily':
+      face(head, skin, pal);
       lilyPadHead(head, cloth, accent);
       break;
     case 'thistle':
@@ -3759,12 +3802,14 @@ function compassBoxHead(head, metal, accent) {
   compassHead(head, metal, accent);
 }
 
-function sextantArcHead(head, metal, accent) {
+function sextantArcHead(head, metal, accent, raised = false) {
+  // sextant-arc gained a skull in this change, so its crest sits on the crown.
+  // sextant-reader already had that skull and keeps the original hat height.
   const arc = mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 12, Math.PI), metal);
-  arc.position.y = 0.06;
+  arc.position.y = raised ? 0.145 : 0.06;
   head.add(arc);
   const arm = mesh(new THREE.BoxGeometry(0.02, 0.12, 0.02), accent);
-  arm.position.set(0, 0.08, -0.02);
+  arm.position.set(0, raised ? 0.165 : 0.08, -0.02);
   head.add(arm);
 }
 
@@ -4018,11 +4063,11 @@ function lotusBloom(head, accent, glow) {
 }
 
 function lilyPadHead(head, cloth, accent) {
-  const pad = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), cloth);
-  pad.position.y = 0.1;
+  const pad = mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.028, 12), cloth);
+  pad.position.y = 0.13;
   head.add(pad);
-  const notch = mesh(new THREE.BoxGeometry(0.04, 0.035, 0.08), accent);
-  notch.position.set(0, 0.1, -0.12);
+  const notch = mesh(new THREE.BoxGeometry(0.04, 0.032, 0.08), accent);
+  notch.position.set(0, 0.13, -0.13);
   head.add(notch);
 }
 
