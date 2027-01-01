@@ -187,6 +187,7 @@ export async function createGame(canvas, root) {
     onPick: (id) => pickSkin(id),
   });
   world.applyRoomStyle(roomStyle);
+  world.syncIsleLight(false);
   const beforeSkin = player.group;
   applyPlayerSkin(player, skinId, scene);
   refreshDepthless(depthless, beforeSkin, player.group);
@@ -539,6 +540,7 @@ export async function createGame(canvas, root) {
     trauma = Math.max(0, trauma - dt * 1.7);
 
     updateCamera(dt);
+    world.syncIsleLight(phase === 'play' && insideWhiteRoom(player.x, player.z, player.y));
     world.update(dt, {
       time,
       charted,

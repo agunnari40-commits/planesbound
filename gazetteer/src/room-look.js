@@ -623,6 +623,7 @@ export function createRoomLook(scene, room, parts, sceneLights) {
   const ceilCache = {};
   const stepCache = {};
   const furniture = new THREE.Group();
+  let currentMood = LIGHT_MOODS.day;
   furniture.name = 'room-furniture';
   room.add(furniture);
   const desk = new THREE.Group();
@@ -711,20 +712,7 @@ export function createRoomLook(scene, room, parts, sceneLights) {
     paintSurface(floor, mood, 'floor');
     paintSurface(ceil, mood, 'ceiling');
     for (const trimMesh of parts.trim || []) paintSurface(trimMesh.material, mood, 'wall');
-    if (sceneLights?.sun) {
-      sceneLights.sun.color.setHex(mood.sun);
-      sceneLights.sun.intensity = mood.sunI;
-    }
-    if (sceneLights?.hemi) {
-      sceneLights.hemi.color.setHex(mood.hemi);
-      sceneLights.hemi.groundColor.setHex(mood.hemiGround);
-      sceneLights.hemi.intensity = mood.hemiI;
-    }
-    if (sceneLights?.rim) {
-      sceneLights.rim.color.setHex(mood.rim);
-      sceneLights.rim.intensity = mood.rimI;
-    }
-    if (scene) scene.environmentIntensity = mood.envI;
+    currentMood = mood;
 
     const furnish = BUILDERS[style.furnish] ? style.furnish : 'bare';
     if (!sets[furnish]) {
@@ -738,5 +726,23 @@ export function createRoomLook(scene, room, parts, sceneLights) {
     setActiveRoomColliders(collidersFor(furnish));
   }
 
-  return { apply, furniture, hearth };
+  function syncIsleLight(useMood) {
+    const light = useMood ? currentMood : LIGHT_MOODS.day;
+    if (sceneLights?.sun) {
+      sceneLights.sun.color.setHex(light.sun);
+      sceneLights.sun.intensity = light.sunI;
+    }
+    if (sceneLights?.hemi) {
+      sceneLights.hemi.color.setHex(light.hemi);
+      sceneLights.hemi.groundColor.setHex(light.hemiGround);
+      sceneLights.hemi.intensity = light.hemiI;
+    }
+    if (sceneLights?.rim) {
+      sceneLights.rim.color.setHex(light.rim);
+      sceneLights.rim.intensity = light.rimI;
+    }
+    if (scene) scene.environmentIntensity = light.envI;
+  }
+
+  return { apply, syncIsleLight, furniture, hearth };
 }

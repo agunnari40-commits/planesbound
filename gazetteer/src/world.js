@@ -252,7 +252,14 @@ export function createWorld(scene, renderer, camera, particles) {
 
   function bindShadows() {}
 
-  return { update, plinths, csm, bindShadows, applyRoomStyle: whiteRoom.apply };
+  return {
+    update,
+    plinths,
+    csm,
+    bindShadows,
+    applyRoomStyle: whiteRoom.apply,
+    syncIsleLight: whiteRoom.syncIsleLight,
+  };
 }
 
 function buildSky() {
@@ -918,7 +925,7 @@ function buildWhiteRoom(scene, sceneLights) {
     door,
     bounce,
   }, sceneLights);
-  return { lamp, apply: look.apply };
+  return { lamp, apply: look.apply, syncIsleLight: look.syncIsleLight };
 }
 
 function buildCairn(scene, material) {
