@@ -132,6 +132,8 @@ export function poseSkinAvatar(rig, time, walk, speed, swingU) {
   rig.hipR.rotation.x = -step * stride;
   rig.hipL.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, -step) * stride);
   rig.hipR.userData.knee.rotation.x = -Math.max(0.05, Math.max(0, step) * stride);
+  keepLilyPadFlat(rig.hipL);
+  keepLilyPadFlat(rig.hipR);
 
   rig.armL.rotation.x = -step * stride * 0.45 + 0.04;
   rig.armL.rotation.z = -0.26;
@@ -1295,11 +1297,13 @@ function leg(cloth, bootMat, x, body, extras, lilyPadMat = null) {
   if (lilyPadMat) {
     // Squat legs reach past the floor, so the usual boot sits underground.
     // Seat a wide pad on the floor instead, matching the lily-pad hat.
+    // Keep the discs inside half the stance so the left and right pads do not overlap.
     const kneeY = body.hipY - 0.02 - len;
     const padH = 0.032;
-    const pad = mesh(new THREE.CylinderGeometry(0.105, 0.115, padH, 12), lilyPadMat);
-    pad.position.set(0, padH * 0.5 - kneeY, -0.03);
+    const pad = mesh(new THREE.CylinderGeometry(0.078, 0.086, padH, 12), lilyPadMat);
+    pad.position.set(Math.sign(x) * 0.012, padH * 0.5 - kneeY, -0.03);
     knee.add(pad);
+    hip.userData.pad = pad;
   } else {
     const boot = mesh(new THREE.SphereGeometry(0.06 * body.bulk * (extras.has('wide-feet') ? 1.35 : 1), 10, 8), bootMat);
     boot.scale.set(1, 0.55, extras.has('boots-high') ? 1.5 : 1.3);
@@ -1307,6 +1311,12 @@ function leg(cloth, bootMat, x, body, extras, lilyPadMat = null) {
     knee.add(boot);
   }
   return hip;
+}
+
+function keepLilyPadFlat(hip) {
+  const pad = hip.userData.pad;
+  if (!pad) return;
+  pad.rotation.x = -(hip.rotation.x + hip.userData.knee.rotation.x);
 }
 
 function arm(sleeve, handMat, side, body, extras) {
@@ -3791,11 +3801,13 @@ function compassBoxHead(head, metal, accent) {
 }
 
 function sextantArcHead(head, metal, accent) {
+  // Overlay skulls occupy the old floating-instrument volume, so seat the
+  // arc and index arm on the crown where both pieces stay visible.
   const arc = mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 12, Math.PI), metal);
-  arc.position.y = 0.06;
+  arc.position.y = 0.145;
   head.add(arc);
   const arm = mesh(new THREE.BoxGeometry(0.02, 0.12, 0.02), accent);
-  arm.position.set(0, 0.08, -0.02);
+  arm.position.set(0, 0.165, -0.02);
   head.add(arm);
 }
 
