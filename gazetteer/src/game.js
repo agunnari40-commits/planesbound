@@ -311,6 +311,14 @@ export async function createGame(canvas, root) {
     }
   }
 
+  function cameraInsideWhiteRoom() {
+    const p = camera.position;
+    return p.y >= WHITE_ROOM.floor
+      && p.y <= WHITE_ROOM.ceiling
+      && Math.abs(p.x - WHITE_ROOM.x) <= WHITE_ROOM.halfX
+      && Math.abs(p.z - WHITE_ROOM.z) <= WHITE_ROOM.halfZ;
+  }
+
   function poseCamera(yaw, pitch) {
     const indoors = insideWhiteRoom(player.x, player.z, player.y);
     const face = facingFromYaw(yaw);
@@ -541,7 +549,7 @@ export async function createGame(canvas, root) {
 
     updateCamera(dt);
     const indoors = insideWhiteRoom(player.x, player.z, player.y);
-    const approachInside = phase === 'intro' && introT >= INTRO_SECONDS * 0.82;
+    const approachInside = phase === 'intro' && cameraInsideWhiteRoom();
     const indoorMood = indoors && (phase === 'play' || phase === 'downed' || approachInside);
     world.syncIsleLight(indoorMood);
     world.update(dt, {
