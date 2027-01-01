@@ -540,7 +540,10 @@ export async function createGame(canvas, root) {
     trauma = Math.max(0, trauma - dt * 1.7);
 
     updateCamera(dt);
-    world.syncIsleLight(phase === 'play' && insideWhiteRoom(player.x, player.z, player.y));
+    const indoors = insideWhiteRoom(player.x, player.z, player.y);
+    const approachInside = phase === 'intro' && introT >= INTRO_SECONDS * 0.82;
+    const indoorMood = indoors && (phase === 'play' || phase === 'downed' || approachInside);
+    world.syncIsleLight(indoorMood);
     world.update(dt, {
       time,
       charted,
