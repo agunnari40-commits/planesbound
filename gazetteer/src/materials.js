@@ -327,17 +327,20 @@ function buildLibrary() {
   const grit = put(canvas(TEX), (data, height, size) => {
     for (let y = 0; y < size; y += 1) {
       for (let x = 0; x < size; x += 1) {
-        const n = fbm((x / size) * 10, (y / size) * 10, 10, 10, 4);
-        const pebble = hash2(x * 2, y * 3) > 0.985;
-        let tone = 214 + n * 28;
-        if (pebble) tone -= 36;
-        if (hash2(x, y) > 0.992) tone = 248;
+        const n = fbm((x / size) * 18, (y / size) * 18, 18, 18, 3);
+        const grain = fbm((x / size) * 42, (y / size) * 42, 42, 42, 2);
+        const pebble = hash2(x * 3, y * 5) > 0.968;
+        const fleck = hash2(x * 7, y * 11);
+        let tone = 118 + n * 36 + grain * 20;
+        if (pebble) tone -= 34;
+        if (fleck > 0.985) tone += 22;
+        if (fleck < 0.02) tone -= 18;
         const i = (y * size + x) * 4;
-        data[i] = tone;
-        data[i + 1] = tone - 2;
-        data[i + 2] = tone - 8;
+        data[i] = Math.min(255, tone + 12);
+        data[i + 1] = Math.min(255, tone + 2);
+        data[i + 2] = Math.max(0, tone - 16);
         data[i + 3] = 255;
-        height[y * size + x] = n * 0.55 + (pebble ? 0.45 : 0);
+        height[y * size + x] = grain * 0.55 + (pebble ? 0.4 : 0) + fleck * 0.08;
       }
     }
   });
@@ -452,10 +455,10 @@ export function groundMaterial() {
   const maps = buildLibrary();
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    map: tiled(maps.grit.map, 42, 42),
-    normalMap: tiled(maps.grit.normal, 42, 42),
-    normalScale: new THREE.Vector2(0.7, 0.7),
-    roughness: 0.94,
+    map: tiled(maps.grit.map, 28, 28),
+    normalMap: tiled(maps.grit.normal, 28, 28),
+    normalScale: new THREE.Vector2(0.62, 0.62),
+    roughness: 0.92,
     metalness: 0.02,
   });
   return applyGroundWetness(mat);
@@ -497,17 +500,19 @@ export function causticMaterial() {
 }
 
 export function carvedRock(seed) {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
+  const geo = new THREE.IcosahedronGeometry(1, 3);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    const n = fbm(x * 2.4 + seed, y * 2.1 + seed * 0.3, 8, 8, 3);
-    const chip = (n - 0.55) * 0.38;
+    const n = fbm(x * 2.6 + seed, y * 2.2 + seed * 0.3, 8, 8, 4);
+    const ridge = fbm(z * 3.4 - seed, x * 1.8 + seed * 0.7, 8, 8, 2);
+    const chip = (n - 0.52) * 0.46 + (ridge - 0.5) * 0.18;
     const len = Math.hypot(x, y, z) || 1;
-    const s = Math.min(1.02, Math.max(0.58, 1 + chip));
-    pos.setXYZ(i, (x / len) * s, (y / len) * s * 0.82, (z / len) * s);
+    const s = Math.min(1.08, Math.max(0.52, 1 + chip));
+    const squat = y < -0.15 ? 0.62 : 0.78;
+    pos.setXYZ(i, (x / len) * s * (1.04 + ridge * 0.08), (y / len) * s * squat, (z / len) * s);
   }
   geo.computeVertexNormals();
   return geo;

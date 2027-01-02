@@ -87,20 +87,24 @@ export function createWorld(scene, renderer, camera, particles) {
     stoneMaterial(0x9aabae),
     stoneMaterial(0xc2a090),
   ];
-  rockMats[1].flatShading = true;
+  rockMats[0].color.setHex(0x6e6258);
+  rockMats[1].color.setHex(0x556266);
+  rockMats[1].flatShading = false;
+  rockMats[1].roughness = 0.84;
+  rockMats[2].color.setHex(0x7a5848);
   const rockGeos = [carvedRock(1.7), carvedRock(4.2), carvedRock(8.1)];
   for (const rock of PROPS.rocks) {
     const mesh = new THREE.Mesh(rockGeos[rock.variant], rockMats[rock.variant]);
-    mesh.position.set(rock.x, rock.y + rock.s * 0.35, rock.z);
-    if (rock.variant === 2) mesh.scale.set(rock.s * 1.12, rock.s * 0.62, rock.s * 0.95);
-    else mesh.scale.setScalar(rock.s);
+    mesh.position.set(rock.x, rock.y + rock.s * 0.18, rock.z);
+    if (rock.variant === 2) mesh.scale.set(rock.s * 1.18, rock.s * 0.58, rock.s * 1.02);
+    else mesh.scale.set(rock.s * 1.06, rock.s * 0.78, rock.s * 0.96);
     mesh.rotation.set(rock.tilt, rock.rot, rock.tilt * 0.4);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
 
-  const bark = barkMaterial(0xc8b4a4);
+  const bark = barkMaterial(0x4a382c);
   for (const snag of PROPS.snags) {
     scene.add(buildSnag(snag, bark));
   }
@@ -109,6 +113,7 @@ export function createWorld(scene, renderer, camera, particles) {
   const grass = buildGrass(foliage.material);
   scene.add(grass);
   scene.add(buildScrub(foliage.material));
+  scene.add(buildGroundCover(foliage.material));
   const shards = buildShards();
   scene.add(shards);
 
@@ -126,7 +131,7 @@ export function createWorld(scene, renderer, camera, particles) {
   for (const [ang, rad, scale] of layout) {
     const x = ORCHARD.x + Math.cos(ang) * rad;
     const z = ORCHARD.z + Math.sin(ang) * rad;
-    trees.push(addGlassTree(scene, glassMat, x, z, scale));
+    trees.push(addGlassTree(scene, glassMat, x, z, scale * 1.55));
   }
   const bell = buildBell();
   scene.add(bell.group);
@@ -278,7 +283,7 @@ function buildSea() {
 }
 
 function buildTerrain() {
-  const geometry = new THREE.PlaneGeometry(200, 200, 128, 128);
+  const geometry = new THREE.PlaneGeometry(200, 200, 168, 168);
   geometry.rotateX(-Math.PI / 2);
   const position = geometry.attributes.position;
   const colors = new Float32Array(position.count * 3);
@@ -312,13 +317,20 @@ const BRINE = new THREE.Color(0xd7c4a4);
 
 function paintGround(color, x, z, y) {
   color.copy(SAND);
+  color.offsetHSL(0.01, 0.16, -0.2);
+  const grain = field(x * 3.1, z * 3.1);
+  color.offsetHSL(0.006, 0.05, (grain - 0.5) * 0.16);
+  const soil = field(x * 0.45 + 9, z * 0.45 - 4);
+  if (soil > 0.58) color.lerp(WET, Math.min(0.55, (soil - 0.58) * 1.6));
   const patch = field(x, z);
-  if (patch > 0.58) color.lerp(SAGE, Math.min(0.7, (patch - 0.58) * 1.8));
+  if (patch > 0.42) color.lerp(SAGE, Math.min(0.92, (patch - 0.42) * 1.85));
+  const meadow = field(x * 0.22 - 6, z * 0.22 + 3);
+  if (meadow > 0.55 && y > 0.5) color.lerp(SAGE, Math.min(0.5, (meadow - 0.55) * 1.3));
   const slope = Math.hypot(heightAt(x + 0.8, z) - heightAt(x - 0.8, z), heightAt(x, z + 0.8) - heightAt(x, z - 0.8)) / 1.6;
-  if (slope > 0.42) color.lerp(SHALE, Math.min(1, (slope - 0.42) * 1.4));
-  if (y < 0.6) color.lerp(WET, Math.min(1, (0.6 - y) * 1.3));
+  if (slope > 0.36) color.lerp(SHALE, Math.min(1, (slope - 0.36) * 1.5));
+  if (y < 0.7) color.lerp(WET, Math.min(1, (0.7 - y) * 1.2));
   if (y < 0) color.lerp(DEEP, 0.85);
-  if (pathDistance(x, z) < 4.4 && y > 0.3) color.lerp(BONE, 0.5);
+  if (pathDistance(x, z) < 4.6 && y > 0.3) color.lerp(BONE, 0.42);
   const orchard = Math.hypot(x - ORCHARD.x, z - ORCHARD.z);
   if (orchard < 12) color.lerp(GLASS, (1 - orchard / 12) * 0.4);
   const pool = Math.hypot(x - POOL.x, z - POOL.z);
@@ -332,29 +344,37 @@ function tuftGeometry() {
   const positions = [];
   const normals = [];
   const uvs = [];
-  const push = (yaw) => {
+  const push = (yaw, lean, width, height) => {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const corners = [
-      [-0.5, 0, 0],
-      [0.5, 0, 0],
-      [0.08, 1, 0.22],
-      [-0.08, 1, 0.22],
+      [-width, 0, 0],
+      [width, 0, 0],
+      [width * 0.42, height * 0.42, lean * 0.28],
+      [-width * 0.42, height * 0.42, lean * 0.28],
+      [-width * 0.16, height * 0.78, lean * 0.7],
+      [width * 0.22, height * 0.7, lean * 0.62],
+      [width * 0.02, height, lean],
     ];
-    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const uv = [[0, 0], [1, 0], [1, 0.42], [0, 0.42], [0.2, 0.78], [0.8, 0.7], [0.5, 1]];
     const rot = (p) => [p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c];
     const pts = corners.map(rot);
-    const n = rot([0, 0.08, 1]);
+    const n = rot([0, 0.16, 1]);
     const nl = Math.hypot(n[0], n[1], n[2]);
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 4, 5, 6]) {
       positions.push(pts[i][0], pts[i][1], pts[i][2]);
       normals.push(n[0] / nl, n[1] / nl, n[2] / nl);
       uvs.push(uv[i][0], uv[i][1]);
     }
   };
-  push(0);
-  push(Math.PI / 2);
-  push(Math.PI / 5);
+  push(0, 0.22, 0.62, 1);
+  push(Math.PI / 2.1, 0.16, 0.54, 0.88);
+  push(Math.PI / 4.4, 0.28, 0.46, 0.74);
+  push(-Math.PI / 3, 0.18, 0.5, 0.8);
+  push(Math.PI * 0.74, 0.14, 0.4, 0.64);
+  push(-Math.PI * 0.62, 0.2, 0.36, 0.56);
+  push(Math.PI * 1.15, 0.12, 0.34, 0.48);
+  push(-Math.PI * 0.2, 0.26, 0.42, 0.7);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
@@ -369,12 +389,12 @@ function buildGrass(material) {
   PROPS.grasses.forEach((blade, index) => {
     dummy.position.set(blade.x, blade.y, blade.z);
     dummy.rotation.y = blade.rot;
-    dummy.scale.set(blade.w * 2.6, blade.h * 1.15, blade.w * 2.6);
+    dummy.scale.set(blade.w * 5.4, blade.h * 1.45, blade.w * 5.4);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    if (blade.shade > 0.72) tint.setHex(0x7d8b62);
-    else if (blade.shade > 0.4) tint.setHex(0xc6b48a);
-    else tint.setHex(0xe4d7bc);
+    if (blade.shade > 0.72) tint.setHex(0x4e623c);
+    else if (blade.shade > 0.4) tint.setHex(0x8d7044);
+    else tint.setHex(0xa89068);
     mesh.setColorAt(index, tint);
   });
   mesh.instanceMatrix.needsUpdate = true;
@@ -395,7 +415,7 @@ function buildScrub(material) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   let guard = 0;
-  while (spots.length < 40 && guard < 4000) {
+  while (spots.length < 90 && guard < 6000) {
     guard += 1;
     const x = (rnd() * 2 - 1) * 56;
     const z = (rnd() * 2 - 1) * 58;
@@ -411,10 +431,60 @@ function buildScrub(material) {
   spots.forEach((spot, index) => {
     dummy.position.set(spot.x, spot.y, spot.z);
     dummy.rotation.y = spot.rot;
-    dummy.scale.set(spot.w, spot.h, spot.w);
+    dummy.scale.set(spot.w * 2.8, spot.h * 1.25, spot.w * 2.8);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    tint.setHex(index % 2 ? 0x6e7c58 : 0x8a6848);
+    tint.setHex(index % 2 ? 0x4a5a38 : 0x6a4a32);
+    mesh.setColorAt(index, tint);
+  });
+  mesh.count = spots.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+function buildGroundCover(material) {
+  const spots = [];
+  let seed = 71;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let guard = 0;
+  while (spots.length < 320 && guard < 10000) {
+    guard += 1;
+    const x = (rnd() * 2 - 1) * 54;
+    const z = (rnd() * 2 - 1) * 56;
+    if (pathDistance(x, z) < 3.2) continue;
+    const y = heightAt(x, z);
+    if (y < 0.45 || y > 3.2) continue;
+    if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.radius + 1.2) continue;
+    if (Math.hypot(x - FIRE.x, z - FIRE.z) < 2.2) continue;
+    spots.push({
+      x,
+      z,
+      y,
+      rot: rnd() * Math.PI,
+      h: 0.28 + rnd() * 0.34,
+      w: 0.22 + rnd() * 0.22,
+      shade: rnd(),
+    });
+  }
+  const mesh = new THREE.InstancedMesh(tuftGeometry(), material, Math.max(1, spots.length));
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  spots.forEach((spot, index) => {
+    dummy.position.set(spot.x, spot.y, spot.z);
+    dummy.rotation.y = spot.rot;
+    dummy.scale.set(spot.w * 3.1, spot.h * 1.15, spot.w * 3.1);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+    tint.setHex(spot.shade > 0.55 ? 0x53643c : 0x8a7048);
     mesh.setColorAt(index, tint);
   });
   mesh.count = spots.length;
@@ -446,23 +516,45 @@ function addGlassTree(scene, material, x, z, scale) {
   const group = new THREE.Group();
   const y = heightAt(x, z);
   group.position.set(x, y, z);
+  const wood = woodMaterial(0x5a4334, 1, 2);
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07 * scale, 0.11 * scale, 1.2 * scale, 7),
-    woodMaterial(0x8a7564, 1, 2),
+    new THREE.CylinderGeometry(0.055 * scale, 0.12 * scale, 2.15 * scale, 8),
+    wood,
   );
-  trunk.position.y = 0.6 * scale;
+  trunk.position.y = 1.08 * scale;
   trunk.castShadow = true;
   group.add(trunk);
   const shards = [];
-  for (let i = 0; i < 3; i += 1) {
-    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.52 * scale * (1 - i * 0.18), 1), material);
-    shard.position.set(Math.sin(i * 2.2) * 0.18, (1.45 + i * 0.78) * scale, Math.cos(i * 1.7) * 0.12);
+  for (let b = 0; b < 4; b += 1) {
+    const ang = b * 1.55;
+    const branch = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02 * scale, 0.038 * scale, 0.95 * scale, 6),
+      wood,
+    );
+    branch.position.set(Math.sin(ang) * 0.32 * scale, (1.45 + b * 0.1) * scale, Math.cos(ang) * 0.32 * scale);
+    branch.rotation.set(0.72, ang, 1.05);
+    branch.castShadow = true;
+    group.add(branch);
+  }
+  for (let i = 0; i < 16; i += 1) {
+    const ang = i * 0.4;
+    const ring = i < 8 ? 0 : 1;
+    const reach = (0.7 + ring * 0.42 + (i % 3) * 0.1) * scale;
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.32 * scale, 0), material);
+    shard.scale.set(2.4, 0.16, 0.95);
+    shard.position.set(
+      Math.sin(ang) * reach,
+      (1.62 + ring * 0.22 + (i % 4) * 0.06) * scale,
+      Math.cos(ang) * reach,
+    );
+    shard.rotation.set(0.12 + ring * 0.2, ang, 0.35);
     group.add(shard);
     shards.push(shard);
-    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * scale, 0.28 * scale), material);
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.25 * scale, 0.42 * scale), material);
     leaf.position.copy(shard.position);
-    leaf.rotation.y = i;
-    leaf.rotation.z = 0.4;
+    leaf.position.y -= 0.1 * scale;
+    leaf.rotation.y = ang;
+    leaf.rotation.z = 0.55;
     group.add(leaf);
   }
   group.userData.shards = shards;
@@ -471,25 +563,38 @@ function addGlassTree(scene, material, x, z, scale) {
 }
 
 function buildSnag(snag, material) {
-  const trunk = new THREE.Mesh(knottyTrunk(snag.h, 0.08, 0.14), material);
-  trunk.position.set(snag.x, snag.y + snag.h * 0.45, snag.z);
+  const trunk = new THREE.Mesh(knottyTrunk(snag.h, 0.09, 0.22), material);
+  trunk.position.set(snag.x, snag.y + snag.h * 0.48, snag.z);
   trunk.rotation.z = Math.sin(snag.rot) * 0.12;
   trunk.rotation.y = snag.rot;
   trunk.castShadow = true;
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, snag.h * 0.45, 5), material);
-  arm.position.set(0.2, snag.h * 0.25, 0);
-  arm.rotation.z = 0.9;
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.07, snag.h * 0.52, 7), material);
+  arm.position.set(0.34, snag.h * 0.2, 0.02);
+  arm.rotation.z = 0.98;
   arm.castShadow = true;
-  const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.028, snag.h * 0.28, 4), material);
-  twig.position.set(-0.05, snag.h * 0.15, 0.08);
-  twig.rotation.z = -0.7;
-  twig.rotation.x = 0.4;
-  trunk.add(arm, twig);
+  const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.028, snag.h * 0.32, 6), material);
+  twig.position.set(-0.08, snag.h * 0.14, 0.1);
+  twig.rotation.z = -0.78;
+  twig.rotation.x = 0.42;
+  const crook = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.024, snag.h * 0.26, 6), material);
+  crook.position.set(0.1, snag.h * 0.32, -0.08);
+  crook.rotation.z = 0.5;
+  crook.rotation.x = -0.62;
+  const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.046, snag.h * 0.42, 6), material);
+  limb.position.set(-0.28, snag.h * 0.24, -0.04);
+  limb.rotation.z = -1.12;
+  limb.rotation.x = 0.28;
+  limb.castShadow = true;
+  const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.02, snag.h * 0.2, 5), material);
+  fork.position.set(0.34, snag.h * 0.08, 0.12);
+  fork.rotation.z = 1.25;
+  fork.rotation.x = -0.3;
+  trunk.add(arm, twig, crook, limb, fork);
   return trunk;
 }
 
 function knottyTrunk(height, rTop, rBot) {
-  const geo = new THREE.CylinderGeometry(rTop, rBot, height, 7, 6);
+  const geo = new THREE.CylinderGeometry(rTop, rBot, height, 10, 8);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i += 1) {
     const y = pos.getY(i);
@@ -930,25 +1035,41 @@ function buildWhiteRoom(scene, sceneLights) {
 
 function buildCairn(scene, material) {
   const y = heightAt(FIRE.x, FIRE.z);
-  for (let i = 0; i < 7; i += 1) {
-    const ang = (i / 7) * Math.PI * 2;
+  material.color.setHex(0x3f3832);
+  for (let i = 0; i < 11; i += 1) {
+    const ang = (i / 11) * Math.PI * 2;
     const stone = new THREE.Mesh(carvedRock(2 + i), material);
-    stone.scale.setScalar(0.28);
-    stone.position.set(FIRE.x + Math.cos(ang) * 0.82, y + 0.14, FIRE.z + Math.sin(ang) * 0.82);
-    stone.rotation.y = ang;
+    stone.scale.set(0.62, 0.34 + (i % 3) * 0.08, 0.5);
+    stone.position.set(FIRE.x + Math.cos(ang) * 1.02, y + 0.16, FIRE.z + Math.sin(ang) * 1.02);
+    stone.rotation.set(0.1, ang, 0.05);
+    stone.castShadow = true;
+    stone.receiveShadow = true;
+    scene.add(stone);
+  }
+  const stack = [
+    [0.15, 0.28, 0.55, 0.38, 0.42, 0.32],
+    [0.08, 0.62, 0.5, 0.28, 0.34, 0.24],
+    [0.12, 0.9, 0.48, 0.18, 0.26, 0.16],
+  ];
+  for (let i = 0; i < stack.length; i += 1) {
+    const [ox, oy, oz, sx, sy, sz] = stack[i];
+    const stone = new THREE.Mesh(carvedRock(11 + i), material);
+    stone.scale.set(sx, sy, sz);
+    stone.position.set(FIRE.x + ox, y + oy, FIRE.z + oz);
+    stone.rotation.y = i * 0.7;
     stone.castShadow = true;
     stone.receiveShadow = true;
     scene.add(stone);
   }
   const ash = new THREE.Mesh(
     new THREE.CircleGeometry(0.7, 16),
-    new THREE.MeshBasicMaterial({ color: 0x2a211c, transparent: true, opacity: 0.55, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0x1c1612, transparent: true, opacity: 0.7, depthWrite: false }),
   );
   ash.rotation.x = -Math.PI / 2;
   ash.position.set(FIRE.x, y + 0.04, FIRE.z);
   scene.add(ash);
   const flame = new THREE.Group();
-  flame.position.set(FIRE.x, y + 0.15, FIRE.z);
+  flame.position.set(FIRE.x, y + 0.22, FIRE.z);
   const mat = flameMaterial();
   for (let i = 0; i < 3; i += 1) {
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.95), mat);
