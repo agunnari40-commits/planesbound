@@ -114,10 +114,13 @@ export function createWorld(scene, renderer, camera, particles) {
   scene.add(grass);
   scene.add(buildScrub(foliage.material));
   scene.add(buildGroundCover(foliage.material));
+  scene.add(buildCarpet(foliage.material));
+  scene.add(buildPebbles());
   const shards = buildShards();
   scene.add(shards);
 
   const glassMat = sharedGlass();
+  const orchardMat = orchardGlass();
   const trees = [];
   const layout = [
     [2.5, 4.6, 1.1],
@@ -131,7 +134,7 @@ export function createWorld(scene, renderer, camera, particles) {
   for (const [ang, rad, scale] of layout) {
     const x = ORCHARD.x + Math.cos(ang) * rad;
     const z = ORCHARD.z + Math.sin(ang) * rad;
-    trees.push(addGlassTree(scene, glassMat, x, z, scale * 1.55));
+    trees.push(addGlassTree(scene, orchardMat, x, z, scale * 1.7));
   }
   const bell = buildBell();
   scene.add(bell.group);
@@ -314,18 +317,23 @@ const DEEP = new THREE.Color(PALETTE.deep);
 const GLASS = new THREE.Color(PALETTE.glass);
 const RUST = new THREE.Color(PALETTE.rust);
 const BRINE = new THREE.Color(0xd7c4a4);
+const SOIL = new THREE.Color(0x6a5340);
+const MEADOW = new THREE.Color(0x5f7048);
+const DUNE = new THREE.Color(0x8a704c);
 
 function paintGround(color, x, z, y) {
   color.copy(SAND);
-  color.offsetHSL(0.01, 0.16, -0.2);
+  color.offsetHSL(0.01, 0.14, -0.06);
   const grain = field(x * 3.1, z * 3.1);
-  color.offsetHSL(0.006, 0.05, (grain - 0.5) * 0.16);
-  const soil = field(x * 0.45 + 9, z * 0.45 - 4);
-  if (soil > 0.58) color.lerp(WET, Math.min(0.55, (soil - 0.58) * 1.6));
+  color.offsetHSL(0.004, 0.05, (grain - 0.5) * 0.1);
+  const soil = field(x * 0.38 + 9, z * 0.38 - 4);
+  if (soil > 0.5) color.lerp(SOIL, Math.min(0.48, (soil - 0.5) * 1.3));
   const patch = field(x, z);
-  if (patch > 0.42) color.lerp(SAGE, Math.min(0.92, (patch - 0.42) * 1.85));
-  const meadow = field(x * 0.22 - 6, z * 0.22 + 3);
-  if (meadow > 0.55 && y > 0.5) color.lerp(SAGE, Math.min(0.5, (meadow - 0.55) * 1.3));
+  if (patch > 0.42) color.lerp(MEADOW, Math.min(0.52, (patch - 0.42) * 1.2));
+  const meadow = field(x * 0.18 - 6, z * 0.18 + 3);
+  if (meadow > 0.5 && y > 0.45) color.lerp(MEADOW, Math.min(0.4, (meadow - 0.5) * 1.15));
+  const dune = field(x * 0.11 + 2, z * 0.11 - 8);
+  if (dune < 0.36 && y > 0.4) color.lerp(DUNE, Math.min(0.28, (0.36 - dune) * 1.2));
   const slope = Math.hypot(heightAt(x + 0.8, z) - heightAt(x - 0.8, z), heightAt(x, z + 0.8) - heightAt(x, z - 0.8)) / 1.6;
   if (slope > 0.36) color.lerp(SHALE, Math.min(1, (slope - 0.36) * 1.5));
   if (y < 0.7) color.lerp(WET, Math.min(1, (0.7 - y) * 1.2));
@@ -344,41 +352,59 @@ function tuftGeometry() {
   const positions = [];
   const normals = [];
   const uvs = [];
-  const push = (yaw, lean, width, height) => {
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
-    const corners = [
-      [-width, 0, 0],
-      [width, 0, 0],
-      [width * 0.42, height * 0.42, lean * 0.28],
-      [-width * 0.42, height * 0.42, lean * 0.28],
-      [-width * 0.16, height * 0.78, lean * 0.7],
-      [width * 0.22, height * 0.7, lean * 0.62],
-      [width * 0.02, height, lean],
+  const push = (yaw, tilt, reach, width, length, lift) => {
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    const local = [
+      [-width * 0.35, 0, 0],
+      [width * 0.35, 0, 0],
+      [width, length * 0.38, 0],
+      [-width, length * 0.38, 0],
+      [width * 0.55, length * 0.78, 0],
+      [-width * 0.55, length * 0.78, 0],
+      [0, length, 0],
     ];
-    const uv = [[0, 0], [1, 0], [1, 0.42], [0, 0.42], [0.2, 0.78], [0.8, 0.7], [0.5, 1]];
-    const rot = (p) => [p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c];
-    const pts = corners.map(rot);
-    const n = rot([0, 0.16, 1]);
-    const nl = Math.hypot(n[0], n[1], n[2]);
-    for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 4, 5, 6]) {
+    const uv = [[0.35, 0], [0.65, 0], [1, 0.38], [0, 0.38], [0.75, 0.78], [0.25, 0.78], [0.5, 1]];
+    const place = (p) => {
+      const y = p[1] * ct;
+      const z = reach + p[1] * st;
+      return [p[0] * cy - z * sy, y + lift, p[0] * sy + z * cy];
+    };
+    const pts = local.map(place);
+    const n = place([0, 0.2, 1]);
+    const o = place([0, 0, 0]);
+    const nx = n[0] - o[0];
+    const ny = n[1] - o[1] + 0.35;
+    const nz = n[2] - o[2];
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 5, 4, 6]) {
       positions.push(pts[i][0], pts[i][1], pts[i][2]);
-      normals.push(n[0] / nl, n[1] / nl, n[2] / nl);
+      normals.push(nx / nl, ny / nl, nz / nl);
       uvs.push(uv[i][0], uv[i][1]);
     }
   };
-  push(0, 0.22, 0.62, 1);
-  push(Math.PI / 2.1, 0.16, 0.54, 0.88);
-  push(Math.PI / 4.4, 0.28, 0.46, 0.74);
-  push(-Math.PI / 3, 0.18, 0.5, 0.8);
-  push(Math.PI * 0.74, 0.14, 0.4, 0.64);
-  push(-Math.PI * 0.62, 0.2, 0.36, 0.56);
-  push(Math.PI * 1.15, 0.12, 0.34, 0.48);
-  push(-Math.PI * 0.2, 0.26, 0.42, 0.7);
+  const leaves = [
+    [0.2, 0.85, 0.08, 0.16, 0.42, 0.02],
+    [1.0, 0.7, 0.1, 0.14, 0.36, 0.04],
+    [1.8, 0.95, 0.07, 0.15, 0.4, 0.01],
+    [2.6, 0.62, 0.11, 0.13, 0.32, 0.05],
+    [3.4, 0.8, 0.09, 0.15, 0.38, 0.02],
+    [4.2, 0.55, 0.12, 0.12, 0.3, 0.06],
+    [5.0, 0.9, 0.08, 0.14, 0.34, 0.03],
+    [5.7, 0.68, 0.1, 0.13, 0.28, 0.04],
+    [0.6, 1.05, 0.04, 0.11, 0.26, 0.08],
+    [2.2, 1.1, 0.03, 0.1, 0.24, 0.1],
+    [3.9, 1.0, 0.04, 0.11, 0.22, 0.09],
+    [5.3, 1.15, 0.02, 0.09, 0.2, 0.11],
+  ];
+  for (const leaf of leaves) push(...leaf);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -389,12 +415,12 @@ function buildGrass(material) {
   PROPS.grasses.forEach((blade, index) => {
     dummy.position.set(blade.x, blade.y, blade.z);
     dummy.rotation.y = blade.rot;
-    dummy.scale.set(blade.w * 5.4, blade.h * 1.45, blade.w * 5.4);
+    dummy.scale.set(blade.w * 9.4, blade.h * 1.55, blade.w * 9.4);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    if (blade.shade > 0.72) tint.setHex(0x4e623c);
-    else if (blade.shade > 0.4) tint.setHex(0x8d7044);
-    else tint.setHex(0xa89068);
+    if (blade.shade > 0.72) tint.setHex(0x6f8a52);
+    else if (blade.shade > 0.4) tint.setHex(0x9a7a4c);
+    else tint.setHex(0xb89a68);
     mesh.setColorAt(index, tint);
   });
   mesh.instanceMatrix.needsUpdate = true;
@@ -415,7 +441,7 @@ function buildScrub(material) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   let guard = 0;
-  while (spots.length < 90 && guard < 6000) {
+  while (spots.length < 140 && guard < 7000) {
     guard += 1;
     const x = (rnd() * 2 - 1) * 56;
     const z = (rnd() * 2 - 1) * 58;
@@ -431,10 +457,10 @@ function buildScrub(material) {
   spots.forEach((spot, index) => {
     dummy.position.set(spot.x, spot.y, spot.z);
     dummy.rotation.y = spot.rot;
-    dummy.scale.set(spot.w * 2.8, spot.h * 1.25, spot.w * 2.8);
+    dummy.scale.set(spot.w * 4.1, spot.h * 1.6, spot.w * 4.1);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    tint.setHex(index % 2 ? 0x4a5a38 : 0x6a4a32);
+    tint.setHex(index % 2 ? 0x6a7c48 : 0x8a6840);
     mesh.setColorAt(index, tint);
   });
   mesh.count = spots.length;
@@ -456,11 +482,11 @@ function buildGroundCover(material) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   let guard = 0;
-  while (spots.length < 320 && guard < 10000) {
+  while (spots.length < 560 && guard < 14000) {
     guard += 1;
     const x = (rnd() * 2 - 1) * 54;
     const z = (rnd() * 2 - 1) * 56;
-    if (pathDistance(x, z) < 3.2) continue;
+    if (pathDistance(x, z) < 2.4) continue;
     const y = heightAt(x, z);
     if (y < 0.45 || y > 3.2) continue;
     if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.radius + 1.2) continue;
@@ -481,10 +507,10 @@ function buildGroundCover(material) {
   spots.forEach((spot, index) => {
     dummy.position.set(spot.x, spot.y, spot.z);
     dummy.rotation.y = spot.rot;
-    dummy.scale.set(spot.w * 3.1, spot.h * 1.15, spot.w * 3.1);
+    dummy.scale.set(spot.w * 4.4, spot.h * 1.55, spot.w * 4.4);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    tint.setHex(spot.shade > 0.55 ? 0x53643c : 0x8a7048);
+    tint.setHex(spot.shade > 0.55 ? 0x738654 : 0xa88858);
     mesh.setColorAt(index, tint);
   });
   mesh.count = spots.length;
@@ -494,6 +520,117 @@ function buildGroundCover(material) {
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+function buildCarpet(material) {
+  const spots = [];
+  let seed = 191;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let guard = 0;
+  while (spots.length < 1600 && guard < 20000) {
+    guard += 1;
+    const x = (rnd() * 2 - 1) * 56;
+    const z = (rnd() * 2 - 1) * 58;
+    if (pathDistance(x, z) < 2.1) continue;
+    const y = heightAt(x, z);
+    if (y < 0.4 || y > 3.3) continue;
+    if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.radius + 0.9) continue;
+    if (Math.hypot(x - FIRE.x, z - FIRE.z) < 1.8) continue;
+    spots.push({
+      x,
+      z,
+      y,
+      rot: rnd() * Math.PI,
+      h: 0.22 + rnd() * 0.28,
+      w: 0.16 + rnd() * 0.18,
+      shade: rnd(),
+    });
+  }
+  const mesh = new THREE.InstancedMesh(tuftGeometry(), material, Math.max(1, spots.length));
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  spots.forEach((spot, index) => {
+    dummy.position.set(spot.x, spot.y, spot.z);
+    dummy.rotation.y = spot.rot;
+    dummy.scale.set(spot.w * 12, spot.h * 2.6, spot.w * 12);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+    tint.setHex(spot.shade > 0.62 ? 0x6d844c : spot.shade > 0.32 ? 0x8d7348 : 0xa89062);
+    mesh.setColorAt(index, tint);
+  });
+  mesh.count = spots.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+function buildPebbles() {
+  const spots = [];
+  let seed = 113;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let guard = 0;
+  while (spots.length < 220 && guard < 8000) {
+    guard += 1;
+    const x = (rnd() * 2 - 1) * 52;
+    const z = (rnd() * 2 - 1) * 54;
+    const y = heightAt(x, z);
+    if (y < 0.35 || y > 3.4) continue;
+    if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.radius + 0.8) continue;
+    spots.push({
+      x,
+      z,
+      y,
+      rot: rnd() * Math.PI,
+      s: 0.1 + rnd() * 0.22,
+      shade: rnd(),
+    });
+  }
+  const material = stoneMaterial(0x6a5c50);
+  const mesh = new THREE.InstancedMesh(carvedRock(5.5), material, Math.max(1, spots.length));
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  spots.forEach((spot, index) => {
+    dummy.position.set(spot.x, spot.y + spot.s * 0.28, spot.z);
+    dummy.rotation.set(spot.rot * 0.2, spot.rot, spot.rot * 0.15);
+    dummy.scale.set(spot.s * 1.3, spot.s * 0.55, spot.s);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+    tint.setHex(spot.shade > 0.5 ? 0x7a6a58 : 0x9a8268);
+    mesh.setColorAt(index, tint);
+  });
+  mesh.count = spots.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+function orchardGlass() {
+  return new THREE.MeshStandardMaterial({
+    color: 0x4aa8a2,
+    roughness: 0.28,
+    metalness: 0.04,
+    transparent: false,
+    opacity: 1,
+    emissive: 0x163e40,
+    emissiveIntensity: 0.16,
+    side: THREE.DoubleSide,
+  });
 }
 
 function buildShards() {
@@ -512,50 +649,69 @@ function buildShards() {
   return mesh;
 }
 
+function glassLeaf(scale) {
+  const geo = new THREE.BufferGeometry();
+  const w = 0.2 * scale;
+  const h = 0.34 * scale;
+  const positions = new Float32Array([
+    0, 0, 0,
+    w, h * 0.45, 0.02 * scale,
+    0, h, 0,
+    -w, h * 0.45, -0.02 * scale,
+    0, h * 0.45, 0.06 * scale,
+  ]);
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([
+    0.5, 0,
+    1, 0.45,
+    0.5, 1,
+    0, 0.45,
+    0.5, 0.45,
+  ], 2));
+  geo.setIndex([0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function addGlassTree(scene, material, x, z, scale) {
   const group = new THREE.Group();
   const y = heightAt(x, z);
   group.position.set(x, y, z);
-  const wood = woodMaterial(0x5a4334, 1, 2);
+  const wood = woodMaterial(0x4a382c, 1, 2);
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.055 * scale, 0.12 * scale, 2.15 * scale, 8),
+    new THREE.CylinderGeometry(0.07 * scale, 0.14 * scale, 2.35 * scale, 8),
     wood,
   );
-  trunk.position.y = 1.08 * scale;
+  trunk.position.y = 1.18 * scale;
   trunk.castShadow = true;
   group.add(trunk);
   const shards = [];
-  for (let b = 0; b < 4; b += 1) {
-    const ang = b * 1.55;
+  const leafGeo = glassLeaf(scale);
+  for (let b = 0; b < 5; b += 1) {
+    const ang = b * 1.26;
     const branch = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02 * scale, 0.038 * scale, 0.95 * scale, 6),
+      new THREE.CylinderGeometry(0.022 * scale, 0.042 * scale, 1.15 * scale, 6),
       wood,
     );
-    branch.position.set(Math.sin(ang) * 0.32 * scale, (1.45 + b * 0.1) * scale, Math.cos(ang) * 0.32 * scale);
-    branch.rotation.set(0.72, ang, 1.05);
+    branch.position.set(Math.sin(ang) * 0.38 * scale, (1.35 + (b % 3) * 0.16) * scale, Math.cos(ang) * 0.38 * scale);
+    branch.rotation.set(0.85, ang, 0.15);
     branch.castShadow = true;
     group.add(branch);
   }
-  for (let i = 0; i < 16; i += 1) {
-    const ang = i * 0.4;
-    const ring = i < 8 ? 0 : 1;
-    const reach = (0.7 + ring * 0.42 + (i % 3) * 0.1) * scale;
-    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.32 * scale, 0), material);
-    shard.scale.set(2.4, 0.16, 0.95);
-    shard.position.set(
+  for (let i = 0; i < 72; i += 1) {
+    const ang = i * 0.29;
+    const ring = i % 4;
+    const reach = (0.18 + ring * 0.18 + (i % 3) * 0.04) * scale;
+    const leaf = new THREE.Mesh(leafGeo, material);
+    leaf.position.set(
       Math.sin(ang) * reach,
-      (1.62 + ring * 0.22 + (i % 4) * 0.06) * scale,
+      (1.48 + ring * 0.22 + (i % 5) * 0.04) * scale,
       Math.cos(ang) * reach,
     );
-    shard.rotation.set(0.12 + ring * 0.2, ang, 0.35);
-    group.add(shard);
-    shards.push(shard);
-    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.25 * scale, 0.42 * scale), material);
-    leaf.position.copy(shard.position);
-    leaf.position.y -= 0.1 * scale;
-    leaf.rotation.y = ang;
-    leaf.rotation.z = 0.55;
+    leaf.rotation.set(0.55 + ring * 0.1, ang, 0.15);
+    leaf.castShadow = true;
     group.add(leaf);
+    shards.push(leaf);
   }
   group.userData.shards = shards;
   scene.add(group);
@@ -563,34 +719,43 @@ function addGlassTree(scene, material, x, z, scale) {
 }
 
 function buildSnag(snag, material) {
-  const trunk = new THREE.Mesh(knottyTrunk(snag.h, 0.09, 0.22), material);
-  trunk.position.set(snag.x, snag.y + snag.h * 0.48, snag.z);
-  trunk.rotation.z = Math.sin(snag.rot) * 0.12;
-  trunk.rotation.y = snag.rot;
+  const group = new THREE.Group();
+  group.position.set(snag.x, snag.y, snag.z);
+  group.rotation.y = snag.rot;
+  const trunk = new THREE.Mesh(knottyTrunk(snag.h, 0.12, 0.26), material);
+  trunk.position.y = snag.h * 0.5;
+  trunk.rotation.z = Math.sin(snag.rot) * 0.08;
   trunk.castShadow = true;
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.07, snag.h * 0.52, 7), material);
-  arm.position.set(0.34, snag.h * 0.2, 0.02);
-  arm.rotation.z = 0.98;
-  arm.castShadow = true;
-  const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.028, snag.h * 0.32, 6), material);
-  twig.position.set(-0.08, snag.h * 0.14, 0.1);
-  twig.rotation.z = -0.78;
-  twig.rotation.x = 0.42;
-  const crook = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.024, snag.h * 0.26, 6), material);
-  crook.position.set(0.1, snag.h * 0.32, -0.08);
-  crook.rotation.z = 0.5;
-  crook.rotation.x = -0.62;
-  const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.046, snag.h * 0.42, 6), material);
-  limb.position.set(-0.28, snag.h * 0.24, -0.04);
-  limb.rotation.z = -1.12;
-  limb.rotation.x = 0.28;
-  limb.castShadow = true;
-  const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.02, snag.h * 0.2, 5), material);
-  fork.position.set(0.34, snag.h * 0.08, 0.12);
-  fork.rotation.z = 1.25;
-  fork.rotation.x = -0.3;
-  trunk.add(arm, twig, crook, limb, fork);
-  return trunk;
+  group.add(trunk);
+  const limbs = [
+    [0.55, snag.h * 0.62, 0.08, 0.95, snag.h * 0.48, 0.055, 0.09],
+    [-0.48, snag.h * 0.7, -0.1, -1.05, snag.h * 0.42, 0.045, 0.08],
+    [0.12, snag.h * 0.78, 0.42, 0.35, snag.h * 0.36, 0.038, 0.07],
+    [-0.18, snag.h * 0.84, -0.38, -0.4, snag.h * 0.32, 0.032, 0.06],
+    [0.28, snag.h * 0.9, -0.16, 0.7, snag.h * 0.28, 0.026, 0.05],
+    [-0.08, snag.h * 0.96, 0.22, -0.25, snag.h * 0.22, 0.02, 0.04],
+    [0.16, snag.h * 0.74, 0.3, 1.15, snag.h * 0.2, 0.018, 0.036],
+  ];
+  for (const [x, y, z, tilt, len, rTop, rBot] of limbs) {
+    const limb = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 7), material);
+    limb.position.set(x, y, z);
+    limb.rotation.z = tilt;
+    limb.rotation.x = z * 0.8;
+    limb.castShadow = true;
+    group.add(limb);
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 0.45, rTop * 0.8, len * 0.42, 6), material);
+    fork.position.set(x + Math.sin(tilt) * len * 0.42, y + Math.cos(tilt) * len * 0.38, z + 0.08);
+    fork.rotation.z = tilt + 0.7;
+    fork.rotation.x = -0.45;
+    fork.castShadow = true;
+    group.add(fork);
+  }
+  const root = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 0.28, 7), material);
+  root.position.set(0.16, 0.1, 0.04);
+  root.rotation.z = 1.15;
+  root.castShadow = true;
+  group.add(root);
+  return group;
 }
 
 function knottyTrunk(height, rTop, rBot) {

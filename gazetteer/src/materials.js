@@ -327,20 +327,20 @@ function buildLibrary() {
   const grit = put(canvas(TEX), (data, height, size) => {
     for (let y = 0; y < size; y += 1) {
       for (let x = 0; x < size; x += 1) {
-        const n = fbm((x / size) * 18, (y / size) * 18, 18, 18, 3);
-        const grain = fbm((x / size) * 42, (y / size) * 42, 42, 42, 2);
-        const pebble = hash2(x * 3, y * 5) > 0.968;
+        const n = fbm((x / size) * 14, (y / size) * 14, 14, 14, 4);
+        const grain = fbm((x / size) * 36, (y / size) * 36, 36, 36, 2);
+        const pebble = hash2(Math.floor(x / 3), Math.floor(y / 3));
         const fleck = hash2(x * 7, y * 11);
-        let tone = 118 + n * 36 + grain * 20;
-        if (pebble) tone -= 34;
-        if (fleck > 0.985) tone += 22;
-        if (fleck < 0.02) tone -= 18;
+        let tone = 132 + n * 26 + grain * 12;
+        if (pebble > 0.86) tone -= 18 + pebble * 8;
+        if (fleck > 0.97) tone += 10;
+        if (fleck < 0.03) tone -= 8;
         const i = (y * size + x) * 4;
-        data[i] = Math.min(255, tone + 12);
-        data[i + 1] = Math.min(255, tone + 2);
-        data[i + 2] = Math.max(0, tone - 16);
+        data[i] = Math.min(255, tone + 14);
+        data[i + 1] = Math.min(255, tone + 4);
+        data[i + 2] = Math.max(0, tone - 18);
         data[i + 3] = 255;
-        height[y * size + x] = grain * 0.55 + (pebble ? 0.4 : 0) + fleck * 0.08;
+        height[y * size + x] = n * 0.35 + grain * 0.4 + (pebble > 0.82 ? 0.45 : 0);
       }
     }
   });
@@ -455,10 +455,10 @@ export function groundMaterial() {
   const maps = buildLibrary();
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    map: tiled(maps.grit.map, 28, 28),
-    normalMap: tiled(maps.grit.normal, 28, 28),
-    normalScale: new THREE.Vector2(0.62, 0.62),
-    roughness: 0.92,
+    map: tiled(maps.grit.map, 36, 36),
+    normalMap: tiled(maps.grit.normal, 36, 36),
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughness: 0.9,
     metalness: 0.02,
   });
   return applyGroundWetness(mat);
