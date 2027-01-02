@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import { VENT, WISP, ventState } from './combat.js';
-import { MIN_WALK_Y, PLAY_RADIUS, VENTS, WISPS, heightAt } from './level.js';
+import { VENTS, WISPS, heightAt } from './level.js';
 import { saltMaterial, whiteMap } from './materials.js';
 import { ventColumnMaterial, wispShellMaterial } from './nodes.js';
+import {
+  createWispState,
+  reviveWisp,
+  separateWisps,
+  stepWisp,
+  strikeWisp,
+} from './wisps.js';
 
 export function createHazards(scene) {
   const wisps = WISPS.map((home, index) => makeWisp(scene, home, index));
@@ -20,7 +27,7 @@ export function createHazards(scene) {
     }
     for (let i = 0; i < wisps.length; i += 1) {
       for (let j = i + 1; j < wisps.length; j += 1) {
-        separate(wisps[i], wisps[j]);
+        separateWisps(wisps[i], wisps[j]);
       }
     }
     for (const vent of vents) {
@@ -32,28 +39,19 @@ export function createHazards(scene) {
   }
 
   function strike(wisp) {
-    if (wisp.dead || wisp.state === 'reeling') return { hit: false, dispersed: false };
-    wisp.hp -= 1;
-    wisp.state = 'reeling';
-    wisp.stateT = 0.28;
-    const awayX = wisp.x - (wisp.hitFromX ?? wisp.x);
-    const awayZ = wisp.z - (wisp.hitFromZ ?? wisp.z);
-    const len = Math.hypot(awayX, awayZ) || 1;
-    wisp.kx = (awayX / len) * 9;
-    wisp.kz = (awayZ / len) * 9;
+    const blow = strikeWisp(wisp);
+    if (!blow.hit) return blow;
     wisp.shell.material.color.set(0xfff6ea);
-    let dispersed = false;
-    if (wisp.hp <= 0) {
-      wisp.dead = true;
-      wisp.respawnAt = wisp.time + WISP.respawn;
-      wisp.group.visible = false;
-      dispersed = true;
-    }
-    return { hit: true, dispersed, x: wisp.x, y: wisp.y, z: wisp.z };
+    if (blow.dispersed) wisp.group.visible = false;
+    return blow;
   }
 
   function reset() {
-    for (const wisp of wisps) revive(wisp);
+    for (const wisp of wisps) {
+      reviveWisp(wisp);
+      wisp.group.visible = true;
+      wisp.shell.material.color.set(0xd9fff0);
+    }
     for (const vent of vents) vent.hitId = -1;
   }
 
@@ -115,141 +113,35 @@ function makeWisp(scene, home, index) {
   group.add(shell, core, veil, ring, light);
   scene.add(group);
   const wisp = {
-    id: home.id,
+    ...createWispState(home, index),
     group,
     shell,
     core,
     ring,
     shards,
     light,
-    homeX: home.x,
-    homeZ: home.z,
-    x: home.x,
-    z: home.z,
-    y: heightAt(home.x, home.z) + 1.3,
-    hp: WISP.hp,
-    dead: false,
-    respawnAt: 0,
-    state: 'wander',
-    stateT: 0,
-    stingWait: 0,
-    wanderT: index,
-    wx: home.x,
-    wz: home.z,
-    kx: 0,
-    kz: 0,
-    phase: index * 1.7,
-    time: 0,
   };
   group.position.set(wisp.x, wisp.y, wisp.z);
   return wisp;
 }
 
-function revive(wisp) {
-  wisp.dead = false;
-  wisp.hp = WISP.hp;
-  wisp.x = wisp.homeX;
-  wisp.z = wisp.homeZ;
-  wisp.state = 'wander';
-  wisp.stateT = 0;
-  wisp.stingWait = 0.4;
-  wisp.group.visible = true;
-  wisp.shell.material.color.set(0xd9fff0);
-}
-
-function tryMove(wisp, dx, dz) {
-  const nx = wisp.x + dx;
-  const nz = wisp.z + dz;
-  if (Math.hypot(nx, nz) > PLAY_RADIUS - 1) return;
-  if (heightAt(nx, nz) < MIN_WALK_Y) return;
-  wisp.x = nx;
-  wisp.z = nz;
-}
-
-function moveToward(wisp, tx, tz, speed, dt) {
-  const dx = tx - wisp.x;
-  const dz = tz - wisp.z;
-  const len = Math.hypot(dx, dz);
-  if (len < 0.12) return;
-  tryMove(wisp, (dx / len) * speed * dt, (dz / len) * speed * dt);
-}
-
-function separate(a, b) {
-  if (a.dead || b.dead) return;
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const d = Math.hypot(dx, dz);
-  if (d > 1.4 || d < 0.001) return;
-  const push = (1.4 - d) * 0.15;
-  tryMove(a, (-dx / d) * push, (-dz / d) * push);
-  tryMove(b, (dx / d) * push, (dz / d) * push);
-}
-
 function updateWisp(wisp, dt, player, time, active) {
-  wisp.time = time;
-  const result = { aggro: false, sting: null };
+  const wasDead = wisp.dead;
+  const result = stepWisp(wisp, dt, player, time, active);
   if (wisp.dead) {
     wisp.group.visible = false;
-    if (time >= wisp.respawnAt) {
-      const away = Math.hypot(player.x - wisp.homeX, player.z - wisp.homeZ);
-      if (away > WISP.reviveClearance) revive(wisp);
-    }
     return result;
   }
-  const dx = player.x - wisp.x;
-  const dz = player.z - wisp.z;
-  const dist = Math.hypot(dx, dz) || 0.001;
-  const playerHome = Math.hypot(player.x - wisp.homeX, player.z - wisp.homeZ);
-  const sees = active && player.health > 0 && dist < WISP.aggro && playerHome < WISP.leash + 1;
-
-  if (wisp.state === 'reeling') {
-    wisp.stateT -= dt;
-    tryMove(wisp, wisp.kx * dt, wisp.kz * dt);
-    wisp.kx *= Math.exp(-7 * dt);
-    wisp.kz *= Math.exp(-7 * dt);
-    if (wisp.stateT <= 0) wisp.state = sees ? 'chase' : 'wander';
+  if (wasDead) {
+    wisp.group.visible = true;
+    wisp.shell.material.color.set(0xd9fff0);
+  } else if (wisp.state === 'reeling') {
     wisp.shell.material.color.set(0xfff1df);
-  } else if (sees) {
-    result.aggro = true;
-    wisp.stingWait = Math.max(0, wisp.stingWait - dt);
-    if (dist < WISP.stingRange && wisp.stingWait <= 0) {
-      if (wisp.state !== 'windup') {
-        wisp.state = 'windup';
-        wisp.stateT = WISP.windup;
-      }
-      wisp.stateT -= dt;
-      if (wisp.stateT <= 0) {
-        wisp.state = 'chase';
-        wisp.stingWait = 1.25;
-        result.sting = {
-          amount: WISP.damage,
-          cause: 'wisp',
-          knockX: (dx / dist) * 7,
-          knockZ: (dz / dist) * 7,
-        };
-      }
-    } else {
-      wisp.state = 'chase';
-      moveToward(wisp, player.x, player.z, WISP.speed, dt);
-    }
-    wisp.shell.material.color.set(wisp.state === 'windup' ? 0xfff6ea : 0xd9fff0);
+  } else if (wisp.state === 'windup') {
+    wisp.shell.material.color.set(0xfff6ea);
   } else {
-    wisp.state = 'wander';
-    wisp.wanderT -= dt;
-    if (wisp.wanderT <= 0) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = 1.2 + Math.random() * 3.2;
-      wisp.wx = wisp.homeX + Math.cos(ang) * rad;
-      wisp.wz = wisp.homeZ + Math.sin(ang) * rad;
-      wisp.wanderT = 2 + Math.random() * 2.4;
-    }
-    const homeD = Math.hypot(wisp.x - wisp.homeX, wisp.z - wisp.homeZ);
-    if (homeD > WISP.leash * 0.8) moveToward(wisp, wisp.homeX, wisp.homeZ, 2.4, dt);
-    else moveToward(wisp, wisp.wx, wisp.wz, 1.15, dt);
     wisp.shell.material.color.set(0xd9fff0);
   }
-
-  wisp.y = heightAt(wisp.x, wisp.z) + 1.28 + Math.sin(time * 2.1 + wisp.phase) * 0.16;
   wisp.group.position.set(wisp.x, wisp.y, wisp.z);
   const wind = wisp.state === 'windup';
   wisp.ring.material.opacity = wind ? 0.9 : 0.08;

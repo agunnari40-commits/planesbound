@@ -25,6 +25,11 @@ export const WISP = {
   speed: 3.55,
   respawn: 28,
   reviveClearance: 12,
+  reel: 0.28,
+  stingWait: 1.25,
+  knock: 9,
+  wanderSpeed: 1.15,
+  returnSpeed: 2.4,
 };
 
 export const VENT = {

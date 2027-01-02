@@ -741,6 +741,7 @@ function buildWhiteRoom(scene, sceneLights) {
   const ceilingSlab = new THREE.Mesh(new THREE.BoxGeometry(halfX * 2, 0.24, halfZ * 2), ceilMat);
   ceilingSlab.position.set(x, ceiling + 0.12, z);
   ceilingSlab.receiveShadow = true;
+  ceilingSlab.castShadow = true;
   room.add(ceilingSlab);
 
   const wallY = floor + innerH / 2;

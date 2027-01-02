@@ -60,7 +60,7 @@ node gazetteer/scripts/fetch-castles.mjs
    - **The Glass Orchard** (west, pale cyan)
    - **The Drowned Bell** (east, amber, above the pool)
    - **The Meridian Spire** (north, the white needle)
-3. Brine wisps lunge, then sting. **Space** swings the staff; a bright arc is the hit. Two clean strikes disperse one. Damage breaks a chart you are still writing.
+3. Brine wisps keep the unnamed ground below the white room. They wander near a home, chase when you come close, wind up with a bright ring, then sting. **Space** swings the staff; a bright arc is the hit. Two clean strikes disperse one. A dispersed wisp returns later, once you have left its home. Damage breaks a chart you are still writing. The white room and the north stair stay clear.
 4. Salt vents glow, then breathe. Step off the ring when it brightens. The one on the Meridian Stair sits in the road: wait, or walk the side of the path.
 5. If your vitality empties, you wake in the **white room** with every finished entry still in the ledger. Standing by the cairn fire, down in the beastlands, restores you when nothing is chasing.
 6. When the ledger reads 3 of 3, the **Departure Arch** (south of the cairn) wakes. Walk back and step through the gate.
