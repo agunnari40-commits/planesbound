@@ -89,15 +89,14 @@ export function strikeWisp(wisp) {
   return { hit: true, dispersed, x: wisp.x, y: wisp.y, z: wisp.z };
 }
 
-/** White room and the north stair stay safe. The stair foot meets the beastlands. */
+/** White room and the whole north stair stay safe, including the lower steps. */
 export function playerOnProtectedDeck(player) {
   const y = player.y;
   if (typeof y !== 'number') return false;
   if (insideWhiteRoom(player.x, player.z, y)) return true;
   const tread = stairFloorAt(player.x, player.z);
   if (tread == null) return false;
-  if (Math.abs(y - tread) > 1.2) return false;
-  return y > heightAt(player.x, player.z) + 1.15;
+  return Math.abs(y - tread) <= 1.2;
 }
 
 export function wispSeesPlayer(wisp, player, active) {

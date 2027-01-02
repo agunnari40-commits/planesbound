@@ -81,8 +81,25 @@ test('wisps ignore a surveyor still in the white room or on the north stair', ()
   assert.equal(stairStep.sting, null);
   assert.equal(wisp.state, 'wander');
 
+  const lowerZ = STAIR.zBottom + 1.2;
+  const lowerY = stairFloorAt(STAIR.x, lowerZ);
+  const lowerStep = { x: STAIR.x, z: lowerZ, y: lowerY, health: 5 };
+  assert.ok(lowerY - heightAt(STAIR.x, lowerZ) < 1.15, 'fixture should be a lower step near the foot');
+  assert.equal(playerOnProtectedDeck(lowerStep), true);
+  const foot = homeWisp();
+  foot.x = STAIR.x + 2.3;
+  foot.z = lowerZ;
+  foot.homeX = foot.x;
+  foot.homeZ = foot.z;
+  foot.stingWait = 0;
+  assert.equal(wispSeesPlayer(foot, lowerStep, true), false);
+  const lowerHit = stepWisp(foot, 0.6, lowerStep, 2, true);
+  assert.equal(lowerHit.aggro, false);
+  assert.equal(lowerHit.sting, null);
+
   const footY = heightAt(LANDING.x, LANDING.z);
   const offStair = { x: LANDING.x, z: LANDING.z - 0.8, y: footY, health: 5 };
+  assert.equal(stairFloorAt(offStair.x, offStair.z), null);
   assert.equal(playerOnProtectedDeck(offStair), false);
   const landing = homeWisp();
   const nearLanding = { x: landing.homeX + 3, z: landing.homeZ, y: heightAt(landing.homeX + 3, landing.homeZ), health: 5 };
