@@ -187,6 +187,7 @@ export async function createGame(canvas, root) {
     onPick: (id) => pickSkin(id),
   });
   world.applyRoomStyle(roomStyle);
+  world.syncIsleLight(false);
   const beforeSkin = player.group;
   applyPlayerSkin(player, skinId, scene);
   refreshDepthless(depthless, beforeSkin, player.group);
@@ -308,6 +309,14 @@ export async function createGame(canvas, root) {
       hud.setPhase('downed');
       audio.downed();
     }
+  }
+
+  function cameraInsideWhiteRoom() {
+    const p = camera.position;
+    return p.y >= WHITE_ROOM.floor
+      && p.y <= WHITE_ROOM.ceiling
+      && Math.abs(p.x - WHITE_ROOM.x) <= WHITE_ROOM.halfX
+      && Math.abs(p.z - WHITE_ROOM.z) <= WHITE_ROOM.halfZ;
   }
 
   function poseCamera(yaw, pitch) {
@@ -539,6 +548,10 @@ export async function createGame(canvas, root) {
     trauma = Math.max(0, trauma - dt * 1.7);
 
     updateCamera(dt);
+    const indoors = insideWhiteRoom(player.x, player.z, player.y);
+    const approachInside = phase === 'intro' && cameraInsideWhiteRoom();
+    const indoorMood = indoors && (phase === 'play' || phase === 'downed' || approachInside);
+    world.syncIsleLight(indoorMood);
     world.update(dt, {
       time,
       charted,

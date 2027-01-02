@@ -56,12 +56,16 @@ function fade(t) {
   return t * t * (3 - 2 * t);
 }
 
-function vnoise(x, y) {
+function wrapIndex(i, period) {
+  return ((i % period) + period) % period;
+}
+
+function vnoise(x, y, periodX, periodY) {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
   const fx = fade(x - x0);
   const fy = fade(y - y0);
-  const h = (ix, iy) => hash2(ix, iy);
+  const h = (ix, iy) => hash2(wrapIndex(ix, periodX), wrapIndex(iy, periodY));
   const a = h(x0, y0);
   const b = h(x0 + 1, y0);
   const c = h(x0, y0 + 1);
@@ -69,16 +73,18 @@ function vnoise(x, y) {
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
-function fbm(x, y) {
+function fbm(x, y, period) {
   let amp = 0.5;
   let freq = 1;
   let sum = 0;
   let norm = 0;
+  let span = period;
   for (let i = 0; i < 4; i += 1) {
-    sum += vnoise(x * freq, y * freq) * amp;
+    sum += vnoise(x * freq, y * freq, span, span) * amp;
     norm += amp;
     amp *= 0.5;
     freq *= 2;
+    span *= 2;
   }
   return sum / norm;
 }
@@ -134,7 +140,7 @@ function mapsForWhite(kind) {
   if (kind === 'floor') {
     if (!whiteFloorMaps) {
       whiteFloorMaps = surfaceMaps((x, y) => {
-        const n = fbm(x * 0.035, y * 0.035);
+        const n = fbm((x / TEX) * 8, (y / TEX) * 8, 8);
         const tileX = x % 64;
         const tileY = y % 64;
         const grout = tileX < 3 || tileY < 3;
@@ -154,7 +160,7 @@ function mapsForWhite(kind) {
   if (kind === 'ceiling') {
     if (!whiteCeilMaps) {
       whiteCeilMaps = surfaceMaps((x, y) => {
-        const n = fbm(x * 0.05, y * 0.05);
+        const n = fbm((x / TEX) * 12, (y / TEX) * 12, 12);
         const shade = 242 + n * 10;
         return { r: shade, g: shade - 1, b: shade - 4, h: 0.42 + n * 0.18 };
       });
@@ -165,8 +171,8 @@ function mapsForWhite(kind) {
   }
   if (!whiteWallMaps) {
     whiteWallMaps = surfaceMaps((x, y) => {
-      const n = fbm(x * 0.045, y * 0.045);
-      const fleck = hash2(x, y) > 0.985 ? -10 : 0;
+      const n = fbm((x / TEX) * 10, (y / TEX) * 10, 10);
+      const fleck = hash2(x % TEX, y % TEX) > 0.985 ? -10 : 0;
       const shade = 238 + n * 12 + fleck;
       return { r: shade, g: shade - 1, b: shade - 3, h: 0.4 + n * 0.28 };
     });
@@ -189,6 +195,7 @@ export function whiteRoomSurface(kind, emissiveIntensity) {
     emissiveIntensity,
     fog: false,
   });
+  mat.userData.roomSurface = kind;
   return mat;
 }
 
@@ -363,7 +370,22 @@ export const LIGHT_MOODS = {
     fillI: 2.15,
     door: 0xfff1e4,
     doorI: 2.4,
+    bounce: 0xf3e2d2,
+    bounceI: 1.15,
     hearth: 0,
+    sun: 0xffe0c2,
+    sunI: 2.75,
+    hemi: 0xfff1e4,
+    hemiGround: 0x6e5344,
+    hemiI: 0.92,
+    rim: 0x8eb4c9,
+    rimI: 0.42,
+    envI: 0.62,
+    emit: 0xfffaf6,
+    emitI: 0.045,
+    floorEmitI: 0.03,
+    ceilEmit: 0xfff6ee,
+    ceilEmitI: 0.16,
   },
   warm: {
     lamp: 0xffe2b8,
@@ -373,7 +395,22 @@ export const LIGHT_MOODS = {
     fillI: 4.2,
     door: 0xffd4a0,
     doorI: 2.4,
+    bounce: 0xffe0c0,
+    bounceI: 0.95,
     hearth: 0,
+    sun: 0xffd8b0,
+    sunI: 2.45,
+    hemi: 0xffe0c4,
+    hemiGround: 0x6e5344,
+    hemiI: 0.84,
+    rim: 0xc8b49a,
+    rimI: 0.36,
+    envI: 0.52,
+    emit: 0xfff0dc,
+    emitI: 0.04,
+    floorEmitI: 0.026,
+    ceilEmit: 0xffe8cc,
+    ceilEmitI: 0.14,
   },
   dusk: {
     lamp: 0xffc48a,
@@ -383,17 +420,47 @@ export const LIGHT_MOODS = {
     fillI: 2.8,
     door: 0xffc090,
     doorI: 1.8,
+    bounce: 0xe8a070,
+    bounceI: 0.7,
     hearth: 0,
+    sun: 0xffb080,
+    sunI: 1.15,
+    hemi: 0xe8a070,
+    hemiGround: 0x3a2a22,
+    hemiI: 0.42,
+    rim: 0xc88860,
+    rimI: 0.22,
+    envI: 0.26,
+    emit: 0xf0c8a4,
+    emitI: 0.028,
+    floorEmitI: 0.016,
+    ceilEmit: 0xf6d0b0,
+    ceilEmitI: 0.08,
   },
   moon: {
     lamp: 0xd4e4ff,
     panel: 0xc5d8f0,
-    panelI: 2.6,
+    panelI: 1.15,
     fill: 0xb8cce8,
-    fillI: 2.4,
+    fillI: 0.85,
     door: 0xc8d8f0,
-    doorI: 1.6,
+    doorI: 0.55,
+    bounce: 0xb8cce8,
+    bounceI: 0.22,
     hearth: 0,
+    sun: 0xb7c8e4,
+    sunI: 0.48,
+    hemi: 0xa9c0e2,
+    hemiGround: 0x1c2836,
+    hemiI: 0.24,
+    rim: 0x7e9cc6,
+    rimI: 0.16,
+    envI: 0.12,
+    emit: 0xc8d6ee,
+    emitI: 0.018,
+    floorEmitI: 0.01,
+    ceilEmit: 0xd4def2,
+    ceilEmitI: 0.05,
   },
   hearth: {
     lamp: 0xffd0a0,
@@ -403,9 +470,35 @@ export const LIGHT_MOODS = {
     fillI: 2.0,
     door: 0xffc8a0,
     doorI: 1.4,
+    bounce: 0xffb070,
+    bounceI: 0.85,
     hearth: 4.6,
+    sun: 0xffc090,
+    sunI: 1.55,
+    hemi: 0xffb070,
+    hemiGround: 0x4a3020,
+    hemiI: 0.5,
+    rim: 0xd89868,
+    rimI: 0.24,
+    envI: 0.32,
+    emit: 0xffd8b0,
+    emitI: 0.03,
+    floorEmitI: 0.018,
+    ceilEmit: 0xffe0c0,
+    ceilEmitI: 0.09,
   },
 };
+
+function paintSurface(material, mood, kind) {
+  if (!material?.userData?.roomSurface) return;
+  if (kind === 'ceiling') {
+    material.emissive.setHex(mood.ceilEmit);
+    material.emissiveIntensity = mood.ceilEmitI;
+    return;
+  }
+  material.emissive.setHex(mood.emit);
+  material.emissiveIntensity = kind === 'floor' ? mood.floorEmitI : mood.emitI;
+}
 
 function mesh(geo, mat, x, y, z) {
   const item = new THREE.Mesh(geo, mat);
@@ -524,11 +617,13 @@ const BUILDERS = {
   chart: addChart,
 };
 
-export function createRoomLook(scene, room, parts) {
+export function createRoomLook(scene, room, parts, sceneLights) {
   const wallCache = {};
   const floorCache = {};
   const ceilCache = {};
+  const stepCache = {};
   const furniture = new THREE.Group();
+  let currentMood = LIGHT_MOODS.day;
   furniture.name = 'room-furniture';
   room.add(furniture);
   const desk = new THREE.Group();
@@ -553,6 +648,37 @@ export function createRoomLook(scene, room, parts) {
     if (!ceilCache[id]) ceilCache[id] = (CEIL_FINISH[id] || CEIL_FINISH.white)();
     return ceilCache[id];
   }
+  function scaledFloor(floor, repeatX, repeatY) {
+    const mat = floor.clone();
+    const scaleMap = (src) => {
+      if (!src) return src;
+      const map = src.clone();
+      map.repeat.set(repeatX, repeatY);
+      map.needsUpdate = true;
+      return map;
+    };
+    mat.map = scaleMap(floor.map);
+    mat.normalMap = scaleMap(floor.normalMap);
+    return mat;
+  }
+  function stepMat(id, floor, width, depth, height) {
+    const key = `${id}:${width.toFixed(3)}:${depth.toFixed(3)}:${height.toFixed(3)}`;
+    if (!stepCache[key]) {
+      const roomW = WHITE_ROOM.halfX * 2;
+      const roomD = WHITE_ROOM.halfZ * 2;
+      const repeatX = floor.map ? floor.map.repeat.x : 1;
+      const repeatY = floor.map ? floor.map.repeat.y : 1;
+      const perX = repeatX / roomW;
+      const perZ = repeatY / roomD;
+      const perY = (perX + perZ) / 2;
+      const top = scaledFloor(floor, perX * width, perZ * depth);
+      const sideX = scaledFloor(floor, perZ * depth, perY * height);
+      const sideZ = scaledFloor(floor, perX * width, perY * height);
+      // BoxGeometry faces: +x, -x, +y, -y, +z, -z.
+      stepCache[key] = [sideX, sideX, top, top, sideZ, sideZ];
+    }
+    return stepCache[key];
+  }
 
   function apply(style) {
     const wall = wallMat(style.wall);
@@ -562,9 +688,13 @@ export function createRoomLook(scene, room, parts) {
     parts.ceiling.material = ceil;
     for (const wallMesh of parts.walls) wallMesh.material = wall;
     for (const trimMesh of parts.trim || []) trimMesh.material = wall;
-    for (const stepMesh of parts.steps || []) stepMesh.material = floor;
-
     const mood = LIGHT_MOODS[style.light] || LIGHT_MOODS.day;
+    for (const stepMesh of parts.steps || []) {
+      const size = stepMesh.userData.tileSize;
+      stepMesh.material = size ? stepMat(style.floor, floor, size.w, size.d, size.h || 0.2) : floor;
+      const stepMats = Array.isArray(stepMesh.material) ? stepMesh.material : [stepMesh.material];
+      for (const stepMatItem of stepMats) paintSurface(stepMatItem, mood, 'floor');
+    }
     parts.lamp.material.color.setHex(mood.lamp);
     parts.panel.color.setHex(mood.panel);
     parts.panel.intensity = mood.panelI;
@@ -572,8 +702,17 @@ export function createRoomLook(scene, room, parts) {
     parts.fill.intensity = mood.fillI;
     parts.door.color.setHex(mood.door);
     parts.door.intensity = mood.doorI;
+    if (parts.bounce) {
+      parts.bounce.color.setHex(mood.bounce);
+      parts.bounce.intensity = mood.bounceI;
+    }
     hearth.intensity = mood.hearth;
     hearth.visible = mood.hearth > 0;
+    paintSurface(wall, mood, 'wall');
+    paintSurface(floor, mood, 'floor');
+    paintSurface(ceil, mood, 'ceiling');
+    for (const trimMesh of parts.trim || []) paintSurface(trimMesh.material, mood, 'wall');
+    currentMood = mood;
 
     const furnish = BUILDERS[style.furnish] ? style.furnish : 'bare';
     if (!sets[furnish]) {
@@ -587,5 +726,23 @@ export function createRoomLook(scene, room, parts) {
     setActiveRoomColliders(collidersFor(furnish));
   }
 
-  return { apply, furniture, hearth };
+  function syncIsleLight(useMood) {
+    const light = useMood ? currentMood : LIGHT_MOODS.day;
+    if (sceneLights?.sun) {
+      sceneLights.sun.color.setHex(light.sun);
+      sceneLights.sun.intensity = light.sunI;
+    }
+    if (sceneLights?.hemi) {
+      sceneLights.hemi.color.setHex(light.hemi);
+      sceneLights.hemi.groundColor.setHex(light.hemiGround);
+      sceneLights.hemi.intensity = light.hemiI;
+    }
+    if (sceneLights?.rim) {
+      sceneLights.rim.color.setHex(light.rim);
+      sceneLights.rim.intensity = light.rimI;
+    }
+    if (scene) scene.environmentIntensity = light.envI;
+  }
+
+  return { apply, syncIsleLight, furniture, hearth };
 }

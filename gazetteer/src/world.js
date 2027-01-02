@@ -145,17 +145,16 @@ export function createWorld(scene, renderer, camera, particles) {
   });
   const cairn = buildCairn(scene, stoneMaterial(0x6a5c52));
   buildWaymarks(scene);
-  const whiteRoom = buildWhiteRoom(scene);
-  markBloom(whiteRoom.lamp.material);
-  scene.add(buildPool());
-  buildStrata(scene);
-  buildCoast(scene);
-
   const hemi = new THREE.HemisphereLight(0xfff1e4, 0x6e5344, 0.92);
   scene.add(hemi);
   const rim = new THREE.DirectionalLight(0x8eb4c9, 0.42);
   scene.add(rim);
   scene.add(rim.target);
+  const whiteRoom = buildWhiteRoom(scene, { sun, hemi, rim });
+  markBloom(whiteRoom.lamp.material);
+  scene.add(buildPool());
+  buildStrata(scene);
+  buildCoast(scene);
 
   const fireY = heightAt(FIRE.x, FIRE.z);
   const fireLight = new THREE.PointLight(0xff9340, 6.4, 12, 2);
@@ -253,7 +252,14 @@ export function createWorld(scene, renderer, camera, particles) {
 
   function bindShadows() {}
 
-  return { update, plinths, csm, bindShadows, applyRoomStyle: whiteRoom.apply };
+  return {
+    update,
+    plinths,
+    csm,
+    bindShadows,
+    applyRoomStyle: whiteRoom.apply,
+    syncIsleLight: whiteRoom.syncIsleLight,
+  };
 }
 
 function buildSky() {
@@ -709,7 +715,7 @@ function buildPlinth(place) {
   return { group, ring, column, light, beacon, id: place.id, phase: place.x * 0.1 };
 }
 
-function buildWhiteRoom(scene) {
+function buildWhiteRoom(scene, sceneLights) {
   const room = new THREE.Group();
   const floorMat = whiteRoomSurface('floor', 0.03);
   const wallMat = whiteRoomSurface('wall', 0.045);
@@ -800,9 +806,10 @@ function buildWhiteRoom(scene) {
     room.add(piece);
     trim.push(piece);
   };
-  for (const px of [-3.15, -1.05, 1.05, 3.15]) {
+  for (const px of [-3.15, -1.05, 1.05]) {
     addPanel(new THREE.BoxGeometry(1.55, 2.15, 0.045), px, floor + 2.35, innerSouth - 0.03);
   }
+  addPanel(new THREE.BoxGeometry(0.95, 2.15, 0.045), 2.48, floor + 2.35, innerSouth - 0.03);
   for (const pz of [15.4, 18.0, 20.6]) {
     addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerEast - 0.03, floor + 2.35, pz);
     addPanel(new THREE.BoxGeometry(0.045, 2.15, 1.7), innerWest + 0.03, floor + 2.35, pz);
@@ -845,12 +852,14 @@ function buildWhiteRoom(scene) {
     const height = rise + 0.12;
     const tread = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2, height, depth), floorMat);
     tread.position.set(STAIR.x, (y0 + y1) / 2 - height / 2, (z0 + z1) / 2);
+    tread.userData.tileSize = { w: STAIR.halfWidth * 2, d: depth, h: height };
     tread.castShadow = true;
     tread.receiveShadow = true;
     room.add(tread);
     steps.push(tread);
+    const treadTop = (y0 + y1) / 2;
     const nosing = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.04, 0.035, 0.05), railMat);
-    nosing.position.set(STAIR.x, y0 - 0.01, z0 + 0.01);
+    nosing.position.set(STAIR.x, treadTop + 0.0175, z1 + 0.025);
     nosing.castShadow = true;
     nosing.receiveShadow = true;
     room.add(nosing);
@@ -898,6 +907,7 @@ function buildWhiteRoom(scene) {
 
   const mat = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfWidth * 2 + 0.4, 0.08, 1.8), floorMat);
   mat.position.set(STAIR.x, heightAt(STAIR.x, STAIR.zBottom) + 0.05, STAIR.zBottom - 0.7);
+  mat.userData.tileSize = { w: STAIR.halfWidth * 2 + 0.4, d: 1.8, h: 0.08 };
   mat.receiveShadow = true;
   room.add(mat);
   steps.push(mat);
@@ -913,8 +923,9 @@ function buildWhiteRoom(scene) {
     panel,
     fill,
     door,
-  });
-  return { lamp, apply: look.apply };
+    bounce,
+  }, sceneLights);
+  return { lamp, apply: look.apply, syncIsleLight: look.syncIsleLight };
 }
 
 function buildCairn(scene, material) {
