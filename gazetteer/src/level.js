@@ -211,7 +211,7 @@ export const COPY = {
   charted: 'Already in the ledger.',
   sting: 'Stung',
   scald: 'Scalded',
-  wispHint: 'Brine wisps keep unnamed ground. Strike with the staff before they finish their lunge.',
+  wispHint: 'Brine wisps keep unnamed ground. They wind up, then sting. Strike with the staff before the lunge lands.',
   ventHint: 'Salt vents breathe on a count. Step off the glow when it brightens.',
   healLabel: 'The cairn steadies you',
 };
@@ -472,6 +472,7 @@ export const VENTS = [
 ];
 
 export const WISPS = [
+  { id: 'landing', x: -8, z: -13.5, offset: 0.4 },
   { id: 'orchard', x: -38.2, z: 0.8, offset: 0.2 },
   { id: 'bell', x: 15.6, z: 1.6, offset: 1.1 },
   { id: 'salt', x: -23.5, z: 6.4, offset: 0.6 },
