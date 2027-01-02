@@ -7,6 +7,8 @@ import {
   STAIR,
   WHITE_ROOM,
   heightAt,
+  insideWhiteRoom,
+  stairFloorAt,
 } from './level.js';
 
 export function wispCanStand(x, z) {
@@ -87,8 +89,20 @@ export function strikeWisp(wisp) {
   return { hit: true, dispersed, x: wisp.x, y: wisp.y, z: wisp.z };
 }
 
+/** White room and the north stair stay safe. The stair foot meets the beastlands. */
+export function playerOnProtectedDeck(player) {
+  const y = player.y;
+  if (typeof y !== 'number') return false;
+  if (insideWhiteRoom(player.x, player.z, y)) return true;
+  const tread = stairFloorAt(player.x, player.z);
+  if (tread == null) return false;
+  if (Math.abs(y - tread) > 1.2) return false;
+  return y > heightAt(player.x, player.z) + 1.15;
+}
+
 export function wispSeesPlayer(wisp, player, active) {
   if (!active || wisp.dead || player.health <= 0) return false;
+  if (playerOnProtectedDeck(player)) return false;
   const dist = Math.hypot(player.x - wisp.x, player.z - wisp.z);
   const playerHome = Math.hypot(player.x - wisp.homeX, player.z - wisp.homeZ);
   return dist < WISP.aggro && playerHome < WISP.leash + 1;

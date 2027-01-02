@@ -5,13 +5,16 @@ import { WISP } from '../src/combat.js';
 import {
   LANDING,
   SPAWN,
+  STAIR,
   WHITE_ROOM,
   WISPS,
   heightAt,
   insideWhiteRoom,
+  stairFloorAt,
 } from '../src/level.js';
 import {
   createWispState,
+  playerOnProtectedDeck,
   reviveWisp,
   separateWisps,
   stepWisp,
@@ -54,6 +57,37 @@ test('wisps refuse the white room, the stair, and the water', () => {
   assert.equal(wispCanStand(wisp.x, wisp.z), true);
   assert.ok(Math.hypot(wisp.x - WHITE_ROOM.x, wisp.z - WHITE_ROOM.z) > 4);
   assert.notEqual(`${wisp.x},${wisp.z}`, `${SPAWN.x},${SPAWN.z}`);
+});
+
+test('wisps ignore a surveyor still in the white room or on the north stair', () => {
+  const wisp = homeWisp();
+  const room = { x: SPAWN.x, z: SPAWN.z, y: WHITE_ROOM.floor, health: 5 };
+  assert.equal(playerOnProtectedDeck(room), true);
+  assert.equal(wispSeesPlayer(wisp, room, true), false);
+
+  const stairZ = (STAIR.zTop + STAIR.zBottom) / 2;
+  const stairY = stairFloorAt(STAIR.x, stairZ);
+  const onStair = { x: STAIR.x, z: stairZ, y: stairY, health: 5 };
+  assert.ok(stairY > heightAt(STAIR.x, stairZ) + 1.15);
+  assert.equal(playerOnProtectedDeck(onStair), true);
+  wisp.x = STAIR.x + 2.3;
+  wisp.z = stairZ;
+  wisp.homeX = wisp.x;
+  wisp.homeZ = wisp.z;
+  wisp.stingWait = 0;
+  assert.equal(wispSeesPlayer(wisp, onStair, true), false);
+  const stairStep = stepWisp(wisp, 0.2, onStair, 1, true);
+  assert.equal(stairStep.aggro, false);
+  assert.equal(stairStep.sting, null);
+  assert.equal(wisp.state, 'wander');
+
+  const footY = heightAt(LANDING.x, LANDING.z);
+  const offStair = { x: LANDING.x, z: LANDING.z - 0.8, y: footY, health: 5 };
+  assert.equal(playerOnProtectedDeck(offStair), false);
+  const landing = homeWisp();
+  const nearLanding = { x: landing.homeX + 3, z: landing.homeZ, y: heightAt(landing.homeX + 3, landing.homeZ), health: 5 };
+  assert.equal(playerOnProtectedDeck(nearLanding), false);
+  assert.equal(wispSeesPlayer(landing, nearLanding, true), true);
 });
 
 test('a nearby surveyor draws aggro, a distant one does not', () => {
