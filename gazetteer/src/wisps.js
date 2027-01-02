@@ -8,7 +8,7 @@ import {
   WHITE_ROOM,
   heightAt,
   insideWhiteRoom,
-  stairFloorAt,
+  standAt,
 } from './level.js';
 
 export function wispCanStand(x, z) {
@@ -89,14 +89,13 @@ export function strikeWisp(wisp) {
   return { hit: true, dispersed, x: wisp.x, y: wisp.y, z: wisp.z };
 }
 
-/** White room and the whole north stair stay safe, including the lower steps. */
+/** White room and the north stair stay safe only while the surveyor stands on them. */
 export function playerOnProtectedDeck(player) {
   const y = player.y;
   if (typeof y !== 'number') return false;
   if (insideWhiteRoom(player.x, player.z, y)) return true;
-  const tread = stairFloorAt(player.x, player.z);
-  if (tread == null) return false;
-  return Math.abs(y - tread) <= 1.2;
+  const stand = standAt(player.x, player.z, y, false);
+  return stand.kind === 'stair' && !stand.fall;
 }
 
 export function wispSeesPlayer(wisp, player, active) {

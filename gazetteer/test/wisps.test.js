@@ -105,6 +105,24 @@ test('wisps ignore a surveyor still in the white room or on the north stair', ()
   const nearLanding = { x: landing.homeX + 3, z: landing.homeZ, y: heightAt(landing.homeX + 3, landing.homeZ), health: 5 };
   assert.equal(playerOnProtectedDeck(nearLanding), false);
   assert.equal(wispSeesPlayer(landing, nearLanding, true), true);
+
+  const underZ = STAIR.zBottom + 1.2;
+  const underGround = {
+    x: STAIR.x,
+    z: underZ,
+    y: heightAt(STAIR.x, underZ),
+    health: 5,
+  };
+  assert.ok(stairFloorAt(underGround.x, underGround.z) != null);
+  assert.ok(stairFloorAt(underGround.x, underGround.z) - underGround.y < 1.2);
+  assert.ok(stairFloorAt(underGround.x, underGround.z) - underGround.y > 0.3);
+  assert.equal(playerOnProtectedDeck(underGround), false);
+  const underWisp = homeWisp();
+  underWisp.x = underGround.x + 2.3;
+  underWisp.z = underGround.z;
+  underWisp.homeX = underWisp.x;
+  underWisp.homeZ = underWisp.z;
+  assert.equal(wispSeesPlayer(underWisp, underGround, true), true);
 });
 
 test('a nearby surveyor draws aggro, a distant one does not', () => {
